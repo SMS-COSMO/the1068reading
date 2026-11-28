@@ -132,8 +132,8 @@
     return '' +
       '<article class="pcard" style="--hue:' + g.hue + orderStyle + '" data-id="' + esc(post.id) + '">' +
         '<a class="pcard__hit" href="' + href + '" aria-label="查看《' + esc(book) + '》的推荐语">' +
-          '<span class="pcard__orbit" aria-hidden="true"></span>' +
-          '<span class="pcard__orb">' + planet(post.id, g.hue, 62) + '</span>' +
+          '<span class="pcard__orb"><span class="pcard__orbit" aria-hidden="true"></span>' +
+            planet(post.id, g.hue, 62) + '</span>' +
           '<span class="pcard__main">' +
             '<span class="pcard__top">' + galaxyChip(post.category, true) +
               (post.rank && opts.rank !== false ? '<span class="pcard__rank">NO.' + post.rank + '</span>' : '') +
