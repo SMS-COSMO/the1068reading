@@ -489,3 +489,26 @@
   }
 }
 .meteor-stage.is-paused .meteor { animation-play-state: paused; }
+
+
+/* ============================== 超宽屏（≥1500px） ==============================
+ * 1280 的内容宽度在 1920 上会显得空，这里让网格多一列、星云更宽，
+ * 但不放宽 .wrap 的最大宽度（保持行长可读）。
+ */
+@media (min-width: 1500px) {
+  .planet-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* 四列时卡片更窄：底部只留图标 + 数字，语义由 aria-label 承担 */
+  .planet-grid .pcard__foot { gap: 12px; font-size: 11px; }
+  .planet-grid .like { padding: 6px 10px; gap: 5px; }
+  .planet-grid .like__label { display: none; }
+  .planet-grid .foot-link { white-space: nowrap; }
+  .planet-grid .pcard__hit { gap: 12px; padding: 16px 16px 10px; }
+  .planet-grid .pcard__foot { padding: 10px 16px 12px; }
+  .planet-grid .pcard__orb { width: 66px; height: 66px; }
+  .nebula-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .nebula-grid .gcard { min-height: 200px; }
+  .meteor-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .meteor-stage { height: 520px; }
+  .observe { min-height: 420px; }
+  .head-stats { margin-top: 34px; }
+}

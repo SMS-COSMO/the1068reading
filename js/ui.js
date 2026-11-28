@@ -149,6 +149,7 @@
         '</a>' +
         '<div class="pcard__foot">' +
           '<button type="button" class="like js-like" data-pid="' + esc(post.id) + '"' +
+            ' aria-label="点亮这颗行星，当前 ' + num(post.likeCount) + ' 次共鸣"' +
             (post.liked ? ' data-liked="1" aria-pressed="true"' : ' aria-pressed="false"') + '>' +
             icon('spark') + '<span class="like__num">' + num(post.likeCount) + '</span>' +
             '<span class="like__label">共鸣</span></button>' +
