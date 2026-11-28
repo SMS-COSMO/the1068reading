@@ -1,0 +1,518 @@
+/* ==========================================================================
+ * page-form.css —— 投稿区（submit.html）与审核区（review.html）页面样式
+ *
+ * 只做「页面级布局 + 页面内组合」，组件外观全部来自 css/components.css。
+ * 所有选择器都限定在 <main class="pf"> 里，不覆盖组件库、不影响别的页面。
+ * ========================================================================== */
+
+/* hidden 属性要能压过 .panel / .form-card 的 display:flex / grid */
+.pf [hidden] { display: none !important; }
+
+/* 页面强调色：投稿区沿用站点青色，审核区走指挥舱的琥珀色 */
+.page-submit { --hue: 190; --page-hue: 190; }
+.page-review { --hue: 38; --page-hue: 38; }
+
+/* .page-head 已改为只用 padding-block，左右内边距由 .wrap 提供；
+ * 这里保留一条显式声明，防止以后有人把 .wrap 从 section 上摘掉。 */
+.pf .page-head { padding-inline: var(--pad-x); }
+
+/* 侧栏小标题：比主标题低一级 */
+.side-title {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+/* 未登录时的「个人位置」精简条 */
+.pf-me-guest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pf-me-guest__text { font-size: 13px; line-height: 1.8; color: var(--ink-3); }
+
+/* ---------------- 登录门禁（两块页面共用） ---------------- */
+.pf-gate { margin-bottom: clamp(18px, 3vw, 26px); }
+
+.pf-gate__panel {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  margin-top: 14px;
+}
+.pf-gate__orb { display: inline-flex; }
+.pf-gate__title {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: clamp(21px, 3.6vw, 30px);
+  line-height: 1.32;
+}
+.pf-gate__text {
+  max-width: 54ch;
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--ink-3);
+}
+.pf-gate__acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pf-gate__tip { font-size: 11.5px; line-height: 1.7; color: var(--ink-4); }
+@media (max-width: 420px) {
+  .pf-gate__acts .btn--primary { width: 100%; }
+  .pf-gate__acts .btn--ghost { flex: 1 1 auto; }
+}
+
+/* ---------------- 投稿：表单 + 侧栏 ---------------- */
+.form-layout {
+  display: grid;
+  gap: var(--gap);
+  align-items: start;
+}
+.form-main, .form-side { min-width: 0; }
+@media (min-width: 900px) {
+  .form-layout { grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); }
+}
+@media (min-width: 1120px) {
+  .form-side { position: sticky; top: 96px; }
+}
+
+.form-card {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2vw, 19px);
+}
+.form-card__head {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.form-card__title {
+  font-family: var(--font-serif);
+  font-size: clamp(20px, 3vw, 26px);
+  font-weight: 700;
+  line-height: 1.34;
+}
+.form-card__desc {
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--ink-3);
+}
+.req-dot { color: hsl(var(--hue) 88% 74%); }
+
+.field-row { display: grid; gap: clamp(12px, 2vw, 18px); }
+@media (min-width: 620px) {
+  .field-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+.field__foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.field__foot .field__hint { min-width: 0; }
+.field__foot .counter { flex: 0 0 auto; }
+.field__hint.is-low { color: var(--rose); }
+
+/* 星系单选：一排可点的 chip，颜色来自每个星系自己的 --hue */
+.galaxy-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.galaxy-picker .chip {
+  min-height: 40px;
+  padding: 9px 15px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.25s, border-color 0.25s, color 0.25s, box-shadow 0.3s;
+}
+.galaxy-picker .chip:hover {
+  border-color: hsl(var(--hue) 88% 66% / 0.55);
+  color: hsl(var(--hue) 92% 86%);
+}
+.galaxy-picker .chip[aria-pressed="true"] {
+  color: hsl(var(--hue) 92% 88%);
+  border-color: hsl(var(--hue) 88% 68% / 0.72);
+  background: hsl(var(--hue) 88% 58% / 0.22);
+  box-shadow: 0 0 24px -10px hsl(var(--hue) 92% 64% / 0.95);
+}
+.galaxy-picker .chip[aria-pressed="true"] .dot { box-shadow: 0 0 10px currentColor, 0 0 3px currentColor; }
+
+.form-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 2px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.form-acts .btn { flex: 0 0 auto; }
+.form-acts__note {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: var(--ink-4);
+}
+@media (max-width: 480px) {
+  .form-acts .btn { width: 100%; }
+}
+
+/* 成功态：表单收起后替换成这块 */
+.success-panel {
+  display: grid;
+  gap: 13px;
+  justify-items: start;
+}
+.success-panel__orb { display: inline-flex; margin-bottom: 2px; }
+.success-panel__title {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: clamp(22px, 3.6vw, 30px);
+  line-height: 1.28;
+}
+.success-panel__book { font-size: 13px; color: hsl(var(--hue) 88% 80%); }
+.success-panel__desc {
+  max-width: 48ch;
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--ink-3);
+}
+.success-panel__acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+@media (max-width: 480px) {
+  .success-panel__acts { width: 100%; }
+  .success-panel__acts .btn { flex: 1 1 auto; }
+}
+
+/* 投稿须知 */
+.brief-list { display: grid; gap: 13px; margin-top: 16px; }
+.brief-list li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--ink-3);
+}
+.brief-list li b { color: var(--ink-2); font-weight: 600; }
+.brief-no {
+  padding-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: hsl(var(--hue) 88% 72% / 0.9);
+}
+.brief-foot {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: var(--ink-4);
+}
+
+/* ---------------- 我的投稿 ---------------- */
+.mine-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.mine-toolbar .seg { flex: 0 1 auto; max-width: 100%; }
+.seg__count {
+  margin-left: 5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  opacity: 0.78;
+}
+.mine-count { color: var(--ink-4); }
+@media (max-width: 520px) {
+  .mine-toolbar { flex-direction: column; align-items: stretch; }
+  .mine-toolbar .seg {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-radius: var(--r-sm);
+  }
+  .mine-toolbar .seg button {
+    padding: 8px 2px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .seg__count { margin-left: 2px; font-size: 9.5px; }
+}
+
+.mine-list { display: grid; gap: 13px; }
+@media (min-width: 1040px) {
+  .mine-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* 空态 / 错误态占满两栏 */
+  .mine-list > .empty { grid-column: 1 / -1; }
+}
+.mine-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: clamp(15px, 2.4vw, 20px);
+  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease), border-color 0.3s;
+}
+.mine-card:hover { border-color: hsl(var(--hue) 88% 68% / 0.28); }
+.mine-card.is-leaving { opacity: 0; transform: translateY(8px); }
+.mine-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mine-card__book {
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: hsl(var(--hue) 88% 82%);
+  overflow-wrap: anywhere;
+}
+.mine-card__title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.mine-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 11.5px;
+  color: var(--ink-4);
+}
+.mine-card__note {
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--ink-3);
+}
+.mine-card__rank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.mine-card__rank .ico { width: 14px; height: 14px; color: var(--amber); }
+.mine-card__rank b {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  color: hsl(var(--hue) 88% 80%);
+}
+.mine-card__acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 2px; }
+.mine-card .notice { font-size: 12.5px; }
+.mine-card .notice .ico { width: 16px; height: 16px; }
+.mine-card .notice p { overflow-wrap: anywhere; }
+
+/* ---------------- 个人位置 ---------------- */
+.me-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 22px;
+  justify-content: space-between;
+}
+.me-id { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.me-id__name {
+  font-family: var(--font-serif);
+  font-size: clamp(19px, 2.8vw, 23px);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.me-id__role { margin-top: 3px; font-size: 12px; color: var(--ink-4); }
+.me-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.me-stats .mini-stat { padding: 13px 14px; }
+.me-stats .mini-stat__num { font-size: 25px; }
+.me-acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+@media (max-width: 400px) {
+  .me-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .me-stats .mini-stat { padding: 11px 9px; }
+  .me-stats .mini-stat__num { font-size: 20px; }
+  .me-stats .mini-stat__desc { font-size: 10px; }
+}
+
+/* ---------------- 审核：统计 + 队列 ---------------- */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
+}
+.pf-loading {
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
+
+.console-grid {
+  display: grid;
+  gap: var(--gap);
+  align-items: start;
+  margin-top: clamp(26px, 4vw, 40px);
+}
+.console-main, .console-side { min-width: 0; }
+@media (min-width: 900px) {
+  .console-grid { grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); }
+}
+@media (min-width: 1120px) {
+  .console-side { position: sticky; top: 96px; }
+}
+
+.review-list { display: grid; gap: 14px; }
+.review-card {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: clamp(16px, 2.4vw, 22px);
+  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease), border-color 0.3s;
+}
+.review-card:hover { border-color: hsl(var(--hue) 88% 68% / 0.3); }
+.review-card.is-leaving { opacity: 0; transform: translateY(10px); }
+.review-card__head { display: flex; flex-direction: column; gap: 6px; }
+.review-card__no {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: var(--ink-4);
+}
+.review-card__book {
+  font-family: var(--font-serif);
+  font-size: clamp(17px, 2.4vw, 20px);
+  line-height: 1.42;
+  color: hsl(var(--hue) 88% 84%);
+  overflow-wrap: anywhere;
+}
+.review-card__title {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.review-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--ink-4);
+}
+.review-card__text {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.review-card__text.is-open {
+  display: block;
+  overflow: visible;
+}
+.review-card__more {
+  align-self: flex-start;
+  margin-top: -3px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: hsl(var(--hue) 88% 76%);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: color 0.2s;
+}
+.review-card__more:hover { color: var(--ink); }
+.review-card__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 480px) {
+  .review-card__acts .btn { flex: 1 1 0; }
+}
+
+/* 卡片里按星系覆盖了 --hue，操作按钮要固定回页面强调色，
+ * 否则「通过」会跟着星系变成红 / 绿 / 紫，读起来像两种状态。 */
+.pf .review-card .btn,
+.pf .mine-card .btn { --btn-hue: var(--page-hue); }
+
+/* ---------------- 弹层里的表单（审核操作） ---------------- */
+.modal-form { display: flex; flex-direction: column; gap: 12px; }
+.modal-form .textarea { min-height: 132px; }
+.modal-note {
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--ink-3);
+}
+.modal-note b { color: var(--ink); font-weight: 600; }
+.modal-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+@media (max-width: 420px) {
+  .modal-acts .btn { flex: 1 1 0; }
+}
+
+/* ---------------- 兜底：审核接口未接入 ---------------- */
+.pf-unsupported { display: grid; gap: 16px; }
+.pf-unsupported__panel {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.pf-unsupported__title {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: clamp(19px, 2.8vw, 24px);
+  line-height: 1.36;
+}
+.pf-unsupported__text {
+  max-width: 62ch;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--ink-3);
+}
+.pf-unsupported__code {
+  display: block;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: hsl(224 46% 6% / 0.7);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.8;
+  color: var(--ink-2);
+  white-space: pre;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.pf-unsupported__acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+
+/* ---------------- 空态底部留白 ---------------- */
+.pf .empty { margin-bottom: 4px; }

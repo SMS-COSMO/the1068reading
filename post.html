@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04060e">
+<meta name="description" content="一颗行星的推荐语：书名、作者与一段真心话。读完可以点亮它，或者留下你的观测记录。">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://yykkxx.github.io/reading-month/post.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="COSMO 读书月">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="行星详情 · COSMO 读书月">
+<meta property="og:description" content="一本书是一颗行星。读一条推荐语，点亮它，或者留下你的观测记录。">
+<meta property="og:url" content="https://yykkxx.github.io/reading-month/post.html">
+<meta property="og:image" content="https://yykkxx.github.io/reading-month/assets/og-cover.png">
+<meta property="og:image:alt" content="COSMO 读书月星图封面">
+<meta name="twitter:card" content="summary_large_image">
+<title>行星详情 · COSMO 读书月</title>
+<link rel="preload" as="font" type="font/woff" href="fonts/noto-serif-sc-Black.woff" crossorigin>
+<link rel="preload" as="font" type="font/woff" href="fonts/noto-sans-sc-Regular.woff" crossorigin>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/page-post.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23070b18'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%236fe9ff'/%3E%3Cellipse cx='32' cy='32' rx='26' ry='8' fill='none' stroke='%23a98bff' stroke-width='2' transform='rotate(-20 32 32)'/%3E%3C/svg%3E">
+</head>
+<body class="page-post">
+<a class="skip-link" href="#main">跳到主要内容</a>
+<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+<header class="hud-bar" id="hud">
+  <a class="brand" href="index.html" aria-label="COSMO 读书月 首页">
+    <span class="brand__mark">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.2"/>
+        <ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-24 12 12)"/>
+        <circle cx="20.2" cy="7.6" r="1.2" fill="currentColor" stroke="none"/>
+      </svg>
+    </span>
+    <span class="brand__text">
+      <span class="brand__name">COSMO 读书月</span>
+      <span class="brand__sub">reading month · 2026</span>
+    </span>
+  </a>
+  <nav class="nav" aria-label="主导航">
+    <a href="explore.html" aria-current="page">星图</a>
+    <a href="submit.html">投稿</a>
+    <a href="review.html" class="nav__opt">指挥舱</a>
+  </nav>
+  <button type="button" class="auth-btn js-auth js-auth-state">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+    <span class="js-auth-label">登录</span>
+  </button>
+</header>
+
+<main id="main">
+  <div class="post-root" id="postRoot" aria-busy="true">
+    <!-- 静态骨架：JS 接管后会被真实内容替换 -->
+    <section class="page-head">
+      <div class="wrap page-head__bar">
+        <a class="post-back" href="explore.html">← 返回星图</a>
+        <p class="hud-label">PLANET / …</p>
+      </div>
+    </section>
+    <div class="wrap post-skel" aria-hidden="true">
+      <div class="skel-card">
+        <span class="skel skel--orb"></span>
+        <span class="skel skel--line"></span>
+        <span class="skel skel--line"></span>
+        <span class="skel skel--line skel--short"></span>
+      </div>
+      <div class="post-skel__body">
+        <span class="skel"></span>
+        <span class="skel"></span>
+        <span class="skel"></span>
+        <span class="skel"></span>
+        <span class="skel"></span>
+        <span class="skel"></span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="site-foot__grid">
+    <div>
+      <p class="site-foot__brand">COSMO 读书月</p>
+      <p class="site-foot__desc">把读书月做成一片星空：一本书是一颗行星，推荐语是它的轨道。校图书馆 · 学生会学习部。</p>
+    </div>
+    <div>
+      <p class="site-foot__title">SITEMAP</p>
+      <div class="site-foot__links">
+        <a href="index.html">首页</a>
+        <a href="explore.html">星图 · 展示区</a>
+        <a href="submit.html">发射台 · 投稿区</a>
+        <a href="review.html">指挥舱 · 审核区</a>
+      </div>
+    </div>
+    <div>
+      <p class="site-foot__title">SYSTEM</p>
+      <div class="site-foot__links">
+        <span class="muted tiny">数据来源：COSMO 读书月内容接口</span>
+        <span class="muted tiny">演示模式：静态快照 + 本机存储</span>
+        <span class="muted tiny">© <span data-year>2026</span> 校图书馆</span>
+      </div>
+    </div>
+  </div>
+  <div class="site-foot__bottom">
+    <span>MADE FOR READERS · NOT FOR ALGORITHMS</span>
+    <span>星图坐标 31°14′N 121°28′E</span>
+  </div>
+</footer>
+
+<noscript><div class="noscript">这个站点需要 JavaScript 才能读取星图数据。请开启后刷新。</div></noscript>
+
+<script src="js/config.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/api.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/post.js"></script>
+</body>
+</html>

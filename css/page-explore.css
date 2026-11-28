@@ -1,0 +1,491 @@
+/* ==========================================================================
+ * page-explore.css —— 展示区：流星 / 航线 / 星云 / 行星带 / 星榜
+ * ========================================================================== */
+
+/* ---------------- 区块标题 ---------------- */
+.explore-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: clamp(18px, 3vw, 30px);
+}
+.explore-head__title {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: clamp(23px, 4.2vw, 38px);
+  line-height: 1.24;
+  margin-top: 8px;
+}
+.explore-head__desc {
+  max-width: 44ch;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--ink-3);
+}
+
+/* 页头数据条 */
+.head-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: clamp(20px, 3vw, 30px) 0 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--line);
+  overflow: hidden;
+}
+@media (min-width: 760px) {
+  .head-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.head-stat {
+  padding: 14px 16px;
+  background: hsl(224 46% 7% / 0.92);
+}
+.head-stat dt {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: var(--ink-4);
+}
+.head-stat dd {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 4px 0 0;
+}
+.head-stat b {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: clamp(22px, 3.4vw, 30px);
+  line-height: 1;
+  color: var(--ink);
+}
+.head-stat span { font-size: 11px; color: var(--ink-4); }
+
+/* ============================== 流星信息流 ============================== */
+.meteor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+@media (min-width: 980px) {
+  .meteor-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
+}
+
+.meteor-stage {
+  position: relative;
+  height: clamp(340px, 46vh, 480px);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(60% 55% at 18% 12%, hsl(214 80% 26% / 0.5), transparent 70%),
+    radial-gradient(50% 50% at 84% 76%, hsl(276 74% 26% / 0.42), transparent 72%),
+    linear-gradient(165deg, hsl(224 50% 8% / 0.9), hsl(228 50% 4% / 0.95));
+  overflow: hidden;
+  isolation: isolate;
+}
+.meteor-stage::after {
+  /* 观测窗的细扫描线，很淡，只是让画面不“空” */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, hsl(200 90% 80% / 0.045) 0 1px, transparent 1px 4px);
+  mix-blend-mode: screen;
+  opacity: 0.7;
+}
+.meteor-stage__hud {
+  position: absolute;
+  inset: 12px 16px auto;
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: hsl(200 60% 82% / 0.5);
+  pointer-events: none;
+}
+.meteor-stage__hint {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  z-index: 4;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: hsl(200 70% 84% / 0.5);
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+.meteor-stage__hint.is-hidden { opacity: 0; }
+
+/* 单颗流星 */
+.meteor {
+  position: absolute;
+  left: var(--x, 60%);
+  top: var(--y, 10%);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  transform-origin: 50% 50%;
+  animation: meteor-fall var(--dur, 9s) linear var(--delay, 0s) forwards;
+  will-change: transform, opacity;
+  cursor: pointer;
+}
+.meteor__streak {
+  width: clamp(34px, 8vw, 96px);
+  height: 1.5px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, transparent, hsl(var(--hue) 92% 80%));
+  box-shadow: 0 0 10px hsl(var(--hue) 92% 70% / 0.55);
+}
+.meteor__label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid hsl(var(--hue) 88% 72% / 0.32);
+  background: hsl(224 48% 8% / 0.82);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+}
+.meteor__label b {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  color: hsl(var(--hue) 92% 86%);
+}
+.meteor__label em {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--ink-4);
+}
+.meteor:hover .meteor__label,
+.meteor:focus-visible .meteor__label {
+  border-color: hsl(var(--hue) 92% 76% / 0.7);
+  box-shadow: 0 0 26px -6px hsl(var(--hue) 92% 66% / 0.8);
+  transform: translateY(-1px);
+}
+@keyframes meteor-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(-12deg); opacity: 0; }
+  7% { opacity: 1; }
+  78% { opacity: 1; }
+  100% { transform: translate3d(calc(var(--travel, 90vw) * -1), calc(var(--travel, 90vw) * 0.78), 0) rotate(-12deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meteor { animation: none; opacity: 1; }
+}
+
+.meteor-stage__empty {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 24px;
+  font-size: 13px;
+  color: var(--ink-4);
+}
+
+/* ---------------- 观测窗 ---------------- */
+.observe {
+  padding: clamp(18px, 3vw, 24px);
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 980px) {
+  .observe { position: sticky; top: 92px; }
+}
+.observe__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  text-align: center;
+  padding: 20px 8px;
+}
+.observe__ico { color: hsl(var(--hue) 88% 72% / 0.75); }
+.observe__ico .ico { width: 34px; height: 34px; }
+.observe__title { font-family: var(--font-serif); font-size: 17px; }
+.observe__desc { max-width: 30ch; font-size: 12.5px; line-height: 1.8; color: var(--ink-4); }
+
+.observe__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: observe-in 0.5s var(--ease-out);
+}
+@keyframes observe-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.observe__head { display: flex; align-items: center; gap: 14px; }
+.observe__orb { flex: 0 0 auto; display: grid; place-items: center; width: 84px; height: 84px; }
+.observe__galaxy { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; }
+.observe__book {
+  font-family: var(--font-serif);
+  font-size: clamp(19px, 3.4vw, 24px);
+  font-weight: 700;
+  line-height: 1.35;
+  margin-top: 6px;
+}
+.observe__bookby { font-size: 11.5px; color: var(--ink-4); margin-top: 2px; }
+.observe__title-text {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink-2);
+  border-left: 2px solid hsl(var(--hue) 88% 66% / 0.4);
+  padding-left: 12px;
+}
+.observe__excerpt {
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--ink-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.observe__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 11.5px;
+  color: var(--ink-4);
+}
+.observe__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+}
+.observe__hint {
+  font-size: 11px;
+  color: var(--ink-4);
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+/* ============================== 航线（飞船轨迹） ============================== */
+.route {
+  position: relative;
+  padding: clamp(22px, 4vw, 34px) clamp(18px, 3vw, 30px) clamp(10px, 2vw, 14px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: linear-gradient(170deg, hsl(224 50% 8% / 0.72), hsl(228 50% 4% / 0.6));
+  overflow: hidden;
+}
+.route__track {
+  position: relative;
+  height: 3px;
+  margin: 6px 6px clamp(18px, 3vw, 26px);
+  border-radius: 99px;
+  background: linear-gradient(90deg,
+    hsl(var(--hue) 90% 70% / 0.05),
+    hsl(var(--hue) 90% 72% / 0.45) 18%,
+    hsl(266 90% 74% / 0.5) 52%,
+    hsl(38 90% 74% / 0.45) 82%,
+    hsl(38 90% 74% / 0.05));
+}
+.route__line {
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, hsl(200 90% 80% / 0.5) 0 5px, transparent 5px 12px);
+  transform: translateY(-50%);
+}
+.route__ship {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: hsl(190 96% 82%);
+  filter: drop-shadow(0 0 10px hsl(190 96% 70% / 0.85));
+  transform: translate(-50%, -50%);
+  animation: route-ship 13s linear infinite;
+}
+.route__ship svg { width: 18px; height: 18px; }
+.route__trail {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: clamp(30px, 7vw, 90px);
+  height: 2px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, transparent, hsl(190 92% 78% / 0.75));
+  transform: translateY(-50%);
+}
+@keyframes route-ship {
+  0% { left: 0; opacity: 0; }
+  6% { opacity: 1; }
+  94% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+.route__glow {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: hsl(var(--hue) 92% 82%);
+  box-shadow: 0 0 12px 2px hsl(var(--hue) 92% 70% / 0.7);
+  opacity: 0.8;
+}
+.route__glow.g1 { left: 26%; }
+.route__glow.g2 { left: 74%; background: hsl(38 92% 82%); box-shadow: 0 0 12px 2px hsl(38 92% 70% / 0.65); }
+
+.route__stops {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 8px;
+}
+@media (min-width: 760px) {
+  .route__stops { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.route__stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 12px 2px;
+  border-left: 1px solid var(--line-2);
+}
+.route__dot {
+  position: absolute;
+  left: -3px;
+  top: 12px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: hsl(var(--hue) 92% 78%);
+  box-shadow: 0 0 10px hsl(var(--hue) 92% 70% / 0.8);
+}
+.route__no {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: hsl(var(--hue) 88% 74% / 0.85);
+}
+.route__name { font-family: var(--font-serif); font-size: 15px; }
+.route__desc { font-size: 11px; color: var(--ink-4); line-height: 1.6; }
+
+/* ============================== 星云 ============================== */
+.nebula-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+@media (min-width: 780px) {
+  .nebula-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.nebula-grid .gcard { min-height: 174px; }
+@media (max-width: 480px) {
+  .nebula-grid .gcard { min-height: 156px; padding: 14px; }
+  .nebula-grid .gcard__name { font-size: 17px; }
+  .nebula-grid .gcard__blurb { display: none; }
+}
+
+/* ============================== 星榜 ============================== */
+.rank-layout {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+@media (min-width: 960px) {
+  .rank-layout { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+}
+.rank-layout .panel { padding: clamp(14px, 2.4vw, 22px); }
+.rank .planet { --size: 34px; }
+.rank .rank__row { padding: 11px 4px; }
+
+.mine-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: clamp(18px, 3vw, 24px);
+}
+.mine-card__title {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+.mine-card__body { display: flex; flex-direction: column; gap: 10px; }
+.mine-card__rank {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 40px;
+  line-height: 1;
+  color: hsl(var(--hue) 92% 82%);
+}
+.mine-card__rank small {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-4);
+}
+.mine-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.mine-card__row b { color: var(--ink); font-weight: 600; }
+.mine-card__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+/* 结果计数 */
+.planet-grid__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 2px 2px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--ink-4);
+}
+
+
+/* 卡片进场：只在筛选/首屏出现，加载更多时追加，不重排已有卡片 */
+@media (prefers-reduced-motion: no-preference) {
+  .planet-grid .pcard {
+    animation: card-in 0.55s var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 38ms);
+  }
+  @keyframes card-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.99); }
+    to { opacity: 1; transform: none; }
+  }
+}
+.meteor-stage.is-paused .meteor { animation-play-state: paused; }

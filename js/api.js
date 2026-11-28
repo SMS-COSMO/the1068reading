@@ -1,475 +1,769 @@
 /* ==========================================================================
- * api.js —— 数据层：统一的数据访问接口
- *  - SOURCE='mock'  ：读取本地 mock/api/** 的静态 JSON（当前本地测试）
- *  - SOURCE='remote':请求第三方内容 API（config.js 里配置）
- *  静态兜底：两种来源都失败时，用内置 FALLBACK 数据渲染本地示例，
- *            保证页面在 file:// 直接打开也不会空白。
+ * api.js —— 数据层（唯一出口）
+ *
+ * 页面里禁止直接写数据、禁止直接 fetch。所有读写都走这里：
+ *   API.feed({sort, page})        列表（approved 才进展示区）
+ *   API.getPost(id)              详情
+ *   API.rankAll()                总榜（含名次）
+ *   API.publishPost(payload)     投稿
+ *   API.publishComment(pid, txt) 评论
+ *   API.likePost(pid) / likeComment(cid)
+ *   API.stats()                  首页数字
+ *   API.myPosts()                我的投稿（含审核状态）
+ *   API.review.queue() / stats() / decide(id, approve, reason)
+ *   API.onMessage(fn)            后端 message 统一通道（必须展示给用户）
+ *
+ * 两条通道：
+ *   demo   —— 读 mock/api/feed.json，写操作存 localStorage，可离线演示
+ *   remote —— 按 api_from_backend.md 请求真实后端
  * ========================================================================== */
 (function () {
-  'use strict'
-  const CFG = window.READING_MONTH
+  'use strict';
+  const CFG = window.RM;
+  const isDemo = function () { return CFG.SOURCE === 'demo'; };
+  const messageHandlers = [];
+  const MINE_KEY = 'rm-mine';
 
-  /* ---------- 小工具 ---------- */
-  const now = () => Date.now()
-  const pad2 = (n) => String(n).padStart(2, '0')
-  function fmtTime(ts) {
-    const d = new Date(ts)
-    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
-  }
-
-  function fill(tpl, map) {
-    return String(tpl).replace(/\{(\w+)\}/g, (_, k) => (k in map ? encodeURIComponent(map[k]) : `{${k}}`))
-  }
-
-  /* 带 timeout + 重试的 fetch（静态站点也统一走这里） */
-  async function request(url, opt) {
-    const ctrl = new AbortController()
-    const t = setTimeout(() => ctrl.abort(), CFG.REMOTE.timeout || 8000)
-    try {
-      const res = await fetch(url, {
-        signal: ctrl.signal,
-        headers: (CFG.REMOTE.headers) || {},
-        cache: 'no-cache',
-      })
-      if (!res.ok) throw new Error('HTTP ' + res.status)
-      return await res.json()
-    } finally {
-      clearTimeout(t)
+  /* ======================================================================
+   * 错误与消息
+   * ==================================================================== */
+  class ApiError extends Error {
+    constructor(message, status, code, payload) {
+      super(message || '请求失败');
+      this.name = 'ApiError';
+      this.status = status || 0;
+      this.code = code || '';
+      this.payload = payload || null;
     }
   }
 
-  /* ---------- 静态兜底数据（mock 文件不可用时） ---------- */
-  function svgCover(hue, title) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue},70%,58%)"/><stop offset="1" stop-color="hsl(${(hue + 60) % 360},72%,46%)"/></linearGradient></defs><rect width="800" height="500" fill="url(#g)"/><g stroke="#fff" stroke-opacity=".45" fill="none" stroke-width="4"><rect x="310" y="140" width="180" height="230" rx="10"/><path d="M400 140v230M340 195h40M340 235h40M340 275h40M420 195h40M420 235h40"/></g><text x="40" y="455" fill="#fff" fill-opacity=".85" font-size="26" font-family="sans-serif">${title || '读书月 · 本地示例'}</text></svg>`
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+  function emitMessage(text, kind) {
+    if (!text) return;
+    messageHandlers.forEach(function (fn) { try { fn(text, kind || 'info'); } catch (e) {} });
+  }
+  function onMessage(fn) {
+    messageHandlers.push(fn);
+    return function () { const i = messageHandlers.indexOf(fn); if (i >= 0) messageHandlers.splice(i, 1); };
   }
 
-  function buildFallback() {
-    const titles = [
-      '《活着》读后感：把日子过成一条河', '在《三体》里，我第一次对宇宙感到害怕',
-      '读《人类简史》：我们为什么相信故事', '《小王子》教会我的三件事，与长大有关',
-      '《月亮与六便士》：满地都是六便士，他却抬头看见了月亮', '《平凡的世界》里，最打动我的不是奋斗，是温柔',
-      '《百年孤独》读了三遍，才懂开头那句话', '《瓦尔登湖》：一个人也可以活得很好',
-      '《围城》里的比喻，值一整本摘抄本', '《你当像鸟飞往你的山》：教育是一场自我救赎',
-      '《边城》：所有等待，最后都成了风景', '《苏东坡传》：把苦难活成诗的人',
-    ]
-    const exs = [
-      '熬夜读到第三章，窗外天都亮了。那一刻我觉得文字像灯，把心里看不见的地方照亮了一小块。',
-      '以为是本薄薄的小书，结果是本厚厚的镜子。照见了很多我一直回避的东西。',
-      '通勤路上读的，地铁到站了也舍不得放下，硬是坐过了两站。',
-      '读完之后我绕着操场走了三圈。有些书就是这样，读完你不想说话，只想走一走。',
-    ]
-    const cm = ['写得真好，收藏了！', '这本书我也读过，看到你这段又想重读一遍。', '已经在图书馆预约了，谢谢推荐📚']
-    const nick = ['青柠不加冰', '晚八点读书人', '图书馆常驻居民', '半页纸', '南山有木', '墨鱼丸子']
-    const cats = ['文学', '小说', '科幻', '历史', '成长']
-    const n = CFG.FALLBACK_COUNT || 24
-    const list = []
-    for (let i = 0; i < n; i++) {
-      const ts = now() - i * 86400000 * 0.8 - i * 3600000
-      const id = 'fb-' + (i + 1)
-      const cmts = Array.from({ length: 3 }, (_, k) => ({
-        id: id + '-c' + k, user: nick[(i + k) % nick.length], avatarText: nick[(i + k) % nick.length][0],
-        content: cm[(i + k) % cm.length], time: fmtTime(ts + (k + 1) * 5400000), likes: ((i * 7 + k * 13) % 90),
-      }))
-      list.push({
-        id, title: titles[i % titles.length], cover: svgCover((i * 47) % 360, '本地示例'),
-        excerpt: exs[i % exs.length],
-        author: { name: nick[i % nick.length], avatar: svgCover((i * 47 + 180) % 360, nick[i % nick.length][0]), college: '文学院' },
-        time: fmtTime(ts), timestamp: ts,
-        likes: 20 + ((i * 37) % 500), commentCount: 3, views: 300 + (i * 97) % 5000,
-        liked: false, category: cats[i % cats.length], tags: ['本地示例', cats[i % cats.length]],
-        comments: cmts.slice(0, 2),
-      })
+  function httpMessage(status) {
+    if (status === 400) return '请求格式有问题，请检查后再试';
+    if (status === 401) return '需要先登录';
+    if (status === 403) return '当前身份没有权限做这件事';
+    if (status === 404) return '内容不存在，或已经被删除';
+    if (status === 429) return '操作太频繁了，稍等一下';
+    if (status >= 500) return '服务端开小差了，请稍后重试';
+    return '请求失败（HTTP ' + status + '）';
+  }
+
+  /* ======================================================================
+   * remote 通道
+   * ==================================================================== */
+  async function request(path, opts) {
+    opts = opts || {};
+    const base = String(CFG.API_BASE).replace(/\/$/, '');
+    let url = /^https?:/.test(path) ? path : base + path;
+    const headers = { Accept: 'application/json' };
+    const token = window.RM.auth ? window.RM.auth.token() : '';
+
+    if (token && CFG.AUTH.mode === 'bearer') headers.Authorization = 'Bearer ' + token;
+    if (token && CFG.AUTH.mode === 'query') {
+      url += (url.indexOf('?') >= 0 ? '&' : '?') + 'token=' + encodeURIComponent(token);
     }
-    return list
-  }
-
-  /* ---------- 归一化：把不同来源的数据整理成统一结构 ---------- */
-  function normalizePost(raw) {
-    return {
-      id: raw.id,
-      title: raw.title,
-      cover: raw.cover || raw.image || raw.thumbnail || svgCover(220, raw.title),
-      excerpt: raw.excerpt || raw.summary || raw.digest || '',
-      author: {
-        id: (raw.author && raw.author.id) || raw.authorId || '',
-        name: (raw.author && raw.author.name) || raw.author || raw.username || '匿名读者',
-        avatar: (raw.author && raw.author.avatar) || raw.avatar || '',
-        college: (raw.author && raw.author.college) || raw.college || '',
-      },
-      time: raw.time || (raw.timestamp ? fmtTime(raw.timestamp) : ''),
-      timestamp: raw.timestamp || (raw.time ? Date.parse(raw.time.replace(' ', 'T') + '+08:00') || 0 : 0),
-      likes: raw.likes ?? raw.like_count ?? 0,
-      commentCount: raw.commentCount ?? (raw.comments ? raw.comments.length : 0) ?? 0,
-      views: raw.views ?? raw.read_count ?? 0,
-      liked: !!raw.liked,
-      category: raw.category || raw.channel || '全部',
-      tags: raw.tags || [],
-      comments: raw.comments || [],
-    }
-  }
-
-  /* 评论流条目：指向某篇书评 */
-  function normalizeComment(raw) {
-    const a = raw.author || {}
-    const t = raw.target || {}
-    return {
-      type: 'comment',
-      id: raw.id,
-      content: raw.content || raw.text || '',
-      author: {
-        id: a.id || '',
-        name: a.name || a.user || '匿名读者',
-        avatar: a.avatar || '',
-        college: a.college || '',
-      },
-      time: raw.time || '',
-      timestamp: raw.timestamp || 0,
-      likes: raw.likes || 0,
-      liked: !!raw.liked,
-      category: raw.category || '全部',
-      tags: raw.tags || [],
-      target: {
-        id: t.id || '',
-        title: t.title || '',
-        cover: t.cover || '',
-        time: t.time || '',
-      },
-      comments: [],
-      commentCount: 0,
-      views: 0,
-    }
-  }
-
-  /* 统一的「流条目」归一化：书评 or 评论 */
-  function normalizeItem(raw) {
-    return raw && raw.type === 'comment' ? normalizeComment(raw) : normalizePost(raw)
-  }
-
-  const FALLBACK = buildFallback()
-
-  /* ==========================================================
-   *  Mock 来源（本地静态 JSON）
-   *  首屏只请求 page-1；其余 14 页在首屏稳定后空闲预取（并发 ≤3），
-   *  筛选/搜索/排序会立即启动或提前预取。page-1 全站共享同一次请求。
-   * ========================================================== */
-  let ALL_CACHE = null
-  let ALL_LOADING = null
-  let PAGE1 = null
-  const PREFETCH = { start: null, timer: 0, running: false, boosted: false }
-
-  /* 首屏与全量缓存复用同一个 page-1 响应：全站 page-1 只发 1 次 */
-  function fetchPage1() {
-    if (PAGE1) return PAGE1
-    PAGE1 = (async () => {
-      const res = await request(fill(CFG.MOCK.feed, { page: 1 }))
-      const d = res.data || res
-      const list = (d.list || d.posts || []).map(normalizeItem)
-      return {
-        list,
-        total: d.total ?? list.length,
-        hasMore: d.hasMore ?? list.length > 0,
-        totalPages: d.totalPages || Math.ceil((d.total || 0) / (d.pageSize || CFG.PAGE_SIZE)) || 1,
-      }
-    })()
-    PAGE1.catch(() => { PAGE1 = null })
-    return PAGE1
-  }
-
-  /* 其余分页：首屏稳定后 requestIdleCallback 预取（setTimeout 兜底，并发 ≤3） */
-  function fetchRest(pages, out, priority) {
-    return new Promise((resolve, reject) => {
-      const start = () => {
-        if (PREFETCH.running) return
-        PREFETCH.running = true
-        let i = 0
-        const worker = async () => {
-          while (i < pages.length) {
-            const k = i++
-            const r = await request(fill(CFG.MOCK.feed, { page: pages[k] }))
-            const dd = r.data || r
-            out[k] = (dd.list || dd.posts || []).map(normalizeItem)
-          }
-        }
-        Promise.all(Array.from({ length: Math.min(3, pages.length) }, worker)).then(resolve, (err) => {
-          /* 失败后允许下一次交互重试，而不是把预取永久停在 running */
-          PREFETCH.running = false
-          PREFETCH.start = null
-          reject(err)
-        })
-      }
-      PREFETCH.start = start
-      if (priority || PREFETCH.boosted) { start(); return }
-      PREFETCH.timer = setTimeout(() => {
-        if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(start, { timeout: 2500 })
-        else start()
-      }, 2000)
-    })
-  }
-
-  /* 交互触发：把还在排队的预取立即提前（已在跑则不变） */
-  function boostPrefetch() {
-    PREFETCH.boosted = true
-    clearTimeout(PREFETCH.timer)
-    if (PREFETCH.start) PREFETCH.start()
-  }
-
-  async function loadAllMock(priority) {
-    if (ALL_CACHE) return ALL_CACHE
-    if (priority) boostPrefetch()
-    if (ALL_LOADING) return ALL_LOADING
-    ALL_LOADING = (async () => {
-      const p1 = await fetchPage1()
-      const pages = []
-      for (let p = 2; p <= p1.totalPages; p++) pages.push(p)
-      const rest = new Array(pages.length)
-      if (pages.length) await fetchRest(pages, rest, priority)
-      ALL_CACHE = p1.list.concat(...rest.filter(Boolean))
-      return ALL_CACHE
-    })()
-    try { return await ALL_LOADING } finally { ALL_LOADING = null }
-  }
-
-  /* ---------- 查询：分类 / 关键词 / 标签 / 排序 ---------- */
-  function applyQuery(list, q) {
-    q = q || {}
-    let out = list
-
-    if (q.cat && q.cat !== '全部') out = out.filter((p) => p.category === q.cat)
-    if (q.tag) out = out.filter((p) => (p.tags || []).indexOf(q.tag) > -1)
-
-    const kw = (q.q || '').trim().toLowerCase()
-    if (kw) {
-      out = out.filter((p) => {
-        const hay = [
-          p.title, p.excerpt, p.content,
-          p.author && p.author.name, p.category, (p.tags || []).join(' '),
-          p.target && p.target.title,
-        ].join(' ').toLowerCase()
-        return hay.indexOf(kw) > -1
-      })
+    const init = {
+      method: opts.method || 'GET',
+      headers: headers,
+      credentials: 'include',
+      cache: 'no-store',
+    };
+    if (opts.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(opts.body);
     }
 
-    const sort = q.sort || 'new'
-    if (sort === 'hot') out = out.slice().sort((a, b) => b.likes - a.likes)
-    else if (sort === 'comments') out = out.slice().sort((a, b) => b.commentCount - a.commentCount)
-    else out = out.slice().sort((a, b) => b.timestamp - a.timestamp)
+    const retries = typeof opts.retries === 'number' ? opts.retries : CFG.REMOTE.retries;
+    let lastError = null;
 
-    return out
-  }
-
-  async function mockFeed(page, query) {
-    const size = CFG.PAGE_SIZE
-    /* 首屏直读第 1 页（最快首屏），其余分页交给后台空闲预取 */
-    const plain = !query || (!query.cat || query.cat === '全部') && !query.q && !query.tag && (!query.sort || query.sort === 'new')
-    if (!ALL_CACHE && page === 1 && plain) {
-      loadAllMock().catch(() => {}) // 后台预热，不阻塞首屏
-      const p1 = await fetchPage1()
-      /* 与全量缓存使用同一排序口径，避免首屏与后续分页边界错位 */
-      const list = p1.list.slice().sort((a, b) => b.timestamp - a.timestamp)
-      return { list, hasMore: p1.hasMore, total: p1.total }
-    }
-    /* 筛选/搜索/排序需要全量：触发（或加速）预取并等它完成 */
-    const filtered = applyQuery(await loadAllMock(!plain), query)
-    const list = filtered.slice((page - 1) * size, page * size)
-    return { list, hasMore: page * size < filtered.length, total: filtered.length }
-  }
-
-  /* 分类 / 标签 / 作者 汇总（mock 从全量统计；remote 取第 1 页尽力而为） */
-  async function facets() {
-    try {
-      const all = CFG.SOURCE === 'remote' ? (await remoteFeed(1, {})).list : await loadAllMock()
-      const tags = {}
-      all.forEach((p) => (p.tags || []).forEach((t) => { tags[t] = (tags[t] || 0) + 1 }))
-      return {
-        categories: categoriesOf(all),
-        tags: Object.keys(tags).sort((a, b) => tags[b] - tags[a]),
-        total: all.length,
-      }
-    } catch (e) {
-      return {
-        categories: ['全部', '文学', '小说', '科幻', '历史', '社科', '成长', '心理', '自然', '教育'],
-        tags: ['深夜读书', '一周一书', '读书笔记', '我的书架', '金句摘抄', '读完就写'],
-        total: 0,
-      }
-    }
-  }
-
-  async function mockUser(id) {
-    const res = await request(fill(CFG.MOCK.user, { id }))
-    const d = res.data || res
-    return {
-      ...d,
-      stats: d.stats || { posts: 0, likes: 0, views: 0 },
-      tags: d.tags || [],
-    }
-  }
-
-  async function mockUserPosts(id, page) {
-    /* 作者页首屏就要完整作品列表，预取按高优先级立即开始 */
-    const all = await loadAllMock(true)
-    const mine = all.filter((p) => p.author && p.author.id === id)
-      .sort((a, b) => b.timestamp - a.timestamp)
-    const size = CFG.PAGE_SIZE
-    const list = mine.slice((page - 1) * size, page * size)
-    return { list, hasMore: page * size < mine.length, total: mine.length }
-  }
-
-  async function mockDetail(id) {
-    if (id.startsWith('fb-')) {
-      const p = FALLBACK.find((x) => x.id === id)
-      if (!p) throw new Error('not found')
-      return buildFallbackDetail(p)
-    }
-    const res = await request(fill(CFG.MOCK.detail, { id }))
-    const d = res.data || res
-    return normalizeDetail(d, id)
-  }
-
-  /* ==========================================================
-   *  Remote 来源（第三方内容 API）
-   * ========================================================== */
-  async function remoteFeed(page, query) {
-    query = query || {}
-    const res = await request(fill(CFG.REMOTE.feed, {
-      page, size: CFG.PAGE_SIZE,
-      cat: !query.cat || query.cat === '全部' ? '' : query.cat,
-      q: query.q || '', tag: query.tag || '', sort: query.sort || 'new',
-    }))
-    const d = res.data || res
-    const posts = (d.list || d.posts || d.items || d.data || []).map(normalizeItem)
-    /* 若第三方接口不支持筛选，这里再兜一层本地过滤，保证交互始终有效 */
-    const filtered = applyQuery(posts, query)
-    return {
-      list: filtered.length === posts.length ? posts : filtered,
-      hasMore: d.hasMore ?? (d.has_more ?? posts.length >= CFG.PAGE_SIZE),
-      total: d.total ?? filtered.length,
-    }
-  }
-
-  async function remoteUser(id) {
-    const res = await request(fill(CFG.REMOTE.user, { id }))
-    const d = res.data || res
-    return { ...d, stats: d.stats || { posts: 0, likes: 0, views: 0 }, tags: d.tags || [] }
-  }
-
-  async function remoteUserPosts(id, page) {
-    const res = await request(fill(CFG.REMOTE.userPosts, { id, page, size: CFG.PAGE_SIZE }))
-    const d = res.data || res
-    const list = (d.list || d.posts || d.items || []).map(normalizeItem)
-    return { list, hasMore: d.hasMore ?? list.length >= CFG.PAGE_SIZE, total: d.total ?? list.length }
-  }
-
-  async function remoteDetail(id) {
-    const res = await request(fill(CFG.REMOTE.detail, { id }))
-    const d = res.data || res
-    return normalizeDetail(d, id)
-  }
-
-  /* ---------- 详情归一化 ---------- */
-  function normalizeDetail(d, id) {
-    const base = normalizePost(d)
-    return {
-      ...base,
-      id: base.id || id,
-      contentHtml: d.contentHtml || d.content || d.body || '<p>' + (d.excerpt || '内容加载中…') + '</p>',
-      book: d.book || null,
-      comments: (d.comments || base.comments || []).map((c) => ({
-        id: c.id || Math.random().toString(36).slice(2),
-        user: c.user || c.username || c.author || '匿名读者',
-        avatarText: (c.user || c.username || '读')[0],
-        content: c.content || c.text || '',
-        time: c.time || (c.timestamp ? fmtTime(c.timestamp) : ''),
-        likes: c.likes || 0,
-        liked: false,
-      })),
-      related: d.related || [],
-    }
-  }
-
-  /* file:// 打开时的详情兜底 */
-  function buildFallbackDetail(p) {
-    return normalizeDetail({
-      ...p,
-      contentHtml: `<p>${p.excerpt}</p><h2>为什么读它</h2><p>选这本书其实是偶然。图书馆的灯光偏暖，书脊上有一道旧折痕，像被很多人温柔地翻过。</p><blockquote>你读过的每一页，都有人正在读。</blockquote><p>读的过程中我一直在想一个问题：我们读书，到底是在读别人，还是在读自己？如果你也在读书月里读到了这本书，欢迎在评论区和我交换感受。</p>`,
-      related: FALLBACK.filter((x) => x.id !== p.id).slice(0, 2).map((x) => ({ id: x.id, title: x.title, cover: x.cover, time: x.time })),
-    }, p.id)
-  }
-
-  /* ==========================================================
-   *  对外 API
-   * ========================================================== */
-  async function getFeed(page, query) {
-    if (CFG.SOURCE === 'remote') {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(function () { ctrl.abort(); }, CFG.REMOTE.timeout);
+      init.signal = ctrl.signal;
       try {
-        const r = await remoteFeed(page, query)
-        if (r.list.length) return r
-        throw new Error('remote empty')
-      } catch (e) {
-        console.warn('[api] remote feed 失败，回退本地：', e.message)
+        const res = await fetch(url, init);
+        clearTimeout(timer);
+        const text = await res.text();
+        let json = null;
+        try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
+
+        if (!json || typeof json.ok !== 'boolean') {
+          throw new ApiError(res.ok ? '服务端返回了无法识别的数据' : httpMessage(res.status), res.status);
+        }
+        if (json.message) emitMessage(json.message, json.ok ? 'ok' : 'error');
+        if (!json.ok) throw new ApiError(json.message || httpMessage(res.status), res.status, '', json);
+        return json.data;
+      } catch (err) {
+        clearTimeout(timer);
+        const aborted = err && err.name === 'AbortError';
+        const network = aborted || (err instanceof TypeError);
+        lastError = aborted ? new ApiError('请求超时，请检查网络', 0) : err;
+        if ((network || (err.status >= 500)) && attempt < retries) continue;
+        throw lastError;
       }
     }
-    if (location.protocol === 'file:') throw new Error('file:// 下无法读取 mock JSON')
-    return mockFeed(page, query)
+    throw lastError || new ApiError('请求失败');
   }
 
-  async function getUser(id) {
-    if (!id) throw new Error('缺少作者 id')
-    if (CFG.SOURCE === 'remote') {
-      try { return await remoteUser(id) } catch (e) { console.warn('[api] remote user 失败，回退本地：', e.message) }
+  /* ======================================================================
+   * demo 通道：数据 = feed.json + localStorage 覆盖层
+   * ==================================================================== */
+  function readState() {
+    const base = { likes: [], clikes: [], posts: [], comments: {}, decisions: {}, seq: 3000 };
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(CFG.DEMO.storage) || 'null'); } catch (e) { raw = null; }
+    if (!raw || typeof raw !== 'object') return base;
+    return {
+      likes: Array.isArray(raw.likes) ? raw.likes : [],
+      clikes: Array.isArray(raw.clikes) ? raw.clikes : [],
+      posts: Array.isArray(raw.posts) ? raw.posts : [],
+      comments: raw.comments && typeof raw.comments === 'object' ? raw.comments : {},
+      decisions: raw.decisions && typeof raw.decisions === 'object' ? raw.decisions : {},
+      seq: typeof raw.seq === 'number' ? raw.seq : 3000,
+    };
+  }
+  function writeState(state) {
+    try { localStorage.setItem(CFG.DEMO.storage, JSON.stringify(state)); } catch (e) {}
+  }
+  function demoDelay() {
+    const d = CFG.DEMO.delay || 0;
+    return d ? new Promise(function (r) { setTimeout(r, d); }) : Promise.resolve();
+  }
+
+  /* feed.json 读不到时的兜底（比如 file:// 直接双击打开） */
+  const FALLBACK_FEED = {
+    schema: 1,
+    activity: { name: 'COSMO 读书月', start: '2026-11-15', end: '2026-12-15' },
+    users: [{ id: 1, name: '值班观测员' }],
+    posts: [
+      {
+        type: 'post', id: 1001,
+        reviewStatus: { pending: false, approved: true },
+        title: '在《三体》里，我第一次对宇宙感到害怕',
+        author: { id: 7, name: '第七排靠窗' },
+        time: Date.now() - 3600 * 1000 * 5,
+        category: ['科幻'],
+        book: [{ name: '三体', isbn: '9787536692930', author: '刘慈欣', publisher: '重庆出版社' }],
+        preview: '读到「不要回答」那段时是凌晨一点，我把手机扣在桌上，听见楼下空调外机的声音，忽然觉得头顶那片天空变得很薄。',
+        content: '读到「不要回答」那段时是凌晨一点，我把手机扣在桌上，听见楼下空调外机的声音，忽然觉得头顶那片天空变得很薄。刘慈欣写的不是外星人，是人在绝对尺度面前的渺小与固执。合上书那晚我没敢关灯，倒不是因为怕，是因为我忽然意识到，我们所有的日常，其实都悬在一颗不大的行星上。',
+        viewCount: 402, commentCount: 1, likeCount: 87, liked: false,
+        comments: [{ type: 'comment', id: 90001, reviewStatus: { pending: false, approved: true }, author: { id: 3, name: '橘子汽水' }, time: Date.now() - 3600 * 1000 * 4, content: '同感，我读完那晚也失眠了。', likeCount: 6, liked: false }],
+      },
+      {
+        type: 'post', id: 1002,
+        reviewStatus: { pending: false, approved: true },
+        title: '《活着》让我在早读课上哭了一小会儿',
+        author: { id: 12, name: '借书卡' },
+        time: Date.now() - 3600 * 1000 * 26,
+        category: ['人文'],
+        book: [{ name: '活着', isbn: '9787506365437', author: '余华', publisher: '作家出版社' }],
+        preview: '本来只是随手翻翻，结果读到有庆输血那一段，我趴在桌上假装系鞋带，其实是在擦眼睛。',
+        content: '本来只是随手翻翻，结果读到有庆输血那一段，我趴在桌上假装系鞋带，其实是在擦眼睛。余华几乎不用形容词，可越是这样，日子越疼。福贵最后牵着老牛说话，我忽然明白书名为什么叫「活着」而不是「活过」。',
+        viewCount: 318, commentCount: 0, likeCount: 64, liked: false, comments: [],
+      },
+      {
+        type: 'post', id: 1003,
+        reviewStatus: { pending: false, approved: true },
+        title: '曼彻斯特的雨下了一整本《百年孤独》',
+        author: { id: 4, name: '晚自习的星图' },
+        time: Date.now() - 3600 * 1000 * 50,
+        category: ['小说'],
+        book: [{ name: '百年孤独', isbn: '9787544253994', author: '加西亚·马尔克斯', publisher: '南海出版公司' }],
+        preview: '第一次读是被那些人名劝退的，第二次读是在校车上，车窗外一直在下雨，忽然就进去了。',
+        content: '第一次读是被那些人名劝退的，第二次读是在校车上，车窗外一直在下雨，忽然就进去了。马孔多被雨泡了四年多，我在校车上坐过了一站。故事的最后，家族的名字在风中重复，我想到自己家那些重复的名字、重复的脾气，忽然有点想笑。',
+        viewCount: 276, commentCount: 0, likeCount: 51, liked: false, comments: [],
+      },
+      {
+        type: 'post', id: 1004,
+        reviewStatus: { pending: false, approved: true },
+        title: '《自私的基因》把我对「我」的理解拆了',
+        author: { id: 9, name: '银河系边缘' },
+        time: Date.now() - 3600 * 1000 * 74,
+        category: ['生化'],
+        book: [{ name: '自私的基因', isbn: '9787508639573', author: '理查德·道金斯', publisher: '中信出版社' }],
+        preview: '看到「我们只是DNA制造的一台生存机器」这句时，我坐在操场看台上，忽然不知道自己这半小时的烦恼算什么。',
+        content: '看到「我们只是DNA制造的一台生存机器」这句时，我坐在操场看台上，忽然不知道自己这半小时的烦恼算什么。但它后半本又很温柔：人会反抗基因的独裁，这件事本身就是稀有的。那天我把奶茶喝完了才走，觉得做一台会心疼别人的机器，也挺好。',
+        viewCount: 199, commentCount: 0, likeCount: 38, liked: false, comments: [],
+      },
+      {
+        type: 'post', id: 1005,
+        reviewStatus: { pending: false, approved: true },
+        title: '《月亮与六便士》不是鼓励你辞职',
+        author: { id: 6, name: '期末周战士' },
+        time: Date.now() - 3600 * 1000 * 98,
+        category: ['成长'],
+        book: [{ name: '月亮与六便士', isbn: '9787532757824', author: '毛姆', publisher: '上海译文出版社' }],
+        preview: '很多人拿这本书当励志故事，我读完只觉得害怕：他不是勇敢，他是没办法。',
+        content: '很多人拿这本书当励志故事，我读完只觉得害怕：他不是勇敢，他是没办法。一个人被某种东西抓住之后，是会把身边的人都烫伤的。我不羡慕斯特里克兰，我只是记住了那句「满地都是六便士，他却抬头看见了月亮」，然后继续写我的作业。',
+        viewCount: 154, commentCount: 0, likeCount: 29, liked: false, comments: [],
+      },
+      {
+        type: 'post', id: 1006,
+        reviewStatus: { pending: false, approved: true },
+        title: '《万历十五年》像一份慢速的事故报告',
+        author: { id: 15, name: '图书馆三层' },
+        time: Date.now() - 3600 * 1000 * 122,
+        category: ['历史'],
+        book: [{ name: '万历十五年', isbn: '9787108009821', author: '黄仁宇', publisher: '生活·读书·新知三联书店' }],
+        preview: '书里没有惊天动地的大事，全是琐碎的人事，可越看越冷。',
+        content: '书里没有惊天动地的大事，全是琐碎的人事，可越看越冷。原来一个庞大的体系不是被一件事压垮的，是被无数件「本来可以」压垮的。黄仁宇写万历，写得像在写所有人上班的样子：制度不会忽然坏掉，只会一天天变钝。',
+        viewCount: 132, commentCount: 0, likeCount: 21, liked: false, comments: [],
+      },
+    ],
+  };
+
+  let feedPromise = null;
+  function loadFeed() {
+    if (feedPromise) return feedPromise;
+    feedPromise = fetch(CFG.DEMO.feed, { cache: 'no-cache' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (json) {
+        if (!json || !Array.isArray(json.posts)) throw new Error('演示数据格式不正确');
+        return json;
+      })
+      .catch(function () {
+        emitMessage('演示数据没能加载，先用内置的几条示例顶上', 'warn');
+        return FALLBACK_FEED;
+      });
+    return feedPromise;
+  }
+
+  function mergeDemo(feed) {
+    const state = readState();
+    const list = [];
+    const byId = {};
+
+    (feed.posts || []).forEach(function (p) {
+      const copy = Object.assign({}, p, { comments: (p.comments || []).slice() });
+      list.push(copy);
+      byId[p.id] = copy;
+    });
+    (state.posts || []).forEach(function (p) {
+      const copy = Object.assign({}, p, { comments: (p.comments || []).slice() });
+      list.push(copy);
+      byId[p.id] = copy;
+    });
+
+    Object.keys(state.decisions).forEach(function (pid) {
+      const post = byId[pid];
+      if (!post) return;
+      const d = state.decisions[pid];
+      post.reviewStatus = d.approved
+        ? { pending: false, approved: true }
+        : { pending: false, approved: false, reason: d.reason || '内容不符合推荐语要求' };
+    });
+
+    state.likes.forEach(function (pid) {
+      const post = byId[pid];
+      if (!post || post.liked) return;
+      post.liked = true;
+      post.likeCount = (post.likeCount || 0) + 1;
+    });
+
+    Object.keys(state.comments).forEach(function (pid) {
+      const post = byId[pid];
+      if (!post) return;
+      (state.comments[pid] || []).forEach(function (c) {
+        if (!post.comments.some(function (x) { return x.id === c.id; })) post.comments.push(c);
+      });
+      post.commentCount = post.comments.length;
+    });
+
+    state.clikes.forEach(function (cid) {
+      list.forEach(function (post) {
+        (post.comments || []).forEach(function (c) {
+          if (c.id === cid && !c.liked) {
+            c.liked = true;
+            c.likeCount = (c.likeCount || 0) + 1;
+          }
+        });
+      });
+    });
+
+    return list;
+  }
+
+  function demoAll() {
+    return loadFeed().then(function (feed) {
+      return mergeDemo(feed).map(normalizePost);
+    });
+  }
+
+  /* ======================================================================
+   * 归一化：把契约里的原始结构整理成页面用的结构
+   * ==================================================================== */
+  function normalizeBook(b) {
+    b = b || {};
+    return {
+      name: b.name || '未命名书籍',
+      isbn: b.isbn || '',
+      author: b.author || '',
+      publisher: b.publisher || '',
+    };
+  }
+
+  function normalizeComment(raw) {
+    const rs = raw.reviewStatus || {};
+    return {
+      id: raw.id,
+      type: 'comment',
+      content: raw.content || '',
+      author: { id: raw.author && raw.author.id, name: (raw.author && raw.author.name) || '匿名' },
+      time: Number(raw.time) || 0,
+      likeCount: Number(raw.likeCount) || 0,
+      liked: !!raw.liked,
+      status: rs.pending ? 'pending' : (rs.approved === false ? 'rejected' : 'approved'),
+      reviewStatus: { pending: !!rs.pending, approved: rs.approved !== false, reason: rs.reason || '' },
+    };
+  }
+
+  function normalizePost(raw) {
+    const rs = raw.reviewStatus || {};
+    const status = rs.pending ? 'pending' : (rs.approved === false ? 'rejected' : 'approved');
+    const books = (raw.book || []).map(normalizeBook);
+    const category = Array.isArray(raw.category) ? (raw.category[0] || '') : (raw.category || '');
+    const galaxy = CFG.galaxyOf(category);
+    const content = raw.content || raw.preview || '';
+    return {
+      id: raw.id,
+      type: 'post',
+      title: raw.title || '未命名行星',
+      content: content,
+      preview: raw.preview || String(content).slice(0, 50),
+      author: {
+        id: raw.author && raw.author.id,
+        name: (raw.author && raw.author.name) || '匿名观测员',
+      },
+      time: Number(raw.time) || 0,
+      category: category,
+      galaxy: galaxy,
+      books: books,
+      book: books[0] || null,
+      likeCount: Number(raw.likeCount) || 0,
+      commentCount: Number(raw.commentCount) || (raw.comments ? raw.comments.length : 0),
+      viewCount: Number(raw.viewCount) || 0,
+      liked: !!raw.liked,
+      comments: (raw.comments || []).map(normalizeComment),
+      status: status,
+      reviewStatus: { pending: !!rs.pending, approved: rs.approved !== false, reason: rs.reason || '' },
+    };
+  }
+
+  function sortPosts(list, sort) {
+    const arr = list.slice();
+    if (sort === 'new') {
+      arr.sort(function (a, b) { return b.time - a.time || b.id - a.id; });
+    } else {
+      arr.sort(function (a, b) { return b.likeCount - a.likeCount || b.time - a.time; });
     }
-    if (location.protocol === 'file:') throw new Error('file:// 下无法读取作者数据')
-    return mockUser(id)
+    return arr;
   }
 
-  async function getUserPosts(id, page) {
-    if (CFG.SOURCE === 'remote') {
-      try { return await remoteUserPosts(id, page) } catch (e) { /* 回退本地 */ }
+  /* ======================================================================
+   * 读：列表 / 详情 / 榜单 / 统计
+   * ==================================================================== */
+  async function feed(opts) {
+    opts = opts || {};
+    const sort = opts.sort === 'new' ? 'new' : 'hot';
+    const page = Math.max(1, Math.min(CFG.MAX_PAGE, Number(opts.page) || 1));
+    const size = opts.pageSize || CFG.PAGE_SIZE;
+
+    if (isDemo()) {
+      await demoDelay();
+      const all = await demoAll();
+      const shown = all.filter(function (p) { return p.status === 'approved'; });
+      const sorted = sortPosts(shown, sort);
+      const items = sorted.slice((page - 1) * size, page * size);
+      return { items: items, page: page, hasMore: page * size < sorted.length, total: sorted.length };
     }
-    return mockUserPosts(id, page)
+
+    const path = '/api/post/' + (sort === 'new' ? 'latest' : 'trending') + '?page=' + page;
+    const data = await request(path);
+    const items = (Array.isArray(data) ? data : []).map(normalizePost);
+    return {
+      items: items,
+      page: page,
+      hasMore: page < CFG.MAX_PAGE && items.length >= size,
+      total: null,
+    };
   }
 
-  async function getDetail(id) {
-    if (CFG.SOURCE === 'remote') {
-      try { return await remoteDetail(id) } catch (e) { console.warn('[api] remote detail 失败，回退本地：', e.message) }
+  async function getPost(id) {
+    if (isDemo()) {
+      await demoDelay();
+      const all = await demoAll();
+      const found = all.filter(function (p) { return String(p.id) === String(id); })[0];
+      if (!found) throw new ApiError('这颗行星不存在，或已经被收回', 404);
+      return found;
     }
-    if (location.protocol !== 'file:') {
-      try { return await mockDetail(id) } catch (e) { console.warn('[api] mock detail 失败，走兜底：', e.message) }
+    const data = await request('/api/post/' + encodeURIComponent(id));
+    return normalizePost(data);
+  }
+
+  /* 总榜：展示区的「星榜」和「我的位置」共用 */
+  let rankCache = null;
+  let rankCacheAt = 0;
+  async function rankAll(force) {
+    const now = Date.now();
+    if (!force && rankCache && now - rankCacheAt < 30000) return rankCache;
+    let list = [];
+    if (isDemo()) {
+      const all = await demoAll();
+      list = sortPosts(all.filter(function (p) { return p.status === 'approved'; }), 'hot');
+    } else {
+      const pages = await Promise.all([1, 2, 3, 4, 5].map(function (p) {
+        return request('/api/post/trending?page=' + p).catch(function () { return []; });
+      }));
+      const seen = {};
+      pages.forEach(function (data) {
+        (Array.isArray(data) ? data : []).forEach(function (raw) {
+          if (seen[raw.id]) return;
+          seen[raw.id] = true;
+          list.push(normalizePost(raw));
+        });
+      });
     }
-    const p = FALLBACK.find((x) => x.id === id)
-    if (p) return buildFallbackDetail(p)
-    throw new Error('内容不存在')
+    list = list.map(function (p, i) { p.rank = i + 1; return p; });
+    rankCache = list;
+    rankCacheAt = now;
+    return list;
   }
 
-  /* 点赞/评论上报：mock 模式仅本地生效；remote 配置了地址则上报 */
-  async function reportLike(id, liked) {
-    if (CFG.SOURCE === 'remote' && CFG.REMOTE.like) {
-      try { await request(fill(CFG.REMOTE.like, { id }) + (liked ? '?liked=1' : '?liked=0'), { method: 'POST' }) } catch (e) { /* 上报失败不阻塞交互 */ }
+  async function stats() {
+    if (isDemo()) {
+      const all = await demoAll();
+      const approved = all.filter(function (p) { return p.status === 'approved'; });
+      const authors = {};
+      let likes = 0;
+      approved.forEach(function (p) {
+        likes += p.likeCount;
+        authors[p.author.name] = true;
+      });
+      const byGalaxy = {};
+      approved.forEach(function (p) { byGalaxy[p.category] = (byGalaxy[p.category] || 0) + 1; });
+      return {
+        posts: approved.length,
+        likes: likes,
+        authors: Object.keys(authors).length,
+        galaxies: Object.keys(byGalaxy).length,
+        byGalaxy: byGalaxy,
+        capped: false,
+      };
     }
-    return true
+    const pages = await Promise.all([1, 2, 3, 4, 5].map(function (p) {
+      return request('/api/post/latest?page=' + p).catch(function () { return []; });
+    }));
+    const seen = {};
+    let likes = 0;
+    const authors = {};
+    const byGalaxy = {};
+    let count = 0;
+    pages.forEach(function (data) {
+      (Array.isArray(data) ? data : []).forEach(function (raw) {
+        if (seen[raw.id]) return;
+        seen[raw.id] = true;
+        const p = normalizePost(raw);
+        count++;
+        likes += p.likeCount;
+        authors[p.author.name] = true;
+        byGalaxy[p.category] = (byGalaxy[p.category] || 0) + 1;
+      });
+    });
+    return {
+      posts: count,
+      likes: likes,
+      authors: Object.keys(authors).length,
+      galaxies: Object.keys(byGalaxy).length,
+      byGalaxy: byGalaxy,
+      capped: count >= CFG.PAGE_SIZE * CFG.MAX_PAGE,
+    };
   }
-  async function reportComment(id, text) {
-    if (CFG.SOURCE === 'remote' && CFG.REMOTE.comment) {
-      try { await request(fill(CFG.REMOTE.comment, { id }), { method: 'POST', body: JSON.stringify({ content: text }) }) } catch (e) {}
+
+  /* ======================================================================
+   * 写：投稿 / 评论 / 点赞
+   * ==================================================================== */
+  function requireDemoLogin(reason) {
+    if (!isDemo()) return;
+    if (!window.RM.auth || !window.RM.auth.isLoggedIn()) {
+      throw new ApiError(reason || '需要先登录', 401);
     }
-    return true
   }
 
-  /* 首屏统计等只读消费方：复用全量缓存（等空闲预取完成后返回），不额外发请求 */
-  async function getAll() {
-    if (CFG.SOURCE === 'remote') return (await remoteFeed(1, {})).list
-    return loadAllMock()
+  async function publishPost(payload) {
+    const body = {
+      title: String(payload.title || '').trim(),
+      category: [String(payload.category || '').trim()].filter(Boolean),
+      book: (payload.book ? [payload.book] : (payload.books || [])).map(normalizeBook),
+      content: String(payload.content || '').trim(),
+    };
+    if (!body.title) throw new ApiError('请填写推荐语标题', 400);
+    if (!body.category.length) throw new ApiError('请选择这颗行星所属的星系', 400);
+    if (!body.book.length || !body.book[0].name) throw new ApiError('请填写书名', 400);
+    if (body.content.length < 20) throw new ApiError('推荐语至少写 20 个字，不然行星点不亮', 400);
+
+    if (isDemo()) {
+      requireDemoLogin('登录后才能发布推荐语');
+      await demoDelay();
+      const state = readState();
+      const user = window.RM.auth.user() || { id: 0, name: '匿名观测员' };
+      const id = ++state.seq;
+      const post = {
+        type: 'post',
+        id: id,
+        reviewStatus: { pending: true },
+        title: body.title,
+        author: { id: user.id, name: user.name },
+        time: Date.now(),
+        category: body.category,
+        book: body.book,
+        preview: body.content.slice(0, 50),
+        content: body.content,
+        viewCount: 0,
+        commentCount: 0,
+        likeCount: 0,
+        liked: false,
+        comments: [],
+      };
+      state.posts.push(post);
+      writeState(state);
+      trackMine(id);
+      emitMessage('推荐语已发射，正在等待指挥舱审核', 'ok');
+      return normalizePost(post);
+    }
+
+    const data = await request('/api/post/publish', { method: 'POST', body: body });
+    const post = normalizePost(data || {});
+    if (post.id) trackMine(post.id);
+    return post;
   }
 
-  function categoriesOf(posts) {
-    const set = new Set()
-    posts.forEach((p) => p.category && set.add(p.category))
-    return ['全部', ...set]
+  async function publishComment(pid, content) {
+    const text = String(content || '').trim();
+    if (!text) throw new ApiError('评论不能为空', 400);
+
+    if (isDemo()) {
+      requireDemoLogin('登录后才能留言');
+      await demoDelay();
+      const state = readState();
+      const user = window.RM.auth.user() || { id: 0, name: '匿名观测员' };
+      const id = ++state.seq;
+      const comment = {
+        type: 'comment',
+        id: id,
+        reviewStatus: { pending: false, approved: true },
+        author: { id: user.id, name: user.name },
+        time: Date.now(),
+        content: text,
+        likeCount: 0,
+        liked: false,
+      };
+      state.comments[pid] = state.comments[pid] || [];
+      state.comments[pid].push(comment);
+      writeState(state);
+      return normalizeComment(comment);
+    }
+
+    const data = await request('/api/post/' + encodeURIComponent(pid) + '/comment', { method: 'POST', body: { content: text } });
+    return normalizeComment(data || {});
   }
 
-  window.API = {
-    getFeed, getDetail, getUser, getUserPosts, getAll,
-    facets, reportLike, reportComment, categoriesOf,
-    fallbackList: FALLBACK, fmtTime,
+  async function likePost(pid) {
+    if (isDemo()) {
+      requireDemoLogin('登录后才能点亮行星');
+      await demoDelay();
+      const state = readState();
+      if (state.likes.indexOf(pid) >= 0) {
+        emitMessage('已经点亮过这颗行星了', 'info');
+        return { liked: true };
+      }
+      state.likes.push(pid);
+      writeState(state);
+      emitMessage('已点亮，这颗行星亮了一点', 'ok');
+      return { liked: true };
+    }
+    await request('/api/post/' + encodeURIComponent(pid) + '/like');
+    return { liked: true };
   }
-})()
+
+  async function likeComment(cid) {
+    if (isDemo()) {
+      requireDemoLogin('登录后才能给评论点赞');
+      await demoDelay();
+      const state = readState();
+      if (state.clikes.indexOf(cid) >= 0) {
+        emitMessage('已经点过赞了', 'info');
+        return { liked: true };
+      }
+      state.clikes.push(cid);
+      writeState(state);
+      return { liked: true };
+    }
+    await request('/api/comment/' + encodeURIComponent(cid) + '/like');
+    return { liked: true };
+  }
+
+  /* ======================================================================
+   * 我的投稿
+   * ==================================================================== */
+  function mineIds() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(MINE_KEY) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) { return []; }
+  }
+  function trackMine(id) {
+    if (!id) return;
+    const ids = mineIds();
+    if (ids.indexOf(id) < 0) {
+      ids.push(id);
+      try { localStorage.setItem(MINE_KEY, JSON.stringify(ids)); } catch (e) {}
+    }
+  }
+
+  /* 演示账号「我的投稿」用的种子作者：
+   * 优先挑一个同时有「已通过 + 已驳回」稿件的作者，这样一进「我的投稿」就能看到三种审核状态。 */
+  let personaCache = null;
+  function demoPersona(feed) {
+    if (personaCache) return personaCache;
+    const posts = (feed && feed.posts) || [];
+    const byAuthor = {};
+    posts.forEach(function (p) {
+      const name = p.author && p.author.name;
+      if (!name) return;
+      if (!byAuthor[name]) byAuthor[name] = { name: name, id: p.author.id, statuses: {} };
+      const rs = p.reviewStatus || {};
+      const s = rs.pending ? 'pending' : (rs.approved === false ? 'rejected' : 'approved');
+      byAuthor[name].statuses[s] = true;
+    });
+    const names = Object.keys(byAuthor);
+    let pick = names.filter(function (n) {
+      return byAuthor[n].statuses.approved && byAuthor[n].statuses.rejected;
+    })[0];
+    if (!pick) pick = names[0];
+    personaCache = pick ? byAuthor[pick] : { name: '', id: 0 };
+    return personaCache;
+  }
+
+  async function myPosts() {
+    if (isDemo()) {
+      const feed = await loadFeed();
+      const persona = demoPersona(feed);
+      const state = readState();
+      const all = await demoAll();
+      const user = window.RM.auth && window.RM.auth.user();
+      if (!user) return [];
+      const mine = all.filter(function (p) {
+        if (state.posts.some(function (x) { return x.id === p.id; })) return true;
+        return persona.name && p.author.name === persona.name;
+      });
+      return mine.sort(function (a, b) { return b.time - a.time; });
+    }
+    const ids = mineIds();
+    const list = await Promise.all(ids.map(function (id) {
+      return getPost(id).catch(function () { return null; });
+    }));
+    return list.filter(Boolean).sort(function (a, b) { return b.time - a.time; });
+  }
+
+  /* ======================================================================
+   * 审核
+   * ==================================================================== */
+  const review = {
+    async queue(page) {
+      if (isDemo()) {
+        if (!window.RM.auth || !window.RM.auth.isReviewer()) throw new ApiError('只有审核人能进指挥舱', 403);
+        await demoDelay();
+        const all = await demoAll();
+        const pending = all.filter(function (p) { return p.status === 'pending'; })
+          .sort(function (a, b) { return a.time - b.time; });
+        return { items: pending, total: pending.length };
+      }
+      if (!CFG.REVIEW_API.enabled) {
+        throw new ApiError('后端还没有提供审核接口（见 api_from_backend.md），审核台暂时无法从线上拉取待审列表', 501, 'REVIEW_UNSUPPORTED');
+      }
+      const data = await request(CFG.REVIEW_API.queue.replace('{page}', page || 1));
+      const list = Array.isArray(data) ? data : (data && data.items) || [];
+      return { items: list.map(normalizePost), total: (data && data.total) || list.length };
+    },
+
+    async stats() {
+      if (isDemo()) {
+        if (!window.RM.auth || !window.RM.auth.isReviewer()) throw new ApiError('只有审核人能进指挥舱', 403);
+        const all = await demoAll();
+        const state = readState();
+        return {
+          pending: all.filter(function (p) { return p.status === 'pending'; }).length,
+          approved: all.filter(function (p) { return p.status === 'approved'; }).length,
+          rejected: all.filter(function (p) { return p.status === 'rejected'; }).length,
+          reviewed: Object.keys(state.decisions).length,
+          total: all.length,
+        };
+      }
+      if (!CFG.REVIEW_API.enabled) {
+        throw new ApiError('后端还没有提供审核统计接口', 501, 'REVIEW_UNSUPPORTED');
+      }
+      return request(CFG.REVIEW_API.stats);
+    },
+
+    async decide(id, approve, reason) {
+      const ok = !!approve;
+      if (!ok && !String(reason || '').trim()) throw new ApiError('驳回要写清原因，投稿人能看到', 400);
+
+      if (isDemo()) {
+        if (!window.RM.auth || !window.RM.auth.isReviewer()) throw new ApiError('只有审核人能审核', 403);
+        await demoDelay();
+        const state = readState();
+        state.decisions[id] = ok ? { approved: true, at: Date.now() } : { approved: false, reason: String(reason).trim(), at: Date.now() };
+        writeState(state);
+        emitMessage(ok ? '已通过，这颗行星正式点亮' : '已驳回，原因会展示给投稿人', 'ok');
+        return { approved: ok };
+      }
+      if (!CFG.REVIEW_API.enabled) {
+        throw new ApiError('后端还没有提供审核接口，暂时无法提交审核结果', 501, 'REVIEW_UNSUPPORTED');
+      }
+      await request(CFG.REVIEW_API.decide.replace('{id}', encodeURIComponent(id)), {
+        method: 'POST',
+        body: ok ? { approve: true } : { approve: false, reason: String(reason).trim() },
+      });
+      return { approved: ok };
+    },
+  };
+
+  /* ======================================================================
+   * 导出
+   * ==================================================================== */
+  const API = {
+    isDemo: isDemo,
+    source: function () { return CFG.SOURCE; },
+    feed: feed,
+    getPost: getPost,
+    rankAll: rankAll,
+    stats: stats,
+    publishPost: publishPost,
+    publishComment: publishComment,
+    likePost: likePost,
+    likeComment: likeComment,
+    myPosts: myPosts,
+    review: review,
+    onMessage: onMessage,
+    normalizePost: normalizePost,
+    normalizeComment: normalizeComment,
+    ApiError: ApiError,
+    loadFeed: loadFeed,
+    demoPersona: demoPersona,
+  };
+  API.demoFeed = loadFeed;
+
+  window.RM.api = API;
+})();

@@ -1,0 +1,105 @@
+/* ==========================================================================
+ * tokens.css —— 设计令牌（颜色 / 字体 / 间距 / 动效）
+ * 全站只有这里定义魔法值；组件与页面都用 var()。
+ * 每个星系通过内联 --hue 覆盖 --accent 系列，实现「换星系 = 换配色」。
+ * ========================================================================== */
+
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("../fonts/noto-serif-sc-Regular.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("../fonts/noto-serif-sc-Bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("../fonts/noto-serif-sc-Black.woff") format("woff");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans SC";
+  src: url("../fonts/noto-sans-sc-Regular.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* 空间底色 */
+  --void: #04060e;
+  --void-2: #060a16;
+  --void-3: #0a1020;
+  --ink: #eef2ff;
+  --ink-2: #c6ceec;
+  --ink-3: #8d97bd;
+  --ink-4: #616b92;
+
+  /* 线 */
+  --line: rgba(150, 175, 255, 0.13);
+  --line-2: rgba(150, 175, 255, 0.24);
+  --line-3: rgba(150, 175, 255, 0.42);
+
+  /* 星系强调色（由 --hue 推导，页面按星系内联覆盖 --hue） */
+  --hue: 190;
+  --accent: hsl(var(--hue) 92% 66%);
+  --accent-2: hsl(var(--hue) 92% 78%);
+  --accent-ink: hsl(var(--hue) 70% 10%);
+  --accent-a06: hsl(var(--hue) 92% 66% / 0.06);
+  --accent-a12: hsl(var(--hue) 92% 66% / 0.12);
+  --accent-a22: hsl(var(--hue) 92% 66% / 0.22);
+  --accent-a40: hsl(var(--hue) 92% 66% / 0.4);
+
+  /* 固定语义色 */
+  --amber: #ffc46b;
+  --rose: #ff8fae;
+  --mint: #7cf0c8;
+  --violet: #a98bff;
+
+  /* 字体 */
+  --font-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-serif: "Noto Serif SC", "Songti SC", "Source Han Serif SC", "SimSun", serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Roboto Mono", "JetBrains Mono", Menlo, monospace;
+
+  /* 尺寸 */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 26px;
+  --r-xl: 36px;
+  --pad-x: clamp(18px, 5vw, 64px);
+  --max: 1280px;
+  --gap: clamp(16px, 3vw, 28px);
+
+  /* 动效 */
+  --ease: cubic-bezier(0.22, 0.68, 0.24, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur: 0.55s;
+
+  /* 阴影 */
+  --shadow-1: 0 24px 70px -40px rgba(0, 0, 0, 0.95);
+  --shadow-2: 0 40px 120px -50px rgba(0, 0, 0, 1);
+  --glow: 0 0 60px -20px hsl(var(--hue) 92% 66% / 0.55);
+}
+
+/* 全站统一的「减少动效」开关：任何动画/过渡都要能一键关掉 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

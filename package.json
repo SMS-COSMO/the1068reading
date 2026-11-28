@@ -1,0 +1,16 @@
+{
+  "name": "cosmo-reading-month",
+  "private": true,
+  "version": "1.0.0",
+  "description": "COSMO 读书月 —— 纯静态站点（无构建、无运行时依赖）",
+  "type": "module",
+  "scripts": {
+    "serve": "python3 -m http.server 4173",
+    "render": "node tools/render.mjs",
+    "mock": "node tools/mock-server.mjs",
+    "test": "node tools/smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}

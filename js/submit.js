@@ -1,149 +1,503 @@
-/* submit.js —— 站内投稿闭环（纯本机）
- * 校验 → 编号 → localStorage(rm_submissions) → 顶部「我的投稿」卡 → 刷新回显
- * 另给一条真实出口：mailto 预填（不假装后端）。
- */
+/* ==========================================================================
+ * submit.js —— 投稿区（发射台）
+ *
+ * 结构：登录门禁 → 投稿表单（星系单选 / 字数计数 / ISBN 弱校验）→ 成功态
+ *       → 我的投稿（状态筛选 + 驳回原因 + 星榜名次）→ 个人位置
+ *
+ * 数据只走 RM.api.*，文字一律 RM.ui.esc()，错误一律 toast，不 alert。
+ * ========================================================================== */
 (function () {
-  'use strict'
-  const UI = window.UI, API = window.API || {}
-  const $ = (s) => document.querySelector(s)
-  const $$ = (s) => Array.from(document.querySelectorAll(s))
-  const KEY = 'rm_submissions', LIMIT = 30, MIN = 300, MAX = 2000, MAIL = 'readingmonth@campus.edu.cn'
-  const COVER = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#efe7d6"/><rect x="30" y="30" width="580" height="300" fill="none" stroke="#b4452f" stroke-opacity=".28"/><path d="M320 118c-34-17-76-17-112-6v118c36-11 78-11 112 6M320 118c34-17 76-17 112-6v118c-36-11-78-11-112 6M320 118v118" fill="none" stroke="#5f5143" stroke-width="3" stroke-linejoin="round"/><text x="320" y="282" text-anchor="middle" font-family="Songti SC,serif" font-size="19" fill="#b4452f" letter-spacing="6">我 的 投 稿</text></svg>')
-  const form = $('#submitForm'); if (!form || !UI) return
-  const [fieldsEl, doneEl, noEl, errEl, nameEl, bookEl, catEl, bodyEl, countEl, rowEl, clearEl] =
-    ['#sfFields', '#sfDone', '#sfNo', '#sfErr', '#sfName', '#sfBook', '#sfCat', '#sfBody', '#sfCount', '#sfMyRow', '#sfClear'].map($)
-  let mine = read(), lastNo = '', toastTimer = 0, armTimer = 0
-  const chars = (s) => Array.from(String(s || '')).length
-  const pad = (n) => String(n).padStart(2, '0')
-  const byTime = (a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0)
-  function read() {
-    try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter((s) => s && s.no && s.body).slice(0, LIMIT) : [] } catch (e) { return [] }
-  }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(mine.slice(0, LIMIT))) } catch (e) { /* 忽略 */ } }
-  function toast(text) {
-    const el = $('#toast'); if (!el) return
-    el.textContent = text; el.classList.add('is-in')
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('is-in'), 2400)
+  'use strict';
+  const RM = window.RM;
+  const UI = RM.ui;
+  const API = RM.api;
+
+  const MIN_TITLE = 4;
+  const MAX_TITLE = 40;
+  const MIN_BODY = 20;
+  const MAX_BODY = 800;
+
+  const TABS = [
+    { id: 'all', label: '全部' },
+    { id: 'pending', label: '审核中' },
+    { id: 'approved', label: '已上线' },
+    { id: 'rejected', label: '未通过' },
+  ];
+
+  const state = {
+    galaxy: '',
+    filter: 'all',
+    mine: [],
+    ranks: null,
+    loadedOnce: false,
+    submitting: false,
+  };
+
+  const el = {};
+  function $(id) { return document.getElementById(id); }
+
+  /* ======================================================================
+   * 星系单选
+   * ==================================================================== */
+  function renderGalaxies() {
+    el.picker.innerHTML = RM.GALAXIES.map(function (g) {
+      return '<button type="button" class="chip chip--galaxy" style="--hue:' + g.hue + '"' +
+        ' data-galaxy="' + UI.esc(g.name) + '" aria-pressed="false"' +
+        ' title="' + UI.esc(g.blurb) + '">' +
+        '<span class="dot"></span>' + UI.esc(g.name) + '星系</button>';
+    }).join('');
   }
 
-  /* 校验 / 实时字数：错误具体到差几个字 */
-  const setInvalid = (on) => $$('#sfName, #sfBook, #sfCat, #sfBody').forEach((n) => n.setAttribute('aria-invalid', on ? 'true' : 'false'))
-  function fail(msg, el) {
-    errEl.textContent = msg; errEl.hidden = false; setInvalid(false)
-    if (el) { el.setAttribute('aria-invalid', 'true'); el.focus() }
-    return false
+  function selectGalaxy(name) {
+    state.galaxy = name || '';
+    Array.prototype.forEach.call(el.picker.querySelectorAll('[data-galaxy]'), function (btn) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-galaxy') === state.galaxy ? 'true' : 'false');
+    });
   }
-  function clearErr() { errEl.textContent = ''; errEl.hidden = true; setInvalid(false) }
-  function paintCount() {
-    const n = chars(bodyEl.value.trim()); countEl.textContent = `已写 ${n} 字 / 至少 ${MIN} 字` + (n < MIN ? ` · 还差 ${MIN - n} 字` : n > MAX ? ` · 超出 ${n - MAX} 字` : '')
-    countEl.classList.toggle('is-short', n < MIN); countEl.classList.toggle('is-over', n > MAX)
+
+  function bindGalaxies() {
+    el.picker.addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-galaxy]');
+      if (!btn) return;
+      const name = btn.getAttribute('data-galaxy');
+      selectGalaxy(state.galaxy === name ? '' : name);
+    });
   }
-  function validate() {
-    const name = nameEl.value.trim(), book = bookEl.value.trim(), body = bodyEl.value.trim(), n = chars(body)
-    if (!name) return fail('请先写下昵称。', nameEl)
-    if (chars(name) > 20) return fail('昵称最多 20 字，请再删一点。', nameEl)
-    if (!book) return fail('请先写下书名。', bookEl)
-    if (chars(book) > 40) return fail('书名最多 40 字，请再删一点。', bookEl)
-    if (n < MIN) return fail(`正文还差 ${MIN - n} 字（至少 ${MIN} 字）。`, bodyEl)
-    if (n > MAX) return fail(`正文超出 ${n - MAX} 字（最多 ${MAX} 字）。`, bodyEl)
-    clearErr(); return true
+
+  /* ======================================================================
+   * 字数计数与提交按钮状态
+   * ==================================================================== */
+  function paintCounters() {
+    const t = el.title.value.trim().length;
+    const b = el.body.value.trim().length;
+
+    el.titleCounter.textContent = t + ' / ' + MAX_TITLE;
+    el.titleCounter.classList.toggle('is-low', t > 0 && t < MIN_TITLE);
+
+    el.bodyCounter.textContent = b + ' / ' + MAX_BODY;
+    el.bodyCounter.classList.toggle('is-low', b < MIN_BODY);
+
+    if (b === 0) el.bodyHint.textContent = '至少 20 字才能点亮';
+    else if (b < MIN_BODY) el.bodyHint.textContent = '还差 ' + (MIN_BODY - b) + ' 字才能点亮';
+    else el.bodyHint.textContent = '长度够点亮了，可以发射';
+    el.bodyHint.classList.toggle('is-low', b > 0 && b < MIN_BODY);
+
+    if (!state.submitting) el.submitBtn.disabled = b < MIN_BODY;
   }
-  /* 编号 / 顶部卡片 */
-  function makeNo(ts, seq) {
-    const d = new Date(ts); return `RM-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${String(seq).padStart(3, '0')}`
+
+  function setBusy(busy) {
+    state.submitting = busy;
+    el.submitLabel.textContent = busy ? '发射中…' : '发射 · 提交审核';
+    el.submitBtn.classList.toggle('is-busy', busy);
+    el.submitBtn.disabled = busy || el.body.value.trim().length < MIN_BODY;
+    el.form.setAttribute('aria-busy', busy ? 'true' : 'false');
   }
-  const nextSeq = () => mine.reduce((m, s) => Math.max(m, parseInt(String(s.no).slice(-3), 10) || 0), 0) + 1
-  function mineCardHTML(sub, i) {
-    const post = {
-      id: sub.id, title: sub.book, excerpt: Array.from(String(sub.body)).slice(0, 80).join(''), cover: COVER,
-      author: { name: sub.name, avatar: '', college: '' }, time: '本机 · ' + (UI.timeAgo ? UI.timeAgo(sub.timestamp) : '刚刚'),
-      timestamp: sub.timestamp, likes: 0, commentCount: 0, views: 0, category: sub.category,
-      tags: ['本机保存'], comments: [], liked: false,
+
+  function focusField(input) {
+    if (!input) return;
+    input.focus({ preventScroll: false });
+    if (input.scrollIntoView) input.scrollIntoView({ block: 'center' });
+  }
+
+  function normalizeIsbn(raw) {
+    return String(raw || '').replace(/[\s-]/g, '');
+  }
+
+  /* ======================================================================
+   * 提交
+   * ==================================================================== */
+  async function onSubmit(e) {
+    e.preventDefault();
+    if (state.submitting) return;
+
+    const bookName = el.book.value.trim();
+    const author = el.author.value.trim();
+    const publisher = el.publisher.value.trim();
+    const isbn = normalizeIsbn(el.isbn.value);
+    const title = el.title.value.trim();
+    const content = el.body.value.trim();
+
+    if (!bookName) {
+      UI.toast('请填写书名，行星得先有个名字', 'error');
+      focusField(el.book);
+      return;
     }
-    /* 本机投稿没有可打开的详情页：整卡不再包链接（去掉 data-id/data-href），
-       唯一出口是表单里的「用邮件发送」，不做指向自身的假跳转 */
-    const tpl = document.createElement('template')
-    tpl.innerHTML = UI.cardHTML(post, i, '')
-    const card = tpl.content.firstElementChild
-    card.setAttribute('data-mine', '1')
-    card.removeAttribute('data-id')
-    card.removeAttribute('data-href')
-    const link = card.querySelector('a.card__link')
-    if (link) {
-      const still = document.createElement('div')
-      still.className = 'card__link card__link--static'
-      still.innerHTML = link.innerHTML
-      link.replaceWith(still)
+    if (isbn && !/^(\d{10}|\d{13})$/.test(isbn)) {
+      UI.toast('ISBN 要填 10 位或 13 位数字，不填也可以', 'error');
+      focusField(el.isbn);
+      return;
     }
-    card.insertAdjacentHTML('beforeend', '<span class="card__mine">我的投稿</span>')
-    return card.outerHTML
+    if (!state.galaxy) {
+      UI.toast('先给这本书选一个星系，只能选一个', 'error');
+      if (el.picker.scrollIntoView) el.picker.scrollIntoView({ block: 'center' });
+      return;
+    }
+    if (title.length < MIN_TITLE) {
+      UI.toast('推荐语标题至少 4 个字', 'error');
+      focusField(el.title);
+      return;
+    }
+    if (title.length > MAX_TITLE) {
+      UI.toast('推荐语标题不要超过 40 个字', 'error');
+      focusField(el.title);
+      return;
+    }
+    if (content.length < MIN_BODY) {
+      UI.toast('推荐语至少写 20 个字，不然行星点不亮', 'error');
+      focusField(el.body);
+      return;
+    }
+
+    const logged = await RM.auth.requireLogin({ reason: '登录后才能把推荐语发射出去' });
+    if (!logged) return;
+
+    setBusy(true);
+    try {
+      const post = await API.publishPost({
+        title: title,
+        category: state.galaxy,
+        book: { name: bookName, author: author, publisher: publisher, isbn: isbn },
+        content: content,
+      });
+      showSuccess(post, bookName);
+      UI.toast('已发射，推荐语进入待审轨道', 'ok');
+      await refreshMine();
+    } catch (err) {
+      UI.toast((err && err.message) || '发射失败，请稍后再试', 'error');
+    } finally {
+      setBusy(false);
+    }
   }
-  /* 本机投稿独立成列，不进入 #feedList：筛选 / 空态 / 摘要都不再被它污染 */
-  function paintCards() {
-    syncRow()
-    const box = $('#sfMineList'); if (!box) return
-    box.innerHTML = mine.slice().sort(byTime).map(mineCardHTML).join('')
-    box.hidden = !mine.length
-    if (mine.length && window.FX && FX.developImages) FX.developImages(box)
+
+  function showSuccess(post, bookName) {
+    const g = post && post.galaxy ? post.galaxy : RM.galaxyOf(state.galaxy);
+    const seed = post && post.id ? post.id : 'post-' + Date.now();
+    el.successOrb.innerHTML = UI.planet(seed, g.hue, 92, { ring: true });
+    const name = (post && post.book && post.book.name) || bookName || '这本书';
+    el.successBook.textContent = '《' + name + '》 · ' + g.name + '星系 · 等待指挥舱审核';
+
+    el.form.hidden = true;
+    el.success.hidden = false;
+    if (el.success.scrollIntoView) el.success.scrollIntoView({ block: 'start' });
+    resetForm();
   }
-  function syncRow() {
-    if (rowEl) { rowEl.hidden = !mine.length; if (mine.length) $('#sfMyCount').textContent = String(mine.length) }
-  }
-  const ensureMine = () => paintCards()
-  function showDone(no) {
-    lastNo = no; noEl.textContent = no; fieldsEl.hidden = true; doneEl.hidden = false
-    doneEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#sfAgain').focus({ preventScroll: true })
-  }
+
   function resetForm() {
-    form.reset(); paintCount(); clearErr(); lastNo = ''
-    doneEl.hidden = true; fieldsEl.hidden = false
-    nameEl.focus({ preventScroll: true })
+    el.form.reset();
+    selectGalaxy('');
+    paintCounters();
+    setBusy(false);
   }
-  function submit() {
-    if (!validate()) return
-    const ts = Date.now(), no = makeNo(ts, nextSeq())
-    mine.unshift({
-      id: 'mine-' + no, no, time: API.fmtTime ? API.fmtTime(ts) : new Date(ts).toLocaleString('zh-CN'), timestamp: ts,
-      name: nameEl.value.trim(), book: bookEl.value.trim(), category: catEl.value, body: bodyEl.value.trim(),
-    })
-    mine = mine.sort(byTime).slice(0, LIMIT)
-    save(); showDone(no); paintCards(); toast('已保存在本机')
+
+  function bindForm() {
+    el.form.addEventListener('submit', onSubmit);
+    [el.title, el.body].forEach(function (input) {
+      input.addEventListener('input', paintCounters);
+      input.addEventListener('change', paintCounters);
+    });
+    el.again.addEventListener('click', function () {
+      el.success.hidden = true;
+      el.form.hidden = false;
+      resetForm();
+      if (el.form.scrollIntoView) el.form.scrollIntoView({ block: 'start' });
+      el.book.focus({ preventScroll: true });
+    });
   }
-  function sendMail() {
-    if (!validate()) return
-    const name = nameEl.value.trim(), book = bookEl.value.trim()
-    const text = `投稿编号：${lastNo || makeNo(Date.now(), nextSeq())}\n昵称：${name}\n书名：${book}\n分类：${catEl.value}\n\n${bodyEl.value.trim()}\n`
-    toast('已打开邮件客户端，记得点发送')
-    location.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent(`投稿 + 《${book}》 + ${name}`) + '&body=' + encodeURIComponent(text)
-  }
-  /* 入口锚点较深：先关掉平滑滚动，避免信息流补页把目标顶走 */
-  document.addEventListener('click', (e) => {
-    const a = e.target.closest('a[href="#submitForm"]'); if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return
-    e.preventDefault(); const h = document.documentElement; h.style.scrollBehavior = 'auto'; form.scrollIntoView({ block: 'start' }); h.style.scrollBehavior = ''; history.replaceState(null, '', '#submitForm')
-  }, true)
-  form.addEventListener('submit', (e) => { e.preventDefault(); submit() })
-  form.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit() } })
-  bodyEl.addEventListener('input', paintCount)
-  $('#sfMail').addEventListener('click', sendMail)
-  const mail2 = $('#sfMail2'); if (mail2) mail2.addEventListener('click', sendMail)
-  $('#sfAgain').addEventListener('click', resetForm)
-  $('#sfView').addEventListener('click', () => {
-    ensureMine()
-    const box = $('#sfMineList')
-    if (box && !box.hidden) box.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    else toast('还没有保存在本机的投稿')
-  })
-  const disarm = () => { clearTimeout(armTimer); delete clearEl.dataset.armed; clearEl.textContent = '清空'; clearEl.classList.remove('is-arming') }
-  clearEl.addEventListener('click', () => {
-    if (clearEl.dataset.armed) {
-      disarm(); mine = []; save(); paintCards()
-      if (!doneEl.hidden) resetForm()
-      toast('已清空本机投稿记录')
-      return
+
+  /* ======================================================================
+   * 我的投稿
+   * ==================================================================== */
+  function rankOf(post) {
+    const ranks = state.ranks;
+    if (!ranks || !ranks.length || !post) return null;
+    const me = RM.auth.user();
+    let hit = ranks.find(function (p) { return String(p.id) === String(post.id); });
+    if (!hit && me && me.name) {
+      hit = ranks.find(function (p) { return p.author && p.author.name === me.name; });
     }
-    clearEl.dataset.armed = '1'; clearEl.textContent = '再点一次清空'; clearEl.classList.add('is-arming')
-    armTimer = setTimeout(disarm, 3000)
-  })
-  /* 启动：刷新回显（投稿卡在表单下方独立显示） */
-  paintCount(); ensureMine()
-})()
+    if (!hit) return null;
+    return { rank: hit.rank, total: ranks.length };
+  }
+
+  function mineCard(post) {
+    const g = post.galaxy || RM.galaxyOf(post.category);
+    const book = post.book || {};
+    const rank = post.status === 'approved' ? rankOf(post) : null;
+    let note = '';
+    const acts = [];
+
+    if (post.status === 'pending') {
+      note = '<p class="mine-card__note">审核中，通过后会出现在星图。指挥舱处理完，这里的状态会更新。</p>';
+    } else if (post.status === 'rejected') {
+      const reason = (post.reviewStatus && post.reviewStatus.reason) || '审核人没有写明原因，可以在线下找学习部查询。';
+      note = '<div class="notice notice--error" role="status">' + UI.icon('alert') +
+        '<div><p class="notice__title">驳回原因</p><p>' + UI.esc(reason) + '</p></div></div>' +
+        '<p class="mine-card__note">照原因改一版就可以重新投稿，原文还留着，不用重打一遍。</p>';
+      acts.push('<button type="button" class="btn btn--ghost btn--sm" data-refill="' + UI.esc(post.id) + '">照着改一版</button>');
+    } else {
+      note = rank
+        ? '<p class="mine-card__rank">' + UI.icon('star') + '星榜第 <b>' + UI.esc(rank.rank) + '</b> / 共 <b>' + UI.esc(rank.total) + '</b> 位</p>'
+        : '<p class="mine-card__rank">' + UI.icon('star') + '星榜还没收录这篇（星榜按共鸣数排序）</p>';
+      acts.push('<a class="btn btn--ghost btn--sm" href="' + RM.PATHS.post + '?id=' + encodeURIComponent(post.id) + '">查看行星</a>');
+    }
+
+    return '<article class="panel hud-corners mine-card" style="--hue:' + g.hue + '" data-id="' + UI.esc(post.id) + '">' +
+      '<div class="mine-card__top">' + UI.statusChip(post) + UI.galaxyChip(post.category, true) + '</div>' +
+      '<p class="mine-card__book">《' + UI.esc(book.name || '未命名书籍') + '》' +
+        (book.author ? ' · ' + UI.esc(book.author) : '') + '</p>' +
+      '<h3 class="mine-card__title">' + UI.esc(post.title) + '</h3>' +
+      '<div class="mine-card__meta">' +
+        '<span class="meta-item">' + UI.icon('clock') + UI.esc(UI.timeText(post.time)) + '</span>' +
+        '<span class="meta-item">' + UI.icon('spark') + UI.num(post.likeCount) + ' 次共鸣</span>' +
+        '<span class="meta-item">' + UI.icon('comment') + UI.num(post.commentCount) + ' 条观测记录</span>' +
+      '</div>' +
+      note +
+      (acts.length ? '<div class="mine-card__acts">' + acts.join('') + '</div>' : '') +
+      '</article>';
+  }
+
+  function renderTabs(counts) {
+    el.tabs.innerHTML = TABS.map(function (t) {
+      return '<button type="button" role="tab" data-filter="' + t.id + '"' +
+        ' aria-selected="' + (state.filter === t.id ? 'true' : 'false') + '">' +
+        t.label + '<span class="seg__count">' + (counts[t.id] || 0) + '</span></button>';
+    }).join('');
+  }
+
+  function renderMine() {
+    const list = state.mine || [];
+    const counts = { all: list.length, pending: 0, approved: 0, rejected: 0 };
+    list.forEach(function (p) { if (counts[p.status] != null) counts[p.status] += 1; });
+    renderTabs(counts);
+
+    if (!RM.auth.isLoggedIn()) {
+      el.count.textContent = '未登录';
+      el.list.innerHTML = UI.empty({
+        title: '登录后能看到自己的投稿',
+        desc: '审核状态、驳回原因和名次都跟着你的观测员身份走。',
+        action: { href: '#authGate', label: '回到上面登录' },
+      });
+      paintMe(list);
+      return;
+    }
+    if (!state.loadedOnce) return;
+
+    const shown = state.filter === 'all' ? list : list.filter(function (p) { return p.status === state.filter; });
+    el.count.textContent = '共 ' + list.length + ' 篇 · 已上线 ' + counts.approved + ' 篇';
+    if (!shown.length) {
+      el.list.innerHTML = UI.empty(list.length
+        ? { title: '这个筛选下还没有稿子', desc: '换一个状态看看，或者去写一篇新的。', action: { href: '#top', label: '去写一篇' } }
+        : { title: '还没有投稿', desc: '写好第一篇推荐语，它就会排进待审轨道。', action: { href: '#top', label: '去写一篇' } });
+      paintMe(list);
+      return;
+    }
+    el.list.innerHTML = shown.map(mineCard).join('');
+    paintMe(list);
+  }
+
+  let mineSeq = 0;
+
+  async function refreshMine() {
+    const seq = ++mineSeq;
+    if (!RM.auth.isLoggedIn()) {
+      state.loadedOnce = false;
+      state.mine = [];
+      state.ranks = null;
+      renderMine();
+      return;
+    }
+
+    if (!state.loadedOnce) {
+      el.count.textContent = '正在读取…';
+      el.list.innerHTML = UI.skeleton(2);
+    }
+
+    try {
+      const res = await Promise.all([
+        API.myPosts(),
+        API.rankAll().catch(function () { return null; }),
+      ]);
+      if (seq !== mineSeq) return; // 已经有更新的一次刷新
+      state.mine = res[0] || [];
+      state.ranks = res[1];
+      state.loadedOnce = true;
+    } catch (err) {
+      if (seq !== mineSeq) return;
+      state.loadedOnce = false;
+      state.mine = [];
+      el.count.textContent = '读取失败';
+      renderTabs({});
+      el.list.innerHTML = UI.empty({
+        title: '投稿列表读不到',
+        desc: (err && err.message) || '网络不太好，等一下再刷新试试。',
+        action: { href: 'submit.html#mine', label: '重新读取' },
+      });
+      paintMe([]);
+      UI.toast((err && err.message) || '投稿列表读不到', 'error');
+      return;
+    }
+    renderMine();
+  }
+
+  /* ======================================================================
+   * 个人位置
+   * ==================================================================== */
+  function bestRank(list) {
+    const ranks = state.ranks;
+    const me = RM.auth.user();
+    if (!ranks || !ranks.length || !me) return null;
+    const ids = {};
+    (list || []).forEach(function (p) { ids[String(p.id)] = true; });
+    const rows = ranks.filter(function (p) {
+      return ids[String(p.id)] || (p.author && p.author.name === me.name);
+    });
+    if (!rows.length) return null;
+    let best = rows[0];
+    rows.forEach(function (p) { if (p.rank < best.rank) best = p; });
+    return { rank: best.rank, total: ranks.length };
+  }
+
+  function paintMe(list) {
+    const me = RM.auth.user();
+    if (!me) {
+      el.me.innerHTML = '<div class="pf-me-guest">' +
+        '<p class="pf-me-guest__text">还没登录 · 登录后这里显示你的名字、星榜最好名次和审核中的数量。</p>' +
+        '<a class="btn btn--ghost btn--sm" href="#authGate">去登录</a>' +
+        '</div>';
+      return;
+    }
+
+    const pending = list.filter(function (p) { return p.status === 'pending'; }).length;
+    const approved = list.filter(function (p) { return p.status === 'approved'; }).length;
+    const best = bestRank(list);
+
+    el.me.innerHTML =
+      '<div class="me-id">' +
+        '<span aria-hidden="true">' + UI.planet(me.name || 'observer', 190, 46) + '</span>' +
+        '<div>' +
+          '<p class="me-id__name">' + UI.esc(me.name) + '</p>' +
+          '<p class="me-id__role">' + (me.role === 'reviewer' ? '审核人 · 可进入指挥舱' : '投稿人 · 可投稿与点赞') + '</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="me-stats">' +
+        '<div class="mini-stat">' +
+          '<span class="mini-stat__label">BEST RANK</span>' +
+          '<span class="mini-stat__num num-mono">' + (best ? 'NO.' + UI.esc(best.rank) : '—') + '</span>' +
+          '<span class="mini-stat__desc">' + (best ? '星榜共 ' + UI.esc(best.total) + ' 位' : '还没入轨') + '</span>' +
+        '</div>' +
+        '<div class="mini-stat">' +
+          '<span class="mini-stat__label">IN REVIEW</span>' +
+          '<span class="mini-stat__num">' + pending + '</span>' +
+          '<span class="mini-stat__desc">审核中</span>' +
+        '</div>' +
+        '<div class="mini-stat">' +
+          '<span class="mini-stat__label">ON ORBIT</span>' +
+          '<span class="mini-stat__num">' + approved + '</span>' +
+          '<span class="mini-stat__desc">已上线</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="me-acts">' +
+        '<a class="btn btn--sm js-only-reviewer" href="review.html" hidden>进入指挥舱</a>' +
+        '<a class="btn btn--ghost btn--sm" href="#mine">看看我的投稿</a>' +
+      '</div>';
+
+    if (UI.paintAuth) UI.paintAuth();
+  }
+
+  /* ======================================================================
+   * 交互绑定 / 启动
+   * ==================================================================== */
+  function bindTabs() {
+    el.tabs.addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-filter]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-filter');
+      if (id === state.filter) return;
+      state.filter = id;
+      renderMine();
+    });
+  }
+
+  function refillFrom(post) {
+    if (!post) return;
+    const book = post.book || {};
+    el.book.value = book.name || '';
+    el.author.value = book.author || '';
+    el.publisher.value = book.publisher || '';
+    el.isbn.value = book.isbn || '';
+    el.title.value = post.title || '';
+    el.body.value = post.content || '';
+    selectGalaxy(post.category || '');
+    paintCounters();
+
+    el.success.hidden = true;
+    el.form.hidden = false;
+    if (el.form.scrollIntoView) el.form.scrollIntoView({ block: 'start' });
+    paintMe(state.mine);
+    UI.toast('旧稿已填回表单，改完再发射一次', 'info');
+  }
+
+  function bindMine() {
+    el.list.addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-refill]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-refill');
+      const post = state.mine.find(function (p) { return String(p.id) === String(id); });
+      refillFrom(post);
+    });
+  }
+
+  function paintGate() {
+    el.gate.hidden = RM.auth.isLoggedIn();
+  }
+
+  function onAuthChange() {
+    paintGate();
+    refreshMine();
+  }
+
+  function boot() {
+    el.gate = $('authGate');
+    el.gateOrb = $('gateOrb');
+    el.form = $('submitForm');
+    el.success = $('successPanel');
+    el.successOrb = $('successOrb');
+    el.successBook = $('successBook');
+    el.again = $('againBtn');
+    el.picker = $('galaxyPicker');
+    el.book = $('fBook');
+    el.author = $('fAuthor');
+    el.publisher = $('fPublisher');
+    el.isbn = $('fIsbn');
+    el.title = $('fTitle');
+    el.body = $('fBody');
+    el.titleCounter = $('titleCounter');
+    el.bodyCounter = $('bodyCounter');
+    el.bodyHint = $('bodyHint');
+    el.submitBtn = $('submitBtn');
+    el.submitLabel = $('submitLabel');
+    el.tabs = $('mineTabs');
+    el.count = $('mineCount');
+    el.list = $('mineList');
+    el.me = $('mePanel');
+
+    UI.bindChrome();
+
+    if (el.gateOrb) el.gateOrb.innerHTML = UI.planet('boarding', 190, 74, { ring: true });
+
+    renderGalaxies();
+    bindGalaxies();
+    bindForm();
+    bindTabs();
+    bindMine();
+    paintCounters();
+    paintGate();
+    refreshMine();
+
+    RM.auth.onChange(onAuthChange);
+    RM.fx.reveal(document);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

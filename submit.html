@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04060e">
+<meta name="description" content="COSMO 读书月 · 发射台：选一个星系，填书名与推荐语，投稿后进入待审轨道，审核通过才会出现在星图。">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://yykkxx.github.io/reading-month/submit.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="COSMO 读书月">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="投稿 · 发射台 · COSMO 读书月">
+<meta property="og:description" content="把你喜欢的那本书点亮：写一段推荐语，投稿后进入待审轨道，通过即入轨。">
+<meta property="og:url" content="https://yykkxx.github.io/reading-month/submit.html">
+<meta property="og:image" content="https://yykkxx.github.io/reading-month/assets/og-cover.png">
+<meta property="og:image:alt" content="COSMO 读书月星图封面">
+<meta name="twitter:card" content="summary_large_image">
+<title>投稿 · 发射台 · COSMO 读书月</title>
+<link rel="preload" as="font" type="font/woff" href="fonts/noto-serif-sc-Black.woff" crossorigin>
+<link rel="preload" as="font" type="font/woff" href="fonts/noto-sans-sc-Regular.woff" crossorigin>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/page-form.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23070b18'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%236fe9ff'/%3E%3Cellipse cx='32' cy='32' rx='26' ry='8' fill='none' stroke='%23a98bff' stroke-width='2' transform='rotate(-20 32 32)'/%3E%3C/svg%3E">
+</head>
+<body class="page-submit">
+<a class="skip-link" href="#main">跳到主要内容</a>
+<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+<canvas class="sky sky--fixed" data-sky data-sky-density="0.00005" data-sky-max="150" data-sky-parallax="0.05" aria-hidden="true"></canvas>
+
+<header class="hud-bar" id="hud">
+  <a class="brand" href="index.html" aria-label="COSMO 读书月 首页">
+    <span class="brand__mark">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.2"/>
+        <ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-24 12 12)"/>
+        <circle cx="20.2" cy="7.6" r="1.2" fill="currentColor" stroke="none"/>
+      </svg>
+    </span>
+    <span class="brand__text">
+      <span class="brand__name">COSMO 读书月</span>
+      <span class="brand__sub">reading month · 2026</span>
+    </span>
+  </a>
+  <nav class="nav" aria-label="主导航">
+    <a href="explore.html">星图</a>
+    <a href="submit.html" aria-current="page">投稿</a>
+    <a href="review.html" class="nav__opt">指挥舱</a>
+  </nav>
+  <button type="button" class="auth-btn js-auth js-auth-state">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+    <span class="js-auth-label">登录</span>
+  </button>
+</header>
+
+<main id="main" class="pf">
+
+  <!-- ============ 页头 ============ -->
+  <section class="page-head wrap" id="top">
+    <p class="hud-label">SUBMIT · 发射台</p>
+    <h1 class="page-head__title display">把你喜欢的那本书点亮</h1>
+    <p class="page-head__lede">
+      一本书是一颗行星：选一个星系，写下它的书名和你的推荐语，提交后它先进入待审轨道；审核人通过，它才会出现在星图上被所有人看见。
+    </p>
+    <div class="page-head__aside">
+      <a class="btn btn--ghost" href="explore.html">
+        先去看看星图
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <span class="tiny muted">投稿 → 审核 → 入轨 · 全流程都在这页完成</span>
+    </div>
+  </section>
+
+  <!-- ============ 未登录：登录提示 + 登录面板 ============ -->
+  <section class="wrap pf-gate" id="authGate" hidden>
+    <div class="notice notice--warn" role="status">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 4 2.5 20h19L12 4Z"/><path d="M12 10v4M12 17.2v.2"/></svg>
+      <div>
+        <p class="notice__title">还没登录，现在只能看不能投</p>
+        <p>投稿、点赞和查看审核状态都绑定在你的观测员身份上。登录后会自动回到这一页，刚写的内容不会丢。</p>
+      </div>
+    </div>
+    <div class="panel hud-corners panel--pad pf-gate__panel">
+      <span class="pf-gate__orb" id="gateOrb" aria-hidden="true"></span>
+      <p class="hud-label">BOARDING CHECK</p>
+      <h2 class="pf-gate__title">投稿和点赞需要希悦校园账号</h2>
+      <p class="pf-gate__text">
+        用学校账号登录后，系统会识别你是投稿人还是审核人。投稿人负责写推荐语，审核人在指挥舱里审核；同一个账号两种身份不会同时出现。
+      </p>
+      <div class="pf-gate__acts">
+        <button type="button" class="btn btn--primary js-auth">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+          用希悦账号登录
+        </button>
+        <a class="btn btn--ghost" href="explore.html">只是逛逛星图</a>
+      </div>
+      <p class="pf-gate__tip">演示模式不会连学校系统：点上面的按钮，在身份选择里挑「投稿人」就能体验完整投稿流程。</p>
+    </div>
+  </section>
+
+  <!-- ============ 表单 + 须知 ============ -->
+  <section class="section--tight wrap">
+    <div class="form-layout">
+      <div class="form-main">
+
+        <!-- 投稿表单 -->
+        <form id="submitForm" class="panel hud-corners panel--pad form-card" novalidate aria-labelledby="formTitle">
+          <div class="form-card__head">
+            <p class="hud-label">NEW TRANSMISSION</p>
+            <h2 class="form-card__title" id="formTitle">填写发往星图的推荐</h2>
+            <p class="form-card__desc">带 <span class="req-dot">*</span> 的是必填项。分类只能选一个星系；推荐语请写自己的真实感受，不要复制黏贴书评。</p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="fBook">BOOK TITLE · 书名 <em>* 必填</em></label>
+            <input class="input" id="fBook" name="book" type="text" maxlength="60" placeholder="例：三体" autocomplete="off" enterkeyhint="next">
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="field__label" for="fAuthor">AUTHOR · 作者</label>
+              <input class="input" id="fAuthor" name="author" type="text" maxlength="40" placeholder="例：刘慈欣" autocomplete="off" enterkeyhint="next">
+            </div>
+            <div class="field">
+              <label class="field__label" for="fPublisher">PRESS · 出版社</label>
+              <input class="input" id="fPublisher" name="publisher" type="text" maxlength="40" placeholder="例：重庆出版社" autocomplete="off" enterkeyhint="next">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="fIsbn">ISBN · 书号 <em>选填</em></label>
+            <input class="input" id="fIsbn" name="isbn" type="text" inputmode="numeric" maxlength="20" placeholder="13 位数字，不填也可以" autocomplete="off" enterkeyhint="next">
+            <p class="field__hint">有值时会做一次弱校验：10 位（旧版）或 13 位（新版）数字，允许空格和连字符。</p>
+          </div>
+
+          <div class="field">
+            <span class="field__label" id="galaxyLabel">GALAXY · 星系 <em>* 只能选一个</em></span>
+            <div class="galaxy-picker" id="galaxyPicker" role="group" aria-labelledby="galaxyLabel"></div>
+            <p class="field__hint">八个星系对应后端预设的书籍分类，一本书只能归入其中一个。</p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="fTitle">HEADLINE · 推荐语标题 <em>4–40 字</em></label>
+            <input class="input" id="fTitle" name="title" type="text" maxlength="40" placeholder="例：在《三体》里，我第一次对宇宙感到害怕" autocomplete="off" enterkeyhint="next">
+            <p class="counter" id="titleCounter" aria-live="off">0 / 40</p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="fBody">SIGNAL · 推荐语正文 <em>20–800 字</em></label>
+            <textarea class="textarea" id="fBody" name="content" maxlength="800" rows="7" placeholder="不用写得像书评。哪一页让你停下来、哪句话让你想起某个人，就写那个。"></textarea>
+            <div class="field__foot">
+              <p class="field__hint" id="bodyHint">至少 20 字才能点亮</p>
+              <p class="counter" id="bodyCounter" aria-live="off">0 / 800</p>
+            </div>
+          </div>
+
+          <div class="form-acts">
+            <button type="submit" class="btn btn--primary btn--lg" id="submitBtn" disabled>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3c3 1 5 4 5 8l-2.5 5.5L12 15l-2.5 1.5L7 11c0-4 2-7 5-8Z"/><path d="M9.5 16.5 7 19M14.5 16.5 17 19"/><circle cx="12" cy="9" r="1.6"/></svg>
+              <span id="submitLabel">发射 · 提交审核</span>
+            </button>
+            <p class="form-acts__note">提交后进入待审轨道；被驳回会在下方写明原因，改好可以重新投稿。</p>
+          </div>
+        </form>
+
+        <!-- 提交成功态 -->
+        <div class="panel hud-corners panel--pad success-panel" id="successPanel" hidden aria-live="polite">
+          <span class="success-panel__orb" id="successOrb" aria-hidden="true"></span>
+          <p class="hud-label">TRANSMISSION RECEIVED</p>
+          <h2 class="success-panel__title">已进入待审轨道</h2>
+          <p class="success-panel__book" id="successBook"></p>
+          <p class="success-panel__desc">审核人会在指挥舱里读到这篇推荐语。通过后它立刻出现在星图，被同学共鸣；如果被驳回，原因会写进下方「我的投稿」，照着改一版再投就行。</p>
+          <div class="success-panel__acts">
+            <a class="btn btn--primary" href="#mine">
+              查看我的投稿
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a class="btn btn--ghost" href="explore.html">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(-24 12 12)"/></svg>
+              去星图
+            </a>
+            <button type="button" class="btn btn--ghost btn--sm" id="againBtn">再投一篇</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 侧栏：投稿须知 -->
+      <aside class="form-side">
+        <div class="panel hud-corners panel--pad">
+          <p class="hud-label">BRIEFING</p>
+          <h2 class="side-title">投稿须知</h2>
+          <ol class="brief-list">
+            <li>
+              <span class="brief-no">01</span>
+              <p><b>审核通过才进展示区。</b>提交后行星停在待审轨道，指挥舱通过后才会出现在星图里。</p>
+            </li>
+            <li>
+              <span class="brief-no">02</span>
+              <p><b>驳回会写明原因，可以改后重投。</b>原因会显示在下方「我的投稿」里，按原因改一版再提交即可。</p>
+            </li>
+            <li>
+              <span class="brief-no">03</span>
+              <p><b>分类只能选一个。</b>后端只接受预设星系里的一个分类，选了就不能同时挂两个星系。</p>
+            </li>
+            <li>
+              <span class="brief-no">04</span>
+              <p><b>请勿复制黏贴书评。</b>写你自己读到那儿时的反应：哪一页停下来、哪句话让你想起谁。</p>
+            </li>
+          </ol>
+          <p class="brief-foot">长度要求：标题 4–40 字，正文 20–800 字。书名必填，作者 / 出版社 / ISBN 选填。<br>投稿与点赞需要希悦校园账号。</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ 我的投稿 ============ -->
+  <section class="section--tight wrap" id="mine">
+    <header class="sec-head">
+      <div>
+        <p class="hud-label">MY MISSIONS</p>
+        <h2 class="sec-head__title">我的投稿</h2>
+      </div>
+      <p class="sec-head__desc">每一篇的审核状态、共鸣数与名次都在这里。驳回的稿子会完整显示原因，改好再投一次。</p>
+    </header>
+    <div class="mine-toolbar">
+      <div class="seg" id="mineTabs" role="tablist" aria-label="筛选我的投稿"></div>
+      <p class="mine-count tiny" id="mineCount">正在读取…</p>
+    </div>
+    <div class="mine-list" id="mineList" aria-live="polite"></div>
+  </section>
+
+  <!-- ============ 个人位置 ============ -->
+  <section class="section--tight wrap" id="me">
+    <div class="panel hud-corners panel--pad me-panel" id="mePanel">
+      <p class="muted tiny">正在读取你的观测记录…</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="site-foot__grid">
+    <div>
+      <p class="site-foot__brand">COSMO 读书月</p>
+      <p class="site-foot__desc">把读书月做成一片星空：一本书是一颗行星，推荐语是它的轨道。校图书馆 · 学生会学习部。</p>
+    </div>
+    <div>
+      <p class="site-foot__title">SITEMAP</p>
+      <div class="site-foot__links">
+        <a href="index.html">首页</a>
+        <a href="explore.html">星图 · 展示区</a>
+        <a href="submit.html">发射台 · 投稿区</a>
+        <a href="review.html">指挥舱 · 审核区</a>
+      </div>
+    </div>
+    <div>
+      <p class="site-foot__title">SYSTEM</p>
+      <div class="site-foot__links">
+        <span class="muted tiny">数据来源：COSMO 读书月内容接口</span>
+        <span class="muted tiny">演示模式：静态快照 + 本机存储</span>
+        <span class="muted tiny">© <span data-year>2026</span> 校图书馆</span>
+      </div>
+    </div>
+  </div>
+  <div class="site-foot__bottom">
+    <span>MADE FOR READERS · NOT FOR ALGORITHMS</span>
+    <span>星图坐标 31°14′N 121°28′E</span>
+  </div>
+</footer>
+
+<noscript><div class="noscript">这个站点需要 JavaScript 才能读取星图数据。请开启后刷新。</div></noscript>
+
+<script src="js/config.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/api.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/submit.js"></script>
+</body>
+</html>
