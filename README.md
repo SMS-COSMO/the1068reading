@@ -4,7 +4,8 @@
 
 纯静态站点——没有构建步骤、没有运行时依赖、没有打包，把整个目录丢到任意静态服务器（或 GitHub Pages / OSS / CDN）就能跑。
 
-> 线上：https://yykkxx.github.io/reading-month/
+> 线上（主）：https://reading-month.pages.dev —— Cloudflare Pages，push 到 `main` 自动部署
+> 线上（备）：https://yykkxx.github.io/reading-month/ —— GitHub Pages，同一份代码
 > 接手开发请先读仓库外的 `agent.md` / `plan.md`（本地交接文档，不随仓库发布）。
 
 ---
@@ -97,7 +98,14 @@ node tools/render.mjs http://127.0.0.1:4173 .render
 
 ## 部署
 
-GitHub Pages（`main` 分支根目录）：推送到 `main` 后 30–90 秒自动重建。
+两个平台共用同一个仓库，推送到 `main` 后自动部署：
+
+| 平台 | 地址 | 重建时间 |
+| --- | --- | --- |
+| Cloudflare Pages（主） | https://reading-month.pages.dev | 30–60 秒 |
+| GitHub Pages（备） | https://yykkxx.github.io/reading-month/ | 30–90 秒 |
+
+注意 Cloudflare Pages 会把 `/xxx.html` 308 重定向到 `/xxx`（站内链接不用改，浏览器会跟）。
 
 也可以直接把这个目录同步到任意静态托管；注意 `remote` 模式下后端需要配好 CORS 与登录回跳（见本地 `agent.md` 第 5 节）。
 
