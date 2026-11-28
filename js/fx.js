@@ -77,7 +77,7 @@
         const y = (s.y - shift * s.depth) % h;
         const yy = y < 0 ? y + h : y;
         ctx.globalAlpha = s.a * twinkle;
-        ctx.fillStyle = 'hsl(' + s.hue + ' 90% ' + (78 + s.depth * 14) + '%)';
+        ctx.fillStyle = 'hsl(' + s.hue + ' 38% ' + (22 + s.depth * 20) + '%)';
         ctx.beginPath();
         ctx.arc(s.x, yy, s.r, 0, Math.PI * 2);
         ctx.fill();
@@ -96,8 +96,8 @@
         sh.life -= dt / 1100;
         if (sh.life <= 0) { shoots.splice(i, 1); continue; }
         const grad = ctx.createLinearGradient(sh.x, sh.y, sh.x - sh.vx * sh.len * 0.5, sh.y - sh.vy * sh.len * 0.5);
-        grad.addColorStop(0, 'rgba(190,230,255,' + (0.9 * sh.life) + ')');
-        grad.addColorStop(1, 'rgba(140,190,255,0)');
+        grad.addColorStop(0, 'rgba(150,118,66,' + (0.85 * sh.life) + ')');
+        grad.addColorStop(1, 'rgba(150,118,66,0)');
         ctx.strokeStyle = grad;
         ctx.lineWidth = 1.6;
         ctx.globalAlpha = 1;
@@ -136,7 +136,7 @@
       stars.forEach(function (s) {
         const y = ((s.y - shift * s.depth) % h + h) % h;
         ctx.globalAlpha = s.a;
-        ctx.fillStyle = 'hsl(' + s.hue + ' 90% 82%)';
+        ctx.fillStyle = 'hsl(' + s.hue + ' 38% 26%)';
         ctx.beginPath();
         ctx.arc(s.x, y, s.r, 0, Math.PI * 2);
         ctx.fill();

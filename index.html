@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#04060e">
+<meta name="theme-color" content="#f8f3e7">
 <meta name="description" content="COSMO 读书月：把书读成一片星空。一本书是一颗行星，写下推荐语就是为它点亮轨道。星图浏览、流星信息流、投稿与审核。">
 <meta name="format-detection" content="telephone=no">
 <link rel="canonical" href="https://reading-month.pages.dev/">
@@ -22,8 +22,9 @@
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/books.css">
 <link rel="stylesheet" href="css/page-home.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23070b18'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%236fe9ff'/%3E%3Cellipse cx='32' cy='32' rx='26' ry='8' fill='none' stroke='%23a98bff' stroke-width='2' transform='rotate(-20 32 32)'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f8f3e7'/%3E%3Cpath d='M31 20c-5-2.6-10.5-2.6-15-1.6v26c4.5-1 10-1 15 1.6V20Z' fill='%23dccfb3' stroke='%23221d16' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M33 20c5-2.6 10.5-2.6 15-1.6v26c-4.5-1-10-1-15 1.6V20Z' fill='%23fffdf7' stroke='%23221d16' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M32 20v26' stroke='%23221d16' stroke-width='1.4'/%3E%3C/svg%3E">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Event","name":"COSMO 读书月","startDate":"2026-11-15","endDate":"2026-12-15","eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode","eventStatus":"https://schema.org/EventScheduled","url":"https://reading-month.pages.dev/","location":{"@type":"Place","name":"校图书馆"},"description":"把读书月做成一片星空：一本书是一颗行星，推荐语是它的轨道。","organizer":{"@type":"Organization","name":"校图书馆 · 学生会学习部"}}
 </script>
@@ -36,9 +37,9 @@
   <a class="brand" href="index.html" aria-label="COSMO 读书月 首页">
     <span class="brand__mark">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-        <circle cx="12" cy="12" r="4.2"/>
-        <ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-24 12 12)"/>
-        <circle cx="20.2" cy="7.6" r="1.2" fill="currentColor" stroke="none"/>
+        <path d="M11.5 6.5C9.4 5.3 6.9 5.3 4.6 5.9v12.4c2.3-.6 4.8-.6 6.9.6V6.5Z"/>
+        <path d="M12.5 6.5c2.1-1.2 4.6-1.2 6.9-.6v12.4c-2.3-.6-4.8-.6-6.9.6V6.5Z"/>
+        <path d="M12 6.5v12.4"/>
       </svg>
     </span>
     <span class="brand__text">
@@ -49,7 +50,7 @@
   <nav class="nav" aria-label="主导航">
     <a href="explore.html">星图</a>
     <a href="submit.html">投稿</a>
-    <a href="review.html" class="nav__opt">指挥舱</a>
+    <a href="quiz.html">问答</a>
   </nav>
   <button type="button" class="auth-btn js-auth js-auth-state">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
@@ -58,88 +59,108 @@
 </header>
 
 <main id="main">
-  <!-- ============ 首屏：星门 ============ -->
+  <!-- ============ 首屏：台灯下摊开的书 ============ -->
   <section class="hero" id="top">
     <canvas class="sky" data-sky data-sky-density="0.00016" data-sky-max="240" data-sky-parallax="0.28" aria-hidden="true"></canvas>
     <div class="hero__nebula" aria-hidden="true"></div>
+    <div class="lamp-pool hero__lamp" aria-hidden="true"></div>
     <div class="hero__ship ship-layer" aria-hidden="true">
       <svg viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id="shipGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="hsl(190 92% 70%)" stop-opacity="0"/>
-            <stop offset="0.6" stop-color="hsl(190 92% 70%)" stop-opacity="0.55"/>
-            <stop offset="1" stop-color="hsl(280 92% 78%)" stop-opacity="0.9"/>
+            <stop offset="0" class="ship-grad ship-grad--a"/>
+            <stop offset="0.6" class="ship-grad ship-grad--b"/>
+            <stop offset="1" class="ship-grad ship-grad--c"/>
           </linearGradient>
         </defs>
-        <path id="heroPath" class="ship-path" d="M-60 560 C 150 520 230 300 440 286 S 730 452 900 318 S 1090 150 1280 210"/>
-        <path id="heroTrail" class="ship-trail" d="M-60 560 C 150 520 230 300 440 286 S 730 452 900 318 S 1090 150 1280 210"/>
+        <path id="heroPath" class="ship-path" d="M-60 620 C 150 580 230 340 440 326 S 730 492 900 358 S 1090 190 1280 250"/>
+        <path id="heroTrail" class="ship-trail" d="M-60 620 C 150 580 230 340 440 326 S 730 492 900 358 S 1090 190 1280 250"/>
         <g id="heroShip">
-          <circle class="ship-halo" r="18"/>
-          <path class="ship-body" d="M9 0 L-9 5.4 L-5 0 L-9 -5.4 Z"/>
+          <circle class="ship-halo" r="14"/>
+          <path class="ship-body" d="M7 0 L-7 4.2 L-4 0 L-7 -4.2 Z"/>
         </g>
       </svg>
     </div>
 
-    <div class="hero__planet" aria-hidden="true">
-      <span class="hero__planet-orbit"></span>
-      <span class="planet planet--ring" style="--hue:196"></span>
-    </div>
-
     <div class="hero__inner wrap">
-      <p class="hud-label" data-reveal>COSMO READING MONTH · 2026</p>
-      <h1 class="hero__title display">
-        <span class="hero__line">把书读成</span>
-        <span class="hero__line hero__line--accent">一片星空</span>
-      </h1>
-      <p class="hero__lede" data-reveal data-reveal-delay="140">
-        每本书是一颗行星，每个读者是一条轨道。写下你的一句推荐，它就会被点亮、被看见、被别人的目光经过。
-      </p>
-      <div class="hero__acts" data-reveal data-reveal-delay="220">
-        <a class="btn btn--primary btn--lg" href="explore.html">
-          进入星图
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <a class="btn btn--lg" href="submit.html">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3c3 1 5 4 5 8l-2.5 5.5L12 15l-2.5 1.5L7 11c0-4 2-7 5-8Z"/><path d="M9.5 16.5 7 19M14.5 16.5 17 19"/><circle cx="12" cy="9" r="1.6"/></svg>
-          发布推荐
-        </a>
+      <div class="hero__copy">
+        <p class="chap hero__kicker" data-reveal><span class="chap__no">01</span>第一章 · 台灯下的书桌</p>
+        <h1 class="hero__title display">
+          <span class="hero__line">把书读成</span>
+          <span class="hero__line hero__line--accent">一片星空</span>
+        </h1>
+        <p class="hero__lede" data-reveal data-reveal-delay="140">
+          每本书是一颗行星，每个读者是一条轨道。写下你的一句推荐，它就会被点亮、被看见、被别人的目光经过。
+        </p>
+        <div class="hero__acts" data-reveal data-reveal-delay="220">
+          <a class="btn btn--primary btn--lg" href="explore.html">
+            进入星图
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn--lg" href="submit.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3c3 1 5 4 5 8l-2.5 5.5L12 15l-2.5 1.5L7 11c0-4 2-7 5-8Z"/><path d="M9.5 16.5 7 19M14.5 16.5 17 19"/><circle cx="12" cy="9" r="1.6"/></svg>
+            发布推荐
+          </a>
+        </div>
+        <p class="hero__meta" data-reveal data-reveal-delay="300">
+          <span>活动周期 <b class="num-mono" id="periodText">—</b></span>
+          <span class="divider-dot" aria-hidden="true"></span>
+          <span>已点亮 <b class="num-mono" id="heroPosts">—</b> 颗行星</span>
+          <span class="divider-dot" aria-hidden="true"></span>
+          <span id="heroClock">正在接收信号…</span>
+        </p>
       </div>
-      <p class="hero__meta" data-reveal data-reveal-delay="300">
-        <span>活动周期 <b class="num-mono" id="periodText">—</b></span>
-        <span class="divider-dot" aria-hidden="true"></span>
-        <span>已点亮 <b class="num-mono" id="heroPosts">—</b> 颗行星</span>
-        <span class="divider-dot" aria-hidden="true"></span>
-        <span id="heroClock">正在接收信号…</span>
-      </p>
+
+      <div class="hero__stage" aria-hidden="true">
+        <div class="obook">
+          <span class="obook__page obook__page--l"></span>
+          <span class="obook__page obook__page--r"></span>
+          <span class="obook__gutter"></span>
+          <span class="obook__block"></span>
+          <span class="ribbon ribbon--long" style="--hue:38"></span>
+          <span class="obook__motes">
+            <span class="obook__mote" style="left:34%;top:52%;--dx:18px"></span>
+            <span class="obook__mote" style="left:41%;top:44%;--dx:-12px"></span>
+            <span class="obook__mote" style="left:48%;top:58%;--dx:24px"></span>
+            <span class="obook__mote" style="left:56%;top:48%;--dx:-20px"></span>
+            <span class="obook__mote" style="left:63%;top:56%;--dx:10px"></span>
+          </span>
+        </div>
+        <p class="marginalia hero__stage-note">摊开的那一页 · 2026 读书月</p>
+      </div>
     </div>
 
     <a class="hero__scroll" href="#portal">
       <span class="hero__scroll-line" aria-hidden="true"></span>
-      下滑进入观测站
+      下滑，翻到目录
     </a>
   </section>
 
-  <!-- ============ 数据条 ============ -->
-  <section class="section section--tight" aria-label="观测站数据">
+  <!-- ============ 数据条：图书馆索引卡 ============ -->
+  <section class="section section--tight stats-sec" aria-label="观测站数据">
     <div class="wrap">
+      <div class="stats-head" data-reveal>
+        <p class="chap"><span class="chap__no">记</span>图书馆索引卡 · 本期记录</p>
+        <p class="marginalia stats-head__note">每本书一张卡：入轨数量、共鸣次数、观测员与星系。</p>
+      </div>
       <div class="stats" data-reveal>
-        <div class="stat">
-          <span class="stat__label">PLANETS / 行星</span>
+        <div class="index-card stat">
+          <span class="index-card__head stat__label">PLANETS / 行星</span>
           <span class="stat__num num-mono" data-stat="posts">—</span>
           <span class="stat__desc">通过审核的推荐语</span>
         </div>
-        <div class="stat">
-          <span class="stat__label">RESONANCE / 共鸣</span>
+        <div class="index-card stat">
+          <span class="index-card__head stat__label">RESONANCE / 共鸣</span>
           <span class="stat__num num-mono" data-stat="likes">—</span>
           <span class="stat__desc">累计被点亮的次数</span>
         </div>
-        <div class="stat">
-          <span class="stat__label">OBSERVERS / 观测员</span>
+        <div class="index-card stat">
+          <span class="index-card__head stat__label">OBSERVERS / 观测员</span>
           <span class="stat__num num-mono" data-stat="authors">—</span>
           <span class="stat__desc">投过稿的同学</span>
         </div>
-        <div class="stat">
-          <span class="stat__label">GALAXIES / 星系</span>
+        <div class="index-card stat">
+          <span class="index-card__head stat__label">GALAXIES / 星系</span>
           <span class="stat__num num-mono" data-stat="galaxies">—</span>
           <span class="stat__desc">按书籍分类划分</span>
         </div>
@@ -147,102 +168,132 @@
     </div>
   </section>
 
-  <!-- ============ 三个舱门 ============ -->
+  <!-- ============ 目录：两处入口 ============ -->
   <section class="section" id="portal">
     <div class="wrap">
       <header class="sec-head" data-reveal>
         <div>
-          <p class="hud-label">STATION MAP</p>
-          <h2 class="sec-head__title">三个舱门，选一个进</h2>
+          <p class="chap"><span class="chap__no">目</span>目录 · CONTENTS</p>
+          <h2 class="sec-head__title">两个入口，从这一页翻过去</h2>
         </div>
-        <p class="sec-head__desc">想看别人推荐了什么，去星图；想让自己喜欢的书被点亮，去发射台；审核人从指挥舱进去处理待审稿。</p>
+        <p class="sec-head__desc">想看别人推荐了什么，翻到星图；想让自己喜欢的书被点亮，翻到发射台。这一册就这两页，都从这张目录进去。</p>
       </header>
-      <div class="portals">
-        <a class="portal portal--explore" href="explore.html" data-reveal>
-          <span class="portal__no">01 / 展示区</span>
-          <span class="portal__ico">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><circle cx="12" cy="12" r="8.6" stroke-dasharray="2 5"/><circle cx="20.4" cy="7.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+      <nav class="toc toc--portal" aria-label="站内目录">
+        <a class="toc__row portal portal--explore" href="explore.html" data-reveal>
+          <span class="toc__no">02</span>
+          <span class="toc__ico" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3.4"/><circle cx="12" cy="12" r="8.6" stroke-dasharray="2 5"/><circle cx="20.4" cy="7.2" r="1.1" fill="currentColor" stroke="none"/></svg>
           </span>
-          <h3 class="portal__title">星图</h3>
-          <p class="portal__desc">流星信息流、八个星系星云、行星带与总榜。点开一颗行星，读别人的推荐语并点亮它。</p>
-          <span class="portal__go">进入 STAR MAP <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        </a>
-        <a class="portal portal--submit" href="submit.html" data-reveal data-reveal-delay="80">
-          <span class="portal__no">02 / 投稿区</span>
-          <span class="portal__ico">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3c3 1 5 4 5 8l-2.5 5.5L12 15l-2.5 1.5L7 11c0-4 2-7 5-8Z"/><path d="M9.5 16.5 7 19M14.5 16.5 17 19"/><circle cx="12" cy="9" r="1.6"/></svg>
+          <span class="toc__title">星图</span>
+          <span class="toc__dots" aria-hidden="true"></span>
+          <span class="toc__page">第 02 页
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </span>
-          <h3 class="portal__title">发射台</h3>
-          <p class="portal__desc">投稿一本书、写一段推荐语，为它创造一颗行星。这里也能看到自己的审核状态和排名。</p>
-          <span class="portal__go">去发布 SUBMIT <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          <span class="toc__note">展示区 · 流星信息流、八个星系星云、行星带与总榜——点开一颗行星，读别人的推荐语并点亮它。</span>
         </a>
-        <a class="portal portal--review" href="review.html" data-reveal data-reveal-delay="160">
-          <span class="portal__no">03 / 审核区</span>
-          <span class="portal__ico">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10h8M8 14h5"/><path d="M16 4v4H4"/></svg>
+        <a class="toc__row portal portal--submit" href="submit.html" data-reveal data-reveal-delay="80">
+          <span class="toc__no">03</span>
+          <span class="toc__ico" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3c3 1 5 4 5 8l-2.5 5.5L12 15l-2.5 1.5L7 11c0-4 2-7 5-8Z"/><path d="M9.5 16.5 7 19M14.5 16.5 17 19"/><circle cx="12" cy="9" r="1.6"/></svg>
           </span>
-          <h3 class="portal__title">指挥舱</h3>
-          <p class="portal__desc">审核人专用：待审队列、通过 / 驳回（写清原因）、审核统计。用希悦校园账号登录后自动识别身份。</p>
-          <span class="portal__go">进入 CONSOLE <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          <span class="toc__title">发射台</span>
+          <span class="toc__dots" aria-hidden="true"></span>
+          <span class="toc__page">第 03 页
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </span>
+          <span class="toc__note">投稿区 · 投稿一本书、写一段推荐语，为它创造一颗行星；这里也能看到自己的审核状态和排名。</span>
         </a>
+      </nav>
+    </div>
+  </section>
+
+  <!-- ============ 卷首语：一页引文 ============ -->
+  <section class="section section--tight" aria-label="卷首语">
+    <div class="wrap epigraph">
+      <blockquote class="quote-lead epigraph__quote" data-reveal>
+        一本摊开的书，就是一盏亮着的灯。我们只是把灯挪近了一点，看看谁在读，读到哪里。
+        <span class="quote-lead__by">—— 卷首语 · COSMO 读书月</span>
+      </blockquote>
+      <div class="epigraph__desk" aria-hidden="true">
+        <div class="book-stack">
+          <i class="book-stack__item" style="top:0; --rot:-5deg; width:132px; --hue:30"></i>
+          <i class="book-stack__item" style="top:18px; --rot:4deg; width:150px; --hue:200"></i>
+          <i class="book-stack__item" style="top:36px; --rot:-2deg; width:142px; --hue:340"></i>
+          <i class="book-stack__item" style="top:54px; --rot:2.5deg; width:154px; --hue:150"></i>
+        </div>
+        <p class="marginalia epigraph__note">昨晚没读完的那一摞</p>
       </div>
     </div>
   </section>
 
-  <!-- ============ 特色奖品 ============ -->
+  <!-- ============ 奖品：书架上的六本书 ============ -->
   <section class="section" id="prizes">
     <div class="wrap">
       <header class="sec-head" data-reveal>
         <div>
-          <p class="hud-label">BOARDING GIFTS</p>
-          <h2 class="sec-head__title">六个可以带回地球的东西</h2>
+          <p class="chap"><span class="chap__no">藏</span>书架 · SHELF</p>
+          <h2 class="sec-head__title">书架上立着六本书</h2>
         </div>
-        <p class="sec-head__desc">这个读书月的奖品都做成了航天与观测的物件：票根、护目镜、透卡、卡套、书签、观测手册。拿到手就知道是这次活动的。</p>
+        <p class="sec-head__desc">这个读书月的奖品都做成了书与观测的物件：票根、护目镜、透卡、卡套、书签、观测手册。抽一本下来，旁边就有它的完整说明。</p>
       </header>
-      <ol class="prizes" id="prizeList"></ol>
+      <div class="prize-desk" data-reveal>
+        <div class="bookshelf prize-shelf">
+          <ol class="bookshelf__row prizes" id="prizeList" aria-label="奖品书架"></ol>
+          <div class="bookshelf__plank" aria-hidden="true"></div>
+        </div>
+        <div class="prize-detail sheet sheet--ruled" id="prizeDetail" role="region" aria-label="奖品说明" aria-live="polite" tabindex="0"></div>
+      </div>
     </div>
   </section>
 
-  <!-- ============ 流程 ============ -->
+  <!-- ============ 流程：四个章节 ============ -->
   <section class="section" id="flow">
     <div class="wrap">
       <header class="sec-head" data-reveal>
         <div>
-          <p class="hud-label">PROCEDURE</p>
+          <p class="chap"><span class="chap__no">程</span>流程 · FOUR CHAPTERS</p>
           <h2 class="sec-head__title">一颗行星的四步</h2>
         </div>
+        <p class="sec-head__desc">从领号到入轨，一共四章。每一章都写在这样一页横格纸上。</p>
       </header>
       <ol class="flow">
-        <li class="flow__item" data-reveal>
-          <span class="flow__no">STEP 01</span>
+        <li class="flow__item sheet sheet--ruled" data-reveal>
+          <p class="chap flow__no"><span class="chap__no">01</span>第一步 · 领号</p>
           <h3 class="flow__title">领一个观测号</h3>
           <p class="flow__text">用希悦校园账号登录，投稿人 / 审核人身份由后端判定。</p>
+          <p class="pagenum flow__page" aria-hidden="true">07</p>
         </li>
-        <li class="flow__item" data-reveal data-reveal-delay="70">
-          <span class="flow__no">STEP 02</span>
+        <li class="flow__item sheet sheet--ruled" data-reveal data-reveal-delay="70">
+          <p class="chap flow__no"><span class="chap__no">02</span>第二步 · 投稿</p>
           <h3 class="flow__title">投稿点亮行星</h3>
           <p class="flow__text">选一个星系，填书名与推荐语。提交后行星进入待审状态。</p>
+          <p class="pagenum flow__page" aria-hidden="true">09</p>
         </li>
-        <li class="flow__item" data-reveal data-reveal-delay="140">
-          <span class="flow__no">STEP 03</span>
+        <li class="flow__item sheet sheet--ruled" data-reveal data-reveal-delay="140">
+          <p class="chap flow__no"><span class="chap__no">03</span>第三步 · 入轨</p>
           <h3 class="flow__title">审核后入轨</h3>
           <p class="flow__text">审核人通过后，行星出现在星图里；驳回会写明原因，可以改了再投。</p>
+          <p class="pagenum flow__page" aria-hidden="true">11</p>
         </li>
-        <li class="flow__item" data-reveal data-reveal-delay="210">
-          <span class="flow__no">STEP 04</span>
+        <li class="flow__item sheet sheet--ruled" data-reveal data-reveal-delay="210">
+          <p class="chap flow__no"><span class="chap__no">04</span>第四步 · 共鸣</p>
           <h3 class="flow__title">共鸣与排名</h3>
           <p class="flow__text">同学点亮你的推荐语，赞数累计进总榜。排名靠前的行星能换奖品。</p>
+          <p class="pagenum flow__page" aria-hidden="true">13</p>
         </li>
       </ol>
     </div>
   </section>
 
-  <!-- ============ 结尾 CTA ============ -->
+  <!-- ============ 结尾 CTA：藏书票 ============ -->
   <section class="section section--tight">
     <div class="wrap">
-      <div class="cta panel hud-corners" data-reveal>
-        <p class="hud-label">OPEN CHANNEL</p>
+      <div class="rule-orn cta__orn" aria-hidden="true"><span class="rule-orn__mark">第 · 四 · 章 · 完</span></div>
+      <div class="cta exlibris" data-reveal>
+        <span class="ribbon cta__ribbon" style="--hue:38" aria-hidden="true"></span>
+        <p class="exlibris__top">EX LIBRIS · 藏书票</p>
         <h2 class="cta__title display">现在，说一句你真心想说的话</h2>
+        <span class="exlibris__line" aria-hidden="true"></span>
         <p class="cta__text">不用写得像书评。哪一页让你停下来、哪句话让你想起某个人，就写那个。</p>
         <div class="cta__acts">
           <a class="btn btn--primary btn--lg" href="submit.html">发布一条推荐语</a>
@@ -254,6 +305,7 @@
 </main>
 
 <footer class="site-foot">
+  <div class="rule-orn site-foot__orn" aria-hidden="true"><span class="rule-orn__mark">书 · 与 · 星</span></div>
   <div class="site-foot__grid">
     <div>
       <p class="site-foot__brand">COSMO 读书月</p>
@@ -265,7 +317,7 @@
         <a href="index.html">首页</a>
         <a href="explore.html">星图 · 展示区</a>
         <a href="submit.html">发射台 · 投稿区</a>
-        <a href="review.html">指挥舱 · 审核区</a>
+        <a href="quiz.html">趣味问答 · 翻一页</a>
       </div>
     </div>
     <div>
@@ -281,6 +333,7 @@
     <span>MADE FOR READERS · NOT FOR ALGORITHMS</span>
     <span>星图坐标 31°14′N 121°28′E</span>
   </div>
+  <p class="pagenum site-foot__pagenum" aria-hidden="true">第 01 页 · 卷终</p>
 </footer>
 
 <noscript><div class="noscript">这个站点需要 JavaScript 才能读取星图数据。请开启后刷新。</div></noscript>

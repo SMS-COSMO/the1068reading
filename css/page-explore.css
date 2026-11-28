@@ -1,8 +1,19 @@
 /* ==========================================================================
- * page-explore.css —— 展示区：流星 / 航线 / 星云 / 行星带 / 星榜
+ * page-explore.css —— 星图页：纸上的星图与观察本
+ *
+ * 造型语言（都用「书」的结构，不是贴装饰）：
+ *   页头     章节眉标 .chap + 索引卡统计（.index-card）
+ *   流星区   摊开的观察本：横格、装订孔、页边线，流星 = 墨笔痕
+ *   航线     目录：编号 + 名称 + 页边小注
+ *   星系区   书架上的一格：一排书脊 + 木板层板 + 分区牌
+ *   行星带   目录检索：索引卡搜索框、书签标签、行星卡书签丝带
+ *   星榜     藏书票 .exlibris（总榜 + 我的坐标）
+ *   结尾     .pagenum 页码
+ *
+ * 颜色约定：一律走 tokens；hsl(var(--hue) S% L%) 的 L 一律 ≤ 50，不用辉光。
  * ========================================================================== */
 
-/* ---------------- 区块标题 ---------------- */
+/* ============================== 区块标题 ============================== */
 .explore-head {
   display: flex;
   align-items: flex-end;
@@ -11,6 +22,7 @@
   flex-wrap: wrap;
   margin-bottom: clamp(18px, 3vw, 30px);
 }
+.explore-head .chap { font-size: 12.5px; }
 .explore-head__title {
   font-family: var(--font-serif);
   font-weight: 700;
@@ -26,46 +38,83 @@
   color: var(--ink-3);
 }
 
-/* 页头数据条 */
+/* ============================== 页头统计：索引卡 ==============================
+ * 图书馆的索书卡：顶部一条带细竖线的「分类格」，下面是手写体数字。
+ * 每张卡都有一点点错位（rotate），像从卡片抽屉里抽出来随手摆的。
+ */
 .head-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  margin: clamp(20px, 3vw, 30px) 0 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--line);
-  overflow: hidden;
+  gap: 12px;
+  margin: clamp(22px, 3.4vw, 32px) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
 }
 @media (min-width: 760px) {
-  .head-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .head-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 }
 .head-stat {
-  padding: 14px 16px;
-  background: hsl(224 46% 7% / 0.92);
+  padding: 28px 14px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  box-shadow: 0 2px 0 var(--paper-4), var(--shadow-1);
+  overflow: hidden;
+  text-align: left;
+}
+/* 覆盖 books.css 里 .index-card 的内边距与顶部细格 */
+.head-stat.index-card { padding: 28px 14px 14px; }
+.head-stat::after {
+  /* 卡口：左上角一个小小的分类角标 */
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 6px;
+  background: hsl(var(--hue) 44% 38% / 0.5);
 }
 .head-stat dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-bottom: 7px;
+  border-bottom: 1px dashed var(--line-2);
   font-family: var(--font-mono);
   font-size: 9.5px;
   letter-spacing: 0.18em;
   color: var(--ink-4);
 }
+.head-stat dt::before {
+  /* 卡片上的分类小方框（未勾选） */
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1px solid hsl(var(--hue) 42% 38% / 0.55);
+  border-radius: 1px;
+  flex: 0 0 auto;
+}
 .head-stat dd {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  margin: 4px 0 0;
+  margin: 10px 0 0;
 }
 .head-stat b {
   font-family: var(--font-serif);
   font-weight: 900;
-  font-size: clamp(22px, 3.4vw, 30px);
+  font-size: clamp(24px, 3.6vw, 32px);
   line-height: 1;
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 .head-stat span { font-size: 11px; color: var(--ink-4); }
 
-/* ============================== 流星信息流 ============================== */
+/* ============================== 流星观察本 ==============================
+ * 一块摊开的横格本：纸上写着「观察记录」，流星是一条划过去的墨笔痕。
+ */
 .meteor-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -78,25 +127,45 @@
 .meteor-stage {
   position: relative;
   height: clamp(340px, 46vh, 480px);
-  border-radius: var(--r-lg);
-  border: 1px solid var(--line);
+  border-radius: 5px;
+  border: 1px solid var(--line-2);
   background:
-    radial-gradient(60% 55% at 18% 12%, hsl(214 80% 26% / 0.5), transparent 70%),
-    radial-gradient(50% 50% at 84% 76%, hsl(276 74% 26% / 0.42), transparent 72%),
-    linear-gradient(165deg, hsl(224 50% 8% / 0.9), hsl(228 50% 4% / 0.95));
+    /* 纸上的淡彩墨迹：用 alpha 叠出浅浅的两团星云，不是发光 */
+    radial-gradient(58% 50% at 16% 10%, hsl(var(--hue) 50% 36% / 0.1), transparent 72%),
+    radial-gradient(46% 46% at 86% 78%, hsl(calc(var(--hue) + 52) 44% 34% / 0.07), transparent 74%),
+    linear-gradient(172deg, var(--surface-1), var(--surface-2));
+  box-shadow: var(--shadow-1);
   overflow: hidden;
   isolation: isolate;
 }
-.meteor-stage::after {
-  /* 观测窗的细扫描线，很淡，只是让画面不“空” */
+/* 中缝：本子摊平时的装订阴线 + 四周压一点点暗（不是辉光） */
+.meteor-stage::before {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 0;
   pointer-events: none;
-  background: repeating-linear-gradient(to bottom, hsl(200 90% 80% / 0.045) 0 1px, transparent 1px 4px);
-  mix-blend-mode: screen;
-  opacity: 0.7;
+  background:
+    linear-gradient(90deg,
+      transparent 48.4%,
+      hsl(32 30% 26% / 0.1) 49.6%,
+      hsl(32 30% 26% / 0.04) 50.4%,
+      transparent 51.8%),
+    radial-gradient(112% 62% at 50% 50%, transparent 60%, hsl(32 26% 28% / 0.08) 100%);
+}
+/* 横格线 + 页边红线 + 左页装订孔 */
+.meteor-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(180deg, transparent 0 33px, hsl(32 30% 28% / 0.09) 33px 34px),
+    linear-gradient(90deg, transparent 30px, hsl(6 56% 42% / 0.16) 30px 31px, transparent 31px),
+    radial-gradient(circle at 15px 50%, hsl(32 28% 26% / 0.16) 0 2px, transparent 2.6px);
+  background-size: auto, auto, 100% 34px;
+  opacity: 0.85;
 }
 .meteor-stage__hud {
   position: absolute;
@@ -105,27 +174,29 @@
   display: flex;
   justify-content: space-between;
   gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--line-2);
   font-family: var(--font-mono);
   font-size: 9.5px;
   letter-spacing: 0.16em;
-  color: hsl(200 60% 82% / 0.5);
+  color: var(--ink-4);
   pointer-events: none;
 }
 .meteor-stage__hint {
   position: absolute;
-  left: 16px;
+  right: 16px;
   bottom: 14px;
   z-index: 4;
   font-family: var(--font-mono);
   font-size: 10px;
-  letter-spacing: 0.14em;
-  color: hsl(200 70% 84% / 0.5);
+  letter-spacing: 0.12em;
+  color: var(--ink-4);
   transition: opacity 0.6s;
   pointer-events: none;
 }
 .meteor-stage__hint.is-hidden { opacity: 0; }
 
-/* 单颗流星 */
+/* 单颗流星：纸上的一道墨痕 + 一张写着书名的小纸条 */
 .meteor {
   position: absolute;
   left: var(--x, 60%);
@@ -144,29 +215,38 @@
   cursor: pointer;
 }
 .meteor__streak {
-  width: clamp(34px, 8vw, 96px);
-  height: 1.5px;
+  width: clamp(30px, 7vw, 88px);
+  height: 2px;
   border-radius: 99px;
-  background: linear-gradient(90deg, transparent, hsl(var(--hue) 92% 80%));
-  box-shadow: 0 0 10px hsl(var(--hue) 92% 70% / 0.55);
+  background: linear-gradient(90deg, transparent, hsl(var(--hue) 55% 28% / 0.95));
+  opacity: 0.9;
 }
 .meteor__label {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
+  max-width: min(64vw, 250px);
   padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid hsl(var(--hue) 88% 72% / 0.32);
-  background: hsl(224 48% 8% / 0.82);
+  border-radius: 2px;
+  border: 1px solid var(--line-2);
+  background: var(--surface-1);
+  box-shadow: 0 2px 0 var(--paper-4), 0 8px 16px -14px rgb(88 66 32 / 0.7);
   font-size: 11.5px;
   line-height: 1.5;
   white-space: nowrap;
   transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
 }
+/* 书名太长就省略：纸条窄一点，几张纸条才不会在观察本上叠成一团 */
 .meteor__label b {
+  display: inline-block;
+  max-width: 11em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
   font-family: var(--font-serif);
   font-weight: 400;
-  color: hsl(var(--hue) 92% 86%);
+  color: hsl(var(--hue) 52% 24%);
 }
 .meteor__label em {
   font-style: normal;
@@ -175,18 +255,37 @@
 }
 .meteor:hover .meteor__label,
 .meteor:focus-visible .meteor__label {
-  border-color: hsl(var(--hue) 92% 76% / 0.7);
-  box-shadow: 0 0 26px -6px hsl(var(--hue) 92% 66% / 0.8);
+  border-color: hsl(var(--hue) 52% 32% / 0.7);
+  box-shadow: 0 2px 0 var(--paper-4), 0 14px 22px -18px rgb(88 66 32 / 0.85);
   transform: translateY(-1px);
 }
 @keyframes meteor-fall {
-  0% { transform: translate3d(0, 0, 0) rotate(-12deg); opacity: 0; }
+  0% { transform: translate3d(0, 0, 0) rotate(calc(-12deg + var(--tilt, 0deg))); opacity: 0; }
   7% { opacity: 1; }
   78% { opacity: 1; }
-  100% { transform: translate3d(calc(var(--travel, 90vw) * -1), calc(var(--travel, 90vw) * 0.78), 0) rotate(-12deg); opacity: 0; }
+  100% { transform: translate3d(calc(var(--travel, 90vw) * -1), calc(var(--travel, 90vw) * 0.78), 0) rotate(calc(-12deg + var(--tilt, 0deg))); opacity: 0; }
 }
+/* 减少动效：不飞了，改成观察本里的几条记录，一条一行 */
 @media (prefers-reduced-motion: reduce) {
-  .meteor { animation: none; opacity: 1; }
+  .meteor-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: auto;
+    min-height: 260px;
+    padding: 52px 16px 14px 40px;
+  }
+  .meteor-stage__hud { position: static; order: 0; }
+  .meteor-stage__hint { position: static; order: 3; right: auto; bottom: auto; margin-top: auto; }
+  .meteor {
+    position: static;
+    width: 100%;
+    transform: none;
+    animation: none;
+    opacity: 1;
+  }
+  .meteor__streak { width: 26px; flex: 0 0 auto; }
+  .meteor__label { white-space: normal; }
 }
 
 .meteor-stage__empty {
@@ -201,13 +300,31 @@
   color: var(--ink-4);
 }
 
-/* ---------------- 观测窗 ---------------- */
+/* ---------------- 观测窗：一张观察记录纸 ---------------- */
 .observe {
+  position: relative;
   padding: clamp(18px, 3vw, 24px);
   min-height: 320px;
   display: flex;
   flex-direction: column;
+  border-radius: 5px;
+  border-color: var(--line-2);
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
 }
+/* 横格 + 左边一条页边红线 */
+.observe::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(180deg, transparent 0 28px, hsl(32 30% 28% / 0.07) 28px 29px),
+    linear-gradient(90deg, transparent 20px, hsl(6 56% 42% / 0.13) 20px 21px, transparent 21px);
+  opacity: 0.85;
+}
+.observe > * { position: relative; z-index: 1; }
+.observe.hud-corners::before { opacity: 0.4; }
 @media (min-width: 980px) {
   .observe { position: sticky; top: 92px; }
 }
@@ -221,7 +338,7 @@
   text-align: center;
   padding: 20px 8px;
 }
-.observe__ico { color: hsl(var(--hue) 88% 72% / 0.75); }
+.observe__ico { color: hsl(var(--hue) 50% 34% / 0.75); }
 .observe__ico .ico { width: 34px; height: 34px; }
 .observe__title { font-family: var(--font-serif); font-size: 17px; }
 .observe__desc { max-width: 30ch; font-size: 12.5px; line-height: 1.8; color: var(--ink-4); }
@@ -249,15 +366,16 @@
 .observe__bookby { font-size: 11.5px; color: var(--ink-4); margin-top: 2px; }
 .observe__title-text {
   font-size: 14px;
-  line-height: 1.7;
+  /* 行距对齐本子的横格（28px 一条），字就像写在格子里 */
+  line-height: 28px;
   color: var(--ink-2);
-  border-left: 2px solid hsl(var(--hue) 88% 66% / 0.4);
+  border-left: 2px solid hsl(var(--hue) 50% 34% / 0.4);
   padding-left: 12px;
 }
 .observe__excerpt {
   font-family: var(--font-serif);
   font-size: 13.5px;
-  line-height: 1.9;
+  line-height: 28px;
   color: var(--ink-3);
   display: -webkit-box;
   -webkit-line-clamp: 5;
@@ -268,7 +386,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 14px;
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
   color: var(--ink-4);
 }
 .observe__acts {
@@ -280,38 +400,40 @@
 .observe__hint {
   font-size: 11px;
   color: var(--ink-4);
-  border-top: 1px solid var(--line);
+  border-top: 1px dashed var(--line-2);
   padding-top: 10px;
 }
+/* 星系 chip 上的「亮点」改成墨点，不要发光 */
+.pcard .chip--galaxy .dot,
+.observe .chip--galaxy .dot { box-shadow: none; }
 
-/* ============================== 航线（飞船轨迹） ============================== */
+/* ============================== 航线 → 目录 ==============================
+ * 四个观测入口排成目录的样子：编号 · 名称 ……… 说明
+ */
 .route {
   position: relative;
-  padding: clamp(22px, 4vw, 34px) clamp(18px, 3vw, 30px) clamp(10px, 2vw, 14px);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: linear-gradient(170deg, hsl(224 50% 8% / 0.72), hsl(228 50% 4% / 0.6));
+  padding: clamp(18px, 3vw, 26px) clamp(18px, 3vw, 30px) clamp(10px, 2vw, 14px);
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  box-shadow: 0 2px 0 var(--paper-4);
   overflow: hidden;
+}
+.route__cap {
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
 }
 .route__track {
   position: relative;
-  height: 3px;
-  margin: 6px 6px clamp(18px, 3vw, 26px);
-  border-radius: 99px;
-  background: linear-gradient(90deg,
-    hsl(var(--hue) 90% 70% / 0.05),
-    hsl(var(--hue) 90% 72% / 0.45) 18%,
-    hsl(266 90% 74% / 0.5) 52%,
-    hsl(38 90% 74% / 0.45) 82%,
-    hsl(38 90% 74% / 0.05));
-}
-.route__line {
-  position: absolute;
-  inset: 50% 0 auto;
   height: 1px;
-  background: repeating-linear-gradient(90deg, hsl(200 90% 80% / 0.5) 0 5px, transparent 5px 12px);
-  transform: translateY(-50%);
+  margin: 4px 4px clamp(12px, 2.4vw, 18px);
+  background: repeating-linear-gradient(90deg,
+    hsl(var(--hue) 40% 32% / 0.45) 0 3px,
+    transparent 3px 9px);
 }
+/* 原来那层发亮的虚线不要了：目录页上一条淡淡的点线就够了 */
+.route__line { display: none; }
 .route__ship {
   position: absolute;
   top: 50%;
@@ -321,8 +443,8 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  color: hsl(190 96% 82%);
-  filter: drop-shadow(0 0 10px hsl(190 96% 70% / 0.85));
+  color: hsl(var(--hue) 46% 30%);
+  filter: drop-shadow(0 2px 2px rgb(88 66 32 / 0.28));
   transform: translate(-50%, -50%);
   animation: route-ship 13s linear infinite;
 }
@@ -334,7 +456,7 @@
   width: clamp(30px, 7vw, 90px);
   height: 2px;
   border-radius: 99px;
-  background: linear-gradient(90deg, transparent, hsl(190 92% 78% / 0.75));
+  background: linear-gradient(90deg, transparent, hsl(var(--hue) 44% 32% / 0.5));
   transform: translateY(-50%);
 }
 @keyframes route-ship {
@@ -343,72 +465,512 @@
   94% { opacity: 1; }
   100% { left: 100%; opacity: 0; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .route__ship { animation: none; left: 62%; opacity: 1; }
+}
 .route__glow {
   position: absolute;
   top: 50%;
-  width: 6px;
-  height: 6px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
-  transform: translateY(-50%);
-  background: hsl(var(--hue) 92% 82%);
-  box-shadow: 0 0 12px 2px hsl(var(--hue) 92% 70% / 0.7);
-  opacity: 0.8;
+  transform: translate(-50%, -50%);
+  background: hsl(var(--hue) 42% 30% / 0.5);
 }
 .route__glow.g1 { left: 26%; }
-.route__glow.g2 { left: 74%; background: hsl(38 92% 82%); box-shadow: 0 0 12px 2px hsl(38 92% 70% / 0.65); }
+.route__glow.g2 { left: 74%; background: hsl(38 46% 40% / 0.5); }
 
+/* 目录行：编号 · 名称 ·（虚线）· 说明 */
 .route__stops {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 8px;
-}
-@media (min-width: 760px) {
-  .route__stops { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  display: flex;
+  flex-direction: column;
 }
 .route__stop {
   position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 10px 12px 2px;
-  border-left: 1px solid var(--line-2);
+  align-items: baseline;
+  gap: 2px 10px;
+  padding: 9px 2px;
+  border-left: 0;
+  border-bottom: 1px dotted var(--line-2);
+  transition: padding-left 0.3s var(--ease);
 }
+.route__stop:last-child { border-bottom: 0; }
+.route__stop:hover { padding-left: 6px; }
 .route__dot {
-  position: absolute;
-  left: -3px;
-  top: 12px;
+  position: static;
+  flex: 0 0 auto;
   width: 5px;
   height: 5px;
-  border-radius: 50%;
-  background: hsl(var(--hue) 92% 78%);
-  box-shadow: 0 0 10px hsl(var(--hue) 92% 70% / 0.8);
+  border-radius: 1px;
+  background: hsl(var(--hue) 46% 30%);
+  transform: translateY(-2px);
 }
 .route__no {
+  flex: 0 0 auto;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 10px;
   letter-spacing: 0.18em;
-  color: hsl(var(--hue) 88% 74% / 0.85);
+  color: hsl(var(--hue) 42% 32% / 0.9);
 }
-.route__name { font-family: var(--font-serif); font-size: 15px; }
-.route__desc { font-size: 11px; color: var(--ink-4); line-height: 1.6; }
+.route__name {
+  flex: 0 0 auto;
+  font-family: var(--font-serif);
+  font-size: 15px;
+}
+/* 目录的「……」：名称和说明之间用点线连起来 */
+.route__desc {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--ink-4);
+  text-align: right;
+}
+.route__desc::before {
+  content: "";
+  flex: 1 1 auto;
+  height: 0;
+  border-bottom: 1px dotted var(--line-3);
+  transform: translateY(-4px);
+}
+@media (max-width: 520px) {
+  .route__stop { flex-wrap: wrap; }
+  .route__desc { flex-basis: 100%; justify-content: flex-start; text-align: left; padding-left: 15px; }
+  .route__desc::before { display: none; }
+}
 
-/* ============================== 星云 ============================== */
+/* ============================== 星系书架 ==============================
+ * .gcard = 书架的一格：卡片底部一块木板层板，层板上立着两排书脊（后排高、
+ * 前排矮且稀疏），卡面是一张淡彩墨迹的分区牌（墨点星云，不是黑底霓虹）。
+ * 书脊用 background 的「纸条切割」做出高矮不一，纯 CSS，不动 ui.js。
+ */
 .nebula-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 11px;
+  gap: 12px;
 }
 @media (min-width: 780px) {
-  .nebula-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .nebula-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 }
-.nebula-grid .gcard { min-height: 174px; }
+.nebula-grid .gcard {
+  --shelf-h: 30px;
+  --plank-h: 6px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: 186px;
+  padding: 13px 14px calc(var(--shelf-h) + var(--plank-h) + 12px);
+  border: 1px solid var(--line-2);
+  border-radius: 3px;
+  background: var(--surface-1);
+  color: var(--ink);
+  text-align: left;
+  overflow: hidden;
+  transition: border-color 0.35s, transform 0.45s var(--ease), box-shadow 0.45s;
+}
+/* 书架的一格：层板 + 后排书脊（左端右端留出「格子边框」） */
+.nebula-grid .gcard::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  height: calc(var(--shelf-h) + var(--plank-h));
+  pointer-events: none;
+  background-image:
+    /* 左右挤出的纸边：让整排书不要顶到卡片边缘 */
+    linear-gradient(90deg,
+      var(--surface-1) 0 9px,
+      transparent 9px calc(100% - 9px),
+      var(--surface-1) calc(100% - 9px)),
+    /* 木板层板 */
+    linear-gradient(180deg, hsl(28 32% 56%) 0, hsl(28 26% 36%) 100%),
+    /* 纸上切掉一半书脊的顶：让书高矮不一 */
+    repeating-linear-gradient(90deg,
+      transparent 0 16px,
+      var(--surface-1) 16px 31px,
+      transparent 31px 44px),
+    /* 后排书脊：宽窄、深浅都不一样 */
+    repeating-linear-gradient(90deg,
+      hsl(var(--hue) 30% 30%) 0 15px,
+      hsl(var(--hue) 26% 40%) 15px 16px,
+      hsl(var(--hue) 32% 23%) 16px 31px,
+      transparent 31px 33px,
+      hsl(var(--hue) 26% 33%) 33px 42px,
+      transparent 42px 44px);
+  background-size: 100% 100%, 100% var(--plank-h), auto 13px, auto var(--shelf-h);
+  background-position: left top, left bottom, left top, left calc(100% - var(--plank-h));
+  background-repeat: no-repeat, no-repeat, repeat-x, repeat-x;
+}
+/* 前排书脊：稀疏几本矮书，压在层板前面，整排书就有了层次 */
+.nebula-grid .gcard::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--plank-h);
+  z-index: 0;
+  height: calc(var(--shelf-h) * 0.58);
+  pointer-events: none;
+  background-image: repeating-linear-gradient(90deg,
+    hsl(var(--hue) 38% 33%) 0 18px,
+    hsl(var(--hue) 30% 42%) 18px 19px,
+    transparent 19px 20px,
+    transparent 20px 44px,
+    hsl(var(--hue) 28% 26%) 44px 52px,
+    transparent 52px 54px);
+  background-repeat: repeat-x;
+  box-shadow: 0 -3px 6px -4px hsl(28 24% 16% / 0.5);
+}
+/* 淡彩墨迹：纸张上晕开的两团淡色 */
+.nebula-grid .gcard__neb {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(58% 62% at 26% 42%, hsl(var(--hue) 50% 34% / 0.15), transparent 72%),
+    radial-gradient(44% 52% at 78% 26%, hsl(calc(var(--hue) + 48) 44% 36% / 0.09), transparent 74%),
+    radial-gradient(52% 46% at 54% 72%, hsl(var(--hue) 40% 26% / 0.06), transparent 76%);
+  filter: blur(11px);
+  opacity: 0.95;
+  transition: transform 1.2s var(--ease), opacity 0.6s;
+}
+/* 纸上的星点：几粒淡墨，不是发光 */
+.nebula-grid .gcard__neb::after {
+  background-image:
+    radial-gradient(1.3px 1.3px at 22% 26%, hsl(var(--hue) 40% 24% / 0.5), transparent),
+    radial-gradient(1.1px 1.1px at 63% 20%, hsl(var(--hue) 40% 24% / 0.42), transparent),
+    radial-gradient(1.2px 1.2px at 80% 62%, hsl(var(--hue) 40% 24% / 0.46), transparent),
+    radial-gradient(1px 1px at 36% 72%, hsl(var(--hue) 40% 24% / 0.38), transparent),
+    radial-gradient(1px 1px at 54% 44%, hsl(var(--hue) 40% 24% / 0.36), transparent);
+  opacity: 0.5;
+}
+.nebula-grid .gcard:hover,
+.nebula-grid .gcard.is-active {
+  border-color: hsl(var(--hue) 44% 34% / 0.55);
+  box-shadow: var(--shadow-1);
+  transform: translateY(-3px);
+}
+.nebula-grid .gcard:hover .gcard__neb { transform: scale(1.06); opacity: 1; }
+.nebula-grid .gcard__body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+/* 分区牌：一枚插在书架上的小标签 */
+.nebula-grid .gcard__en {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid hsl(var(--hue) 40% 32% / 0.4);
+  border-radius: 2px 2px 0 0;
+  background: hsl(var(--hue) 44% 40% / 0.1);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  color: hsl(var(--hue) 44% 28%);
+}
+.nebula-grid .gcard__name {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.3;
+  margin-top: 4px;
+}
+.nebula-grid .gcard__blurb {
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--ink-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.nebula-grid .gcard__count {
+  position: relative;
+  z-index: 1;
+  align-self: stretch;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--ink-4);
+}
+.nebula-grid .gcard.is-active .gcard__count::before {
+  content: "已取出 · ";
+  color: hsl(var(--hue) 44% 30%);
+}
 @media (max-width: 480px) {
-  .nebula-grid .gcard { min-height: 156px; padding: 14px; }
-  .nebula-grid .gcard__name { font-size: 17px; }
+  .nebula-grid .gcard {
+    --shelf-h: 24px;
+    min-height: 152px;
+    padding: 12px 12px calc(var(--shelf-h) + var(--plank-h) + 10px);
+  }
+  .nebula-grid .gcard__name { font-size: 17px; margin-top: 3px; }
   .nebula-grid .gcard__blurb { display: none; }
 }
 
-/* ============================== 星榜 ============================== */
+/* ============================== 目录检索（搜索 / 排序 / 筛选） ==============================
+ * 一个目录抽屉：顶上一张「目录检索」标签，里面是索引卡样式的搜索框和书签标签。
+ */
+.catalog {
+  position: relative;
+  margin-top: 2px;
+  padding: 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  box-shadow: 0 2px 0 var(--paper-4);
+}
+.catalog__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--line-2);
+}
+.catalog__tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid hsl(var(--hue) 42% 32% / 0.45);
+  border-radius: 2px 2px 0 0;
+  background: hsl(var(--hue) 44% 38% / 0.1);
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: hsl(var(--hue) 44% 26%);
+}
+.catalog__hint {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ink-4);
+}
+.catalog .toolbar { gap: 10px; }
+.catalog .search {
+  flex: 1 1 220px;
+  height: 46px;
+  border-radius: 2px;
+  border-color: var(--line-2);
+  background: var(--surface-1);
+  box-shadow: inset 0 -2px 0 var(--paper-3);
+}
+.catalog .search:focus-within {
+  border-color: hsl(var(--hue) 44% 34% / 0.6);
+  box-shadow: inset 0 -2px 0 var(--paper-3), 0 0 0 3px hsl(var(--hue) 44% 38% / 0.12);
+}
+.catalog .search .ico { color: hsl(var(--hue) 40% 34% / 0.7); }
+
+/* 排序：两枚书签标签 */
+.catalog .seg {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  gap: 6px;
+}
+.catalog .seg button {
+  padding: 8px 13px;
+  border: 1px solid var(--line-2);
+  border-radius: 2px 2px 0 0;
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  transition: color 0.25s, border-color 0.25s, background 0.25s, box-shadow 0.25s;
+}
+.catalog .seg button:hover { color: var(--ink); border-color: var(--line-3); }
+.catalog .seg button[aria-selected="true"] {
+  color: hsl(var(--hue) 46% 24%);
+  border-color: hsl(var(--hue) 42% 32% / 0.55);
+  background: hsl(var(--hue) 44% 38% / 0.13);
+  box-shadow: inset 0 -2px 0 hsl(var(--hue) 44% 30% / 0.6);
+}
+
+/* 星系筛选：一排分区标签（小方块 + 名称 + 数量） */
+.filter-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 14px 0 6px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.filter-chips::-webkit-scrollbar { display: none; }
+@media (max-width: 760px) {
+  .filter-chips {
+    -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0) 0 94%, transparent 100%);
+    mask-image: linear-gradient(90deg, rgb(0 0 0) 0 94%, transparent 100%);
+  }
+}
+.fchip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border-radius: 2px 2px 0 0;
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: inset 0 -2px 0 transparent;
+  transition: color 0.25s, border-color 0.25s, background 0.25s, box-shadow 0.25s;
+}
+.fchip .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: hsl(var(--hue) 44% 30%);
+  box-shadow: none;
+}
+.fchip__num {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-4);
+}
+.fchip:hover { color: var(--ink); border-color: var(--line-3); }
+.fchip[aria-pressed="true"] {
+  color: hsl(var(--hue) 46% 24%);
+  border-color: hsl(var(--hue) 42% 32% / 0.55);
+  background: hsl(var(--hue) 44% 38% / 0.12);
+  box-shadow: inset 0 -2px 0 hsl(var(--hue) 44% 30% / 0.6);
+}
+.fchip[aria-pressed="true"] .dot { background: hsl(var(--hue) 46% 26%); }
+.fchip[aria-pressed="true"] .fchip__num { color: hsl(var(--hue) 42% 30%); }
+
+/* ============================== 行星卡：书签丝带 + 纸页横格 ==============================
+ * 卡片 = 夹在本子里的一页：右上垂一条书签丝带（取该星系的 --hue），
+ * 下半张有很淡的稿纸横格。
+ */
+
+/* 行星让位：卡片本来就窄（360 宽时正文只有 ~170px），
+ * 行星缩到 56/48，轨道环收紧，正文再留 4px 内边距 —— 任何宽度都不压字。
+ * 向外溢出的辉光换成纸上的接触阴影：辉光会糊到书名上，纸上也不需要发光。 */
+.planet-grid .pcard__orb { width: 68px; height: 68px; }
+.planet-grid .pcard__orb .planet {
+  width: 56px;
+  height: 56px;
+  box-shadow:
+    inset calc(var(--size) * -0.14) calc(var(--size) * -0.18) calc(var(--size) * 0.34) rgb(70 50 24 / 0.34),
+    inset calc(var(--size) * 0.07) calc(var(--size) * 0.07) calc(var(--size) * 0.26) hsl(var(--hue) 60% 26% / 0.22),
+    0 3px 8px -5px hsl(var(--hue) 40% 24% / 0.5);
+}
+.planet-grid .pcard__orbit { inset: -4px; }
+.planet-grid .pcard__main { padding-inline-start: 4px; }
+@media (max-width: 480px) {
+  .planet-grid .pcard__hit { grid-template-columns: 60px minmax(0, 1fr); gap: 13px; }
+  .planet-grid .pcard__orb { width: 60px; height: 60px; }
+  .planet-grid .pcard__orb .planet { width: 48px; height: 48px; }
+}
+/* 星榜行与观测窗里的行星同理：不要向外发光的晕 */
+.rank .planet,
+.observe__orb .planet {
+  box-shadow:
+    inset calc(var(--size) * -0.14) calc(var(--size) * -0.18) calc(var(--size) * 0.34) rgb(70 50 24 / 0.34),
+    inset calc(var(--size) * 0.07) calc(var(--size) * 0.07) calc(var(--size) * 0.26) hsl(var(--hue) 60% 26% / 0.22),
+    0 3px 8px -5px hsl(var(--hue) 40% 24% / 0.5);
+}
+
+.planet-grid .pcard::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: clamp(12px, 3.6vw, 20px);
+  z-index: 3;
+  width: 15px;
+  height: 46px;
+  pointer-events: none;
+  background: linear-gradient(180deg, hsl(var(--hue) 46% 40%), hsl(var(--hue) 42% 28%));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+  box-shadow: 0 6px 12px -8px rgb(70 50 22 / 0.7);
+}
+.planet-grid .pcard::after {
+  content: "";
+  position: absolute;
+  inset: 46px 0 44px;
+  z-index: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(180deg,
+    transparent 0 26px,
+    hsl(32 30% 26% / 0.055) 26px 27px);
+  -webkit-mask-image: linear-gradient(180deg, transparent, rgb(0 0 0) 16%, rgb(0 0 0) 84%, transparent);
+  mask-image: linear-gradient(180deg, transparent, rgb(0 0 0) 16%, rgb(0 0 0) 84%, transparent);
+}
+.planet-grid .pcard__hit,
+.planet-grid .pcard__foot { position: relative; z-index: 1; }
+
+/* 结果登记行：像在目录页上写的一行登记 */
+.planet-grid__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 2px 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dotted var(--line-2);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--ink-4);
+}
+
+/* 「加载更多」= 页码 */
+.load-more { align-items: center; }
+.pagebtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  background: var(--surface-1);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  box-shadow: 0 2px 0 var(--paper-4);
+  transition: border-color 0.3s, transform 0.3s var(--ease), box-shadow 0.3s;
+}
+.pagebtn::before,
+.pagebtn::after {
+  content: "";
+  width: clamp(14px, 5vw, 26px);
+  height: 1px;
+  background: var(--line-3);
+}
+.pagebtn__label { color: var(--ink-4); font-family: var(--font-sans); letter-spacing: 0.08em; }
+.pagebtn__num { color: var(--ink-2); letter-spacing: 0.3em; }
+.pagebtn:hover {
+  border-color: var(--line-3);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--paper-4), var(--shadow-1);
+}
+
+/* ============================== 星榜：藏书票 ==============================
+ * 总榜与「我的坐标」都装进 .exlibris：双线边框 + 斜纹底 + 拉丁文抬头。
+ */
 .rank-layout {
   display: grid;
   gap: 14px;
@@ -417,32 +979,56 @@
 @media (min-width: 960px) {
   .rank-layout { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
 }
-.rank-layout .panel { padding: clamp(14px, 2.4vw, 22px); }
+.rank-plate,
+.mine-card {
+  padding: clamp(18px, 3vw, 26px);
+  border-radius: 2px;
+  border-color: var(--line-2);
+  box-shadow: var(--shadow-1);
+}
+.rank-plate { text-align: left; }
+.rank-plate .exlibris__top,
+.mine-card .exlibris__top {
+  display: block;
+  padding-bottom: 9px;
+  border-bottom: 1px dashed var(--line-2);
+  letter-spacing: 0.3em;
+}
+.rank-plate .exlibris__line,
+.mine-card .exlibris__line {
+  margin: 10px auto 0;
+  width: 100%;
+  background: repeating-linear-gradient(90deg, var(--line-2) 0 4px, transparent 4px 9px);
+}
+.rank-plate .rank { margin-top: 6px; }
 .rank .planet { --size: 34px; }
 .rank .rank__row { padding: 11px 4px; }
 
+/* 名次的墨色：金/银/铜也不用发光 */
+.rank__row--1 .rank__no { color: var(--amber); text-shadow: none; }
+.rank__row--2 .rank__no { color: var(--ink-3); text-shadow: none; }
+.rank__row--3 .rank__no { color: var(--rose); text-shadow: none; }
+.rank__row:hover { background: hsl(var(--hue) 44% 38% / 0.06); }
+
+/* 我的坐标：一张写着本人名字的藏书票 */
 .mine-card {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: clamp(18px, 3vw, 24px);
+  text-align: center;
 }
-.mine-card__title {
-  font-family: var(--font-serif);
-  font-size: 20px;
-  font-weight: 700;
-  margin-top: 2px;
-}
-.mine-card__body { display: flex; flex-direction: column; gap: 10px; }
+.mine-card__title { display: none; }
+.mine-card__body { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
 .mine-card__rank {
   display: flex;
   align-items: baseline;
+  justify-content: center;
   gap: 8px;
   font-family: var(--font-serif);
   font-weight: 900;
-  font-size: 40px;
+  font-size: clamp(30px, 6vw, 40px);
   line-height: 1;
-  color: hsl(var(--hue) 92% 82%);
+  color: hsl(var(--hue) 50% 24%);
 }
 .mine-card__rank small {
   font-family: var(--font-sans);
@@ -456,40 +1042,32 @@
   justify-content: space-between;
   gap: 10px;
   padding: 8px 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px dotted var(--line-2);
   font-size: 12.5px;
   color: var(--ink-3);
+  text-align: left;
 }
 .mine-card__row b { color: var(--ink); font-weight: 600; }
-.mine-card__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.mine-card__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
 
-/* 结果计数 */
-.planet-grid__meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 6px 2px 2px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
-  color: var(--ink-4);
+/* ============================== 触屏目标 ≥ 40px ==============================
+ * 视觉尺寸保持小巧，用 min-height / min-width 把可点区域撑到 40px 以上。
+ */
+@media (pointer: coarse) {
+  .meteor { min-height: 40px; }
+  .catalog .search input { min-height: 40px; }
+  .catalog .seg button { min-height: 40px; }
+  .fchip { min-height: 40px; padding-block: 9px; }
+  .like { min-height: 40px; }
+  .foot-link { min-height: 40px; }
+  .pagebtn { min-height: 44px; }
+  .hud-bar .nav a { min-width: 40px; justify-content: center; }
 }
 
-
-/* 卡片进场：只在筛选/首屏出现，加载更多时追加，不重排已有卡片 */
-@media (prefers-reduced-motion: no-preference) {
-  .planet-grid .pcard {
-    animation: card-in 0.55s var(--ease-out) backwards;
-    animation-delay: calc(var(--i, 0) * 38ms);
-  }
-  @keyframes card-in {
-    from { opacity: 0; transform: translateY(12px) scale(0.99); }
-    to { opacity: 1; transform: none; }
-  }
+/* 页尾页码 */
+.page-end {
+  padding-block: clamp(10px, 2vw, 18px) clamp(46px, 7vw, 84px);
 }
-.meteor-stage.is-paused .meteor { animation-play-state: paused; }
-
 
 /* ============================== 超宽屏（≥1500px） ==============================
  * 1280 的内容宽度在 1920 上会显得空，这里让网格多一列、星云更宽，
@@ -505,10 +1083,25 @@
   .planet-grid .pcard__hit { gap: 12px; padding: 16px 16px 10px; }
   .planet-grid .pcard__foot { padding: 10px 16px 12px; }
   .planet-grid .pcard__orb { width: 66px; height: 66px; }
-  .nebula-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-  .nebula-grid .gcard { min-height: 200px; }
+  .nebula-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .nebula-grid .gcard { min-height: 208px; }
   .meteor-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
   .meteor-stage { height: 520px; }
   .observe { min-height: 420px; }
   .head-stats { margin-top: 34px; }
 }
+
+/* ============================== 卡片进场 ==============================
+ * 只在筛选/首屏出现，加载更多时追加，不重排已有卡片。
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .planet-grid .pcard {
+    animation: card-in 0.55s var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 38ms);
+  }
+  @keyframes card-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.99); }
+    to { opacity: 1; transform: none; }
+  }
+}
+.meteor-stage.is-paused .meteor { animation-play-state: paused; }

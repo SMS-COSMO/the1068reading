@@ -96,9 +96,13 @@
       return '<p>' + UI.esc(line) + '</p>';
     }).join('') || '<p>（这篇推荐语没有正文，建议驳回并说明原因）</p>';
 
-    return '<article class="panel hud-corners review-card" style="--hue:' + g.hue + '" data-id="' + UI.esc(post.id) + '">' +
+    return '<article class="index-card review-card" style="--hue:' + g.hue + '" data-id="' + UI.esc(post.id) + '">' +
       '<header class="review-card__head">' +
-        '<p class="review-card__no">QUEUE · NO.' + UI.esc(post.id) + '</p>' +
+        '<div class="review-card__top">' +
+          '<span class="review-card__no">QUEUE · NO.' + UI.esc(post.id) + '</span>' +
+          '<span class="review-card__date">' + UI.esc(UI.dateText(post.time).slice(0, 10)) + '</span>' +
+          '<span class="stamp stamp--pending" data-stamp-in>待 审</span>' +
+        '</div>' +
         '<h3 class="review-card__book">《' + UI.esc(book.name || '未命名书籍') + '》</h3>' +
         '<p class="review-card__title">' + UI.esc(post.title) + '</p>' +
         '<div class="review-card__meta">' +
@@ -167,6 +171,7 @@
     const box = document.createElement('div');
     box.className = 'modal-form';
     box.innerHTML =
+      '<p class="chap modal-chap"><span class="chap__no">允</span>确认即入轨 · 不可撤回</p>' +
       '<p class="modal-note">通过后 <b>立即出现在星图</b>，所有同学都能看到并点亮它。这次操作会记进审核统计，撤回需要投稿人重投。</p>' +
       '<div class="modal-acts">' +
         '<button type="button" class="btn btn--ghost btn--sm" data-close="1">再看看</button>' +
@@ -183,6 +188,7 @@
     const box = document.createElement('div');
     box.className = 'modal-form';
     box.innerHTML =
+      '<p class="chap modal-chap"><span class="chap__no">驳</span>写明原因 · 投稿人会完整读到</p>' +
       '<label class="field__label" for="rejectReason">REASON · 驳回原因 <em>必填 · 至少 ' + REJECT_MIN + ' 字</em></label>' +
       '<textarea class="textarea" id="rejectReason" maxlength="200" placeholder="写清哪里不符合要求，投稿人会完整看到这段话。例：推荐语与这本书关系不大，且大段引用了他人的书评，请改用自己的阅读感受。"></textarea>' +
       '<div class="field__foot">' +

@@ -74,10 +74,37 @@
       .filter(Boolean);
   }
 
-  function proseHtml(text) {
+  /* 正文切成「卷首引文 + 正文」：
+     多段正文 → 第一段抬成引文（.quote-lead），其余进书页；
+     单段长文 → 在第一句处断开，引文在上、余下的字接着排（不重复、不丢字）。 */
+  function splitLead(text) {
     const blocks = splitParagraphs(text);
-    if (!blocks.length) return '<p>' + esc('作者只点亮了这颗行星，没有留下正文。') + '</p>';
-    return blocks.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('');
+    if (!blocks.length) return { lead: '', body: [] };
+    if (blocks.length > 1) return { lead: blocks[0], body: blocks.slice(1) };
+
+    const first = blocks[0];
+    const m = first.match(/^[\s\S]{18,110}?[。！？!?]/);
+    if (m && first.length - m[0].length >= 60) {
+      return { lead: m[0].trim(), body: [first.slice(m[0].length).trim()] };
+    }
+    return { lead: '', body: blocks };
+  }
+
+  function proseHtml(blocks, dropcap) {
+    if (!blocks.length) {
+      return '<p class="post-prose__none">' + esc('作者只点亮了这颗行星，没有留下正文。') + '</p>';
+    }
+    return blocks.map(function (t, i) {
+      const cls = (dropcap && i === 0) ? ' class="dropcap"' : '';
+      return '<p' + cls + '>' + esc(t) + '</p>';
+    }).join('');
+  }
+
+  function quoteHtml(lead, authorName) {
+    if (!lead) return '';
+    return '<blockquote class="quote-lead post-quote">' + esc(lead) +
+        '<span class="quote-lead__by">— ' + esc(authorName) + ' 的推荐语</span>' +
+      '</blockquote>';
   }
 
   /* ======================================================================
@@ -88,14 +115,9 @@
     let bars = '';
     for (let i = 0; i < 6; i++) bars += '<span class="skel"></span>';
     root.innerHTML =
-      '<section class="page-head">' +
-        '<div class="wrap page-head__bar">' +
-          '<a class="post-back" href="' + esc(PATHS.explore) + '">← 返回星图</a>' +
-          '<p class="hud-label">PLANET / …</p>' +
-        '</div>' +
-      '</section>' +
+      pageHeadHtml('PLANET / …', PATHS.explore) +
       '<div class="wrap post-skel" aria-hidden="true">' +
-        '<div class="skel-card">' +
+        '<div class="skel-card sheet">' +
           '<span class="skel skel--orb"></span>' +
           '<span class="skel skel--line"></span>' +
           '<span class="skel skel--line"></span>' +
@@ -109,9 +131,38 @@
     return '<section class="page-head">' +
         '<div class="wrap page-head__bar">' +
           '<a class="post-back" href="' + esc(backHref || PATHS.explore) + '">← 返回星图</a>' +
-          '<p class="hud-label">' + esc(label) + '</p>' +
+          '<p class="chap"><span class="chap__no">00</span>' + esc(label) + '</p>' +
         '</div>' +
       '</section>';
+  }
+
+  /* 一摞横放的书：空状态 / 404 的主视觉（结构同 404.html） */
+  function bookStackHtml(compact) {
+    const hues = compact ? [200, 340, 28] : [28, 200, 340, 150];
+    const widths = compact ? [88, 104, 94] : [124, 148, 132, 152];
+    const rots = compact ? [-5, 3, -2] : [-6, 4, -2, 2.5];
+    const step = compact ? 14 : 18;
+    return '<div class="book-stack' + (compact ? ' post-stack--sm' : '') + '" aria-hidden="true">' +
+      hues.map(function (h, i) {
+        return '<i class="book-stack__item" style="top:' + (i * step) + 'px;--rot:' + rots[i] +
+          'deg;width:' + widths[i] + 'px;--hue:' + h + '"></i>';
+      }).join('') +
+    '</div>';
+  }
+
+  /* 空状态：一摞书 + 页码 + 说明（不再是一个空图标） */
+  function emptyBookHtml(opts) {
+    return '<div class="post-empty">' +
+        '<div class="sheet post-empty__card">' +
+          bookStackHtml() +
+          '<p class="pagenum">第 ' + esc(opts.page) + ' 页</p>' +
+          '<h1 class="post-empty__title">' + esc(opts.title) + '</h1>' +
+          '<p class="post-empty__desc">' + esc(opts.desc) + '</p>' +
+          (opts.href
+            ? '<a class="btn btn--ghost post-empty__act" href="' + esc(opts.href) + '">' + esc(opts.label) + '</a>'
+            : '') +
+        '</div>' +
+      '</div>';
   }
 
   function renderMissing() {
@@ -119,12 +170,13 @@
     setContent('meta[name="description"]', '这个链接指向的行星可能已被作者收回，或者链接不完整。回到星图重新找一颗。');
     root.setAttribute('aria-busy', 'false');
     root.innerHTML = pageHeadHtml('PLANET / 404') +
-      '<div class="wrap post-empty">' +
-        UI.empty({
-          icon: 'orbit',
-          title: '这颗行星不存在',
-          desc: '可能已被作者收回或链接不完整',
-          action: { href: PATHS.explore, label: '回到星图' },
+      '<div class="wrap">' +
+        emptyBookHtml({
+          page: '404',
+          title: '这一页被撕掉了',
+          desc: '这颗行星可能已被作者收回，或者链接少写了一截。去星图里重新找一本想读的书。',
+          href: PATHS.explore,
+          label: '回到星图',
         }) +
       '</div>';
     RM.fx.reveal(document);
@@ -134,12 +186,13 @@
     document.title = '信号中断 | COSMO 读书月';
     root.setAttribute('aria-busy', 'false');
     root.innerHTML = pageHeadHtml('PLANET / SIGNAL LOST') +
-      '<div class="wrap post-empty">' +
-        UI.empty({
-          icon: 'alert',
-          title: '信号中断，这颗行星暂时读不到',
+      '<div class="wrap">' +
+        emptyBookHtml({
+          page: '—',
+          title: '这本册子暂时翻不开',
           desc: (err && err.message) ? err.message : '稍后重试，或者先回星图看看别的行星',
-          action: { href: PATHS.explore, label: '回到星图' },
+          href: PATHS.explore,
+          label: '回到星图',
         }) +
       '</div>';
     RM.fx.reveal(document);
@@ -150,9 +203,10 @@
    * ==================================================================== */
   function noticeHtml(p) {
     if (p.status === 'pending') {
-      return '<div class="notice notice--warn post-notice" role="status">' + UI.icon('clock') +
-          '<div>' +
-            '<p class="notice__title">这颗行星正在审核中，只有你自己能看到</p>' +
+      return '<div class="post-notice post-notice--pending" role="status">' +
+          '<span class="stamp stamp--pending">待审</span>' +
+          '<div class="marginalia post-notice__body">' +
+            '<p class="post-notice__title">这颗行星正在审核中，只有你自己能看到</p>' +
             '<p class="post-notice__text">' +
               esc('审核通过后它会出现在星图里；在那之前，只有拿着这个链接的你（和审核人）能读到它。') +
             '</p>' +
@@ -163,9 +217,10 @@
       const reason = (p.reviewStatus && p.reviewStatus.reason)
         ? p.reviewStatus.reason
         : '内容不符合推荐语要求';
-      return '<div class="notice notice--error post-notice" role="status">' + UI.icon('x') +
-          '<div>' +
-            '<p class="notice__title">这颗行星没能入轨</p>' +
+      return '<div class="post-notice post-notice--rejected" role="status">' +
+          '<span class="stamp stamp--bad">退稿</span>' +
+          '<div class="marginalia post-notice__body">' +
+            '<p class="post-notice__title">这颗行星没能入轨</p>' +
             '<p class="post-notice__text">' + esc(reason) + '</p>' +
             '<a class="post-notice__link" href="' + esc(PATHS.submit) + '#mine">回去修改 →</a>' +
           '</div>' +
@@ -174,9 +229,11 @@
     return '';
   }
 
+  /* 点亮 / 分享：做成两枚夹在页脚的书签 */
   function actsHtml(p) {
     const liked = p.liked ? ' data-liked="1" aria-pressed="true"' : ' aria-pressed="false"';
     return '<div class="post-acts">' +
+        '<p class="post-acts__caption marginalia">读到这儿，给这一页夹一枚书签</p>' +
         '<button type="button" class="like js-like"' + liked + '>' +
           UI.icon('spark') +
           '<span class="like__num">' + esc(UI.num(p.likeCount)) + '</span>' +
@@ -189,38 +246,45 @@
 
   function commentsListHtml() {
     if (!comments.length) {
-      return UI.empty({ icon: 'comment', title: '还没有人留言', desc: '你可以做第一个' });
+      return '<div class="post-log__empty">' +
+          bookStackHtml(true) +
+          '<p class="post-log__empty-title">这一页还没有批注</p>' +
+          '<p class="marginalia post-log__empty-desc">你可以做第一个 · 写下你读到这一段时的感觉。</p>' +
+        '</div>';
     }
     return '<ul class="post-comment-list">' +
       comments.map(function (c) { return UI.commentItem(c); }).join('') +
       '</ul>';
   }
 
-  function commentsHtml() {
+  function commentsHtml(pageNo) {
     return '<section class="post-comments" id="comments" aria-label="观测记录">' +
         '<header class="post-comments__head">' +
           '<div>' +
-            '<p class="hud-label">OBSERVATION LOG</p>' +
+            '<p class="chap"><span class="chap__no">03</span>OBSERVATION LOG · 观测记录</p>' +
             '<h2 class="post-section__title">观测记录 ' +
               '<span class="post-comments__count">/ <span id="cmtCount">' + esc(comments.length) + '</span> 条</span>' +
             '</h2>' +
           '</div>' +
           '<p class="post-comments__hint">留一句话，让写的人知道你读到了。</p>' +
         '</header>' +
-        '<div id="cmtListHost">' + commentsListHtml() + '</div>' +
-        '<form class="post-comment-form" id="cmtForm" novalidate>' +
-          '<label class="field">' +
-            '<span class="field__label">YOUR LOG <em>留言</em></span>' +
-            '<textarea class="textarea" id="cmtInput" name="content" rows="4" maxlength="300" ' +
-              'placeholder="写下你读到这一段时的感觉…"></textarea>' +
-          '</label>' +
-          '<div class="post-comment-form__foot">' +
-            '<span class="post-comment-form__hint">最多 300 字 · 留言会公开显示</span>' +
-            '<button type="submit" class="btn btn--primary" id="cmtSubmit">' +
-              UI.icon('send') + '发送留言' +
-            '</button>' +
-          '</div>' +
-        '</form>' +
+        '<div class="post-log sheet sheet--bound">' +
+          '<div id="cmtListHost">' + commentsListHtml() + '</div>' +
+          '<form class="post-comment-form" id="cmtForm" novalidate>' +
+            '<label class="field">' +
+              '<span class="field__label">YOUR LOG <em>留言</em></span>' +
+              '<textarea class="textarea" id="cmtInput" name="content" rows="4" maxlength="300" ' +
+                'placeholder="写下你读到这一段时的感觉…"></textarea>' +
+            '</label>' +
+            '<div class="post-comment-form__foot">' +
+              '<span class="post-comment-form__hint">最多 300 字 · 留言会公开显示</span>' +
+              '<button type="submit" class="btn btn--primary" id="cmtSubmit">' +
+                UI.icon('send') + '发送留言' +
+              '</button>' +
+            '</div>' +
+          '</form>' +
+          '<p class="pagenum post-log__end">第 ' + esc(pageNo) + ' 页</p>' +
+        '</div>' +
       '</section>';
   }
 
@@ -239,22 +303,44 @@
       '</div>';
   }
 
+  function statusStamp(p) {
+    if (p.status === 'pending') return '<span class="stamp stamp--pending post-index__stamp">待审</span>';
+    if (p.status === 'rejected') return '<span class="stamp stamp--bad post-index__stamp">退稿</span>';
+    return '<span class="stamp stamp--ok post-index__stamp">已入藏</span>';
+  }
+
+  /* 侧栏：小书脊立在书架上 + 图书馆索引卡 */
   function sidebarHtml(p) {
     const g = p.galaxy || RM.galaxyOf(p.category);
     const book = p.book || {};
     return '<aside class="post-side" aria-label="关于这本书">' +
-      '<div class="panel hud-corners panel--pad post-card" data-reveal>' +
-        '<p class="hud-label">THE BOOK · 这本书</p>' +
-        '<h2 class="post-card__title">《' + esc(bookName(p)) + '》</h2>' +
-        '<div class="post-facts">' +
-          fact('AUTHOR', esc(book.author || '—')) +
-          fact('PRESS', esc(book.publisher || '—')) +
-          fact('ISBN', esc(book.isbn || '—')) +
-          fact('GALAXY',
-            '<span class="chip chip--galaxy chip--sm" style="--hue:' + g.hue + '">' +
-              '<span class="dot"></span>' + esc(g.name) + '星系</span>') +
+      '<div class="post-bookcard" data-reveal>' +
+        '<div class="post-bookcard__spine" aria-hidden="true">' +
+          '<span class="book-spine">' +
+            '<span class="book-spine__title">' + esc(bookName(p)) + '</span>' +
+            '<span class="book-spine__sub">' + esc(book.author || '—') + '</span>' +
+          '</span>' +
+          '<span class="bookshelf__plank"></span>' +
         '</div>' +
-        '<hr class="rule">' +
+        '<div class="index-card post-index">' +
+          statusStamp(p) +
+          '<p class="index-card__head">CATALOG CARD · 借阅卡</p>' +
+          '<div class="index-card__body">' +
+            '<div class="post-facts">' +
+              fact('书名', '《' + esc(bookName(p)) + '》') +
+              fact('作者', esc(book.author || '—')) +
+              fact('出版', esc(book.publisher || '—')) +
+              fact('ISBN', esc(book.isbn || '—')) +
+              fact('星系',
+                '<span class="chip chip--galaxy chip--sm" style="--hue:' + g.hue + '">' +
+                  '<span class="dot"></span>' + esc(g.name) + '星系</span>') +
+              fact('推荐人', esc(p.author.name)) +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sheet post-card" data-reveal>' +
+        '<p class="chap"><span class="chap__no">02</span>EX LIBRIS · 借阅记录</p>' +
         '<div class="post-stats">' +
           miniStat('RESONANCE', '共鸣', p.likeCount, 'statLikes') +
           miniStat('LOGS', '观测记录', comments.length, 'statComments') +
@@ -293,36 +379,46 @@
       ? '<time datetime="' + esc(new Date(p.time).toISOString()) + '">' + esc(UI.dateText(p.time)) + '</time>'
       : '<span>时间未知</span>';
 
+    const lead = splitLead(p.content);
+    const sign = '— 这一页由 ' + p.author.name + ' 抄给《' + bookName(p) + '》· ' +
+      (p.time ? UI.dateText(p.time) : '时间未知');
+
     root.innerHTML =
       pageHeadHtml('PLANET / NO.' + p.id, backHref) +
       '<div class="wrap post-layout">' +
         '<article class="post-main">' +
-          '<header class="post-hero" data-reveal>' +
-            '<span class="post-hero__orb">' +
-              UI.planet(p.id, hueOf(p), null, { cls: 'planet--xl' }) +
-            '</span>' +
-            '<div class="post-book">' +
-              '<div class="post-book__chips">' + UI.galaxyChip(p.category) + statusChip + '</div>' +
-              '<p class="post-book__name">《' + esc(bookName(p)) + '》</p>' +
-              '<p class="post-book__meta">' + bookMeta + '</p>' +
+          '<section class="sheet sheet--ruled dogear post-sheet" data-reveal>' +
+            '<header class="post-hero">' +
+              '<span class="post-hero__orb">' +
+                UI.planet(p.id, hueOf(p), null, { cls: 'planet--xl' }) +
+              '</span>' +
+              '<div class="post-book">' +
+                '<div class="post-book__chips">' + UI.galaxyChip(p.category) + statusChip + '</div>' +
+                '<p class="post-book__name">《' + esc(bookName(p)) + '》</p>' +
+                '<p class="post-book__meta">' + bookMeta + '</p>' +
+              '</div>' +
+            '</header>' +
+            '<div class="rule-orn post-sheet__orn" aria-hidden="true">' +
+              '<span class="rule-orn__mark">✦</span>' +
             '</div>' +
-          '</header>' +
-          '<hr class="rule">' +
-          '<header class="post-head" data-reveal>' +
-            '<p class="hud-label">RECOMMENDATION · 推荐语</p>' +
-            '<h1 class="post-title">' + esc(p.title) + '</h1>' +
-            '<div class="post-submeta">' +
-              '<span class="meta-item">' + UI.icon('user') + '<b>' + esc(p.author.name) + '</b></span>' +
-              '<span class="meta-item">' + UI.icon('clock') + timeHtml + '</span>' +
-              '<span class="meta-item">' + UI.icon('eye') + esc(UI.num(p.viewCount)) + ' 次观测</span>' +
-            '</div>' +
-          '</header>' +
-          noticeHtml(p) +
-          '<div class="prose post-prose" data-reveal>' + proseHtml(p.content) + '</div>' +
+            '<header class="post-head">' +
+              '<p class="chap"><span class="chap__no">01</span>RECOMMENDATION · 推荐语</p>' +
+              '<h1 class="post-title">' + esc(p.title) + '</h1>' +
+              '<div class="post-submeta">' +
+                '<span class="meta-item">' + UI.icon('user') + '<b>' + esc(p.author.name) + '</b></span>' +
+                '<span class="meta-item">' + UI.icon('clock') + timeHtml + '</span>' +
+                '<span class="meta-item">' + UI.icon('eye') + esc(UI.num(p.viewCount)) + ' 次观测</span>' +
+              '</div>' +
+            '</header>' +
+            noticeHtml(p) +
+            quoteHtml(lead.lead, p.author.name) +
+            '<div class="prose post-prose">' + proseHtml(lead.body, true) + '</div>' +
+            '<p class="marginalia post-sheet__sign">' + esc(sign) + '</p>' +
+          '</section>' +
           actsHtml(p) +
         '</article>' +
         sidebarHtml(p) +
-        commentsHtml() +
+        commentsHtml(p.id) +
       '</div>';
 
     RM.fx.reveal(root);
@@ -343,8 +439,8 @@
       }).slice(0, 3);
       if (!list.length) { host.remove(); return; }
       host.innerHTML =
-        '<hr class="rule">' +
-        '<p class="hud-label">NEARBY · 同星系</p>' +
+        '<div class="rule-orn post-near__orn" aria-hidden="true"><span class="rule-orn__mark">✦</span></div>' +
+        '<p class="chap">NEARBY · 同星系</p>' +
         '<ul class="post-near-list">' +
           list.map(function (x) {
             const gx = x.galaxy || RM.galaxyOf(x.category);

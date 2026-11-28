@@ -219,6 +219,19 @@
     return { rank: hit.rank, total: ranks.length };
   }
 
+  /* 状态章：审核中 / 已上线 / 未通过 —— 用印章而不是彩色药丸 */
+  function statusStamp(post) {
+    if (post && post.status === 'pending') return '<span class="stamp stamp--pending" data-stamp-in>审核中</span>';
+    if (post && post.status === 'rejected') return '<span class="stamp stamp--bad" data-stamp-in>未通过</span>';
+    return '<span class="stamp stamp--ok" data-stamp-in>已上线</span>';
+  }
+
+  /* 只取日期部分（索引卡卡头用） */
+  function dayText(ts) {
+    const full = UI.dateText(ts);
+    return full ? full.slice(0, 10) : '';
+  }
+
   function mineCard(post) {
     const g = post.galaxy || RM.galaxyOf(post.category);
     const book = post.book || {};
@@ -227,11 +240,13 @@
     const acts = [];
 
     if (post.status === 'pending') {
-      note = '<p class="mine-card__note">审核中，通过后会出现在星图。指挥舱处理完，这里的状态会更新。</p>';
+      note = '<p class="mine-card__note marginalia">审核中，通过后会出现在星图。指挥舱处理完，这里的状态会更新。</p>';
     } else if (post.status === 'rejected') {
       const reason = (post.reviewStatus && post.reviewStatus.reason) || '审核人没有写明原因，可以在线下找学习部查询。';
-      note = '<div class="notice notice--error" role="status">' + UI.icon('alert') +
-        '<div><p class="notice__title">驳回原因</p><p>' + UI.esc(reason) + '</p></div></div>' +
+      note = '<div class="mine-card__reason marginalia" role="status">' +
+          '<p class="mine-card__reason-label">' + UI.icon('alert') + '驳回原因</p>' +
+          '<p class="mine-card__reason-text">' + UI.esc(reason) + '</p>' +
+        '</div>' +
         '<p class="mine-card__note">照原因改一版就可以重新投稿，原文还留着，不用重打一遍。</p>';
       acts.push('<button type="button" class="btn btn--ghost btn--sm" data-refill="' + UI.esc(post.id) + '">照着改一版</button>');
     } else {
@@ -241,12 +256,16 @@
       acts.push('<a class="btn btn--ghost btn--sm" href="' + RM.PATHS.post + '?id=' + encodeURIComponent(post.id) + '">查看行星</a>');
     }
 
-    return '<article class="panel hud-corners mine-card" style="--hue:' + g.hue + '" data-id="' + UI.esc(post.id) + '">' +
-      '<div class="mine-card__top">' + UI.statusChip(post) + UI.galaxyChip(post.category, true) + '</div>' +
+    return '<article class="index-card mine-card" style="--hue:' + g.hue + '" data-id="' + UI.esc(post.id) + '">' +
+      statusStamp(post) +
+      '<div class="mine-card__top">' +
+        '<span class="mine-card__no">INDEX · NO.' + UI.esc(post.id) + '</span>' +
+        '<span class="mine-card__date">' + UI.esc(dayText(post.time)) + '</span>' +
+      '</div>' +
       '<p class="mine-card__book">《' + UI.esc(book.name || '未命名书籍') + '》' +
         (book.author ? ' · ' + UI.esc(book.author) : '') + '</p>' +
       '<h3 class="mine-card__title">' + UI.esc(post.title) + '</h3>' +
-      '<div class="mine-card__meta">' +
+      '<div class="mine-card__meta">' + UI.galaxyChip(post.category, true) +
         '<span class="meta-item">' + UI.icon('clock') + UI.esc(UI.timeText(post.time)) + '</span>' +
         '<span class="meta-item">' + UI.icon('spark') + UI.num(post.likeCount) + ' 次共鸣</span>' +
         '<span class="meta-item">' + UI.icon('comment') + UI.num(post.commentCount) + ' 条观测记录</span>' +
@@ -360,8 +379,8 @@
   function paintMe(list) {
     const me = RM.auth.user();
     if (!me) {
-      el.me.innerHTML = '<div class="pf-me-guest">' +
-        '<p class="pf-me-guest__text">还没登录 · 登录后这里显示你的名字、星榜最好名次和审核中的数量。</p>' +
+      el.me.innerHTML = '<div class="sheet sheet--ruled pf-me-guest">' +
+        '<p class="pf-me-guest__text marginalia">还没登录 · 登录后这里显示你的名字、投稿数、获赞和星榜最好名次。</p>' +
         '<a class="btn btn--ghost btn--sm" href="#authGate">去登录</a>' +
         '</div>';
       return;
@@ -369,36 +388,37 @@
 
     const pending = list.filter(function (p) { return p.status === 'pending'; }).length;
     const approved = list.filter(function (p) { return p.status === 'approved'; }).length;
+    const likes = list.reduce(function (n, p) { return n + (Number(p.likeCount) || 0); }, 0);
     const best = bestRank(list);
 
     el.me.innerHTML =
-      '<div class="me-id">' +
-        '<span aria-hidden="true">' + UI.planet(me.name || 'observer', 190, 46) + '</span>' +
-        '<div>' +
-          '<p class="me-id__name">' + UI.esc(me.name) + '</p>' +
-          '<p class="me-id__role">' + (me.role === 'reviewer' ? '审核人 · 可进入指挥舱' : '投稿人 · 可投稿与点赞') + '</p>' +
+      '<div class="exlibris me-exlibris">' +
+        '<span class="ribbon ribbon--long me-exlibris__ribbon" aria-hidden="true"></span>' +
+        '<p class="exlibris__top">EX LIBRIS · 观测员藏书票</p>' +
+        '<p class="exlibris__name">' + UI.esc(me.name) + '</p>' +
+        '<p class="exlibris__line" aria-hidden="true"></p>' +
+        '<p class="exlibris__meta">' + (me.role === 'reviewer' ? '审核人' : '投稿人 · 可投稿与点赞') +
+          (pending ? ' · 审核中 ' + pending + ' 篇' : '') + '</p>' +
+        '<div class="me-stats">' +
+          '<div class="index-card mini-stat">' +
+            '<span class="index-card__head mini-stat__label">BOOKS · 投稿</span>' +
+            '<span class="mini-stat__num">' + list.length + '</span>' +
+            '<span class="mini-stat__desc">已上线 ' + approved + ' 篇</span>' +
+          '</div>' +
+          '<div class="index-card mini-stat">' +
+            '<span class="index-card__head mini-stat__label">LIKES · 获赞</span>' +
+            '<span class="mini-stat__num">' + UI.num(likes) + '</span>' +
+            '<span class="mini-stat__desc">读者点亮的共鸣</span>' +
+          '</div>' +
+          '<div class="index-card mini-stat">' +
+            '<span class="index-card__head mini-stat__label">RANK · 排名</span>' +
+            '<span class="mini-stat__num num-mono">' + (best ? 'NO.' + UI.esc(best.rank) : '—') + '</span>' +
+            '<span class="mini-stat__desc">' + (best ? '星榜共 ' + UI.esc(best.total) + ' 位' : '还没入轨') + '</span>' +
+          '</div>' +
         '</div>' +
-      '</div>' +
-      '<div class="me-stats">' +
-        '<div class="mini-stat">' +
-          '<span class="mini-stat__label">BEST RANK</span>' +
-          '<span class="mini-stat__num num-mono">' + (best ? 'NO.' + UI.esc(best.rank) : '—') + '</span>' +
-          '<span class="mini-stat__desc">' + (best ? '星榜共 ' + UI.esc(best.total) + ' 位' : '还没入轨') + '</span>' +
+        '<div class="me-acts">' +
+          '<a class="btn btn--ghost btn--sm" href="#mine">看看我的投稿</a>' +
         '</div>' +
-        '<div class="mini-stat">' +
-          '<span class="mini-stat__label">IN REVIEW</span>' +
-          '<span class="mini-stat__num">' + pending + '</span>' +
-          '<span class="mini-stat__desc">审核中</span>' +
-        '</div>' +
-        '<div class="mini-stat">' +
-          '<span class="mini-stat__label">ON ORBIT</span>' +
-          '<span class="mini-stat__num">' + approved + '</span>' +
-          '<span class="mini-stat__desc">已上线</span>' +
-        '</div>' +
-      '</div>' +
-      '<div class="me-acts">' +
-        '<a class="btn btn--sm js-only-reviewer" href="review.html" hidden>进入指挥舱</a>' +
-        '<a class="btn btn--ghost btn--sm" href="#mine">看看我的投稿</a>' +
       '</div>';
 
     if (UI.paintAuth) UI.paintAuth();

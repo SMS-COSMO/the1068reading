@@ -1,3 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /review
+Disallow: /review.html
 Sitemap: https://reading-month.pages.dev/sitemap.xml

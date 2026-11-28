@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#04060e">
+<meta name="theme-color" content="#f8f3e7">
 <meta name="description" content="COSMO 读书月 · 发射台：选一个星系，填书名与推荐语，投稿后进入待审轨道，审核通过才会出现在星图。">
 <meta name="format-detection" content="telephone=no">
 <link rel="canonical" href="https://reading-month.pages.dev/submit.html">
@@ -22,8 +22,9 @@
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/books.css">
 <link rel="stylesheet" href="css/page-form.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23070b18'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%236fe9ff'/%3E%3Cellipse cx='32' cy='32' rx='26' ry='8' fill='none' stroke='%23a98bff' stroke-width='2' transform='rotate(-20 32 32)'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23f8f3e7'/%3E%3Crect x='14' y='12' width='36' height='40' rx='2' fill='none' stroke='%23221d16' stroke-width='2'/%3E%3Cpath d='M32 12v40' stroke='%238a6f45' stroke-width='1.6'/%3E%3Ccircle cx='32' cy='32' r='5' fill='none' stroke='%238a6f45' stroke-width='1.6'/%3E%3C/svg%3E">
 </head>
 <body class="page-submit">
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -47,7 +48,7 @@
   <nav class="nav" aria-label="主导航">
     <a href="explore.html">星图</a>
     <a href="submit.html" aria-current="page">投稿</a>
-    <a href="review.html" class="nav__opt">指挥舱</a>
+    <a href="quiz.html">问答</a>
   </nav>
   <button type="button" class="auth-btn js-auth js-auth-state">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
@@ -59,7 +60,7 @@
 
   <!-- ============ 页头 ============ -->
   <section class="page-head wrap" id="top">
-    <p class="hud-label">SUBMIT · 发射台</p>
+    <p class="chap"><span class="chap__no">03</span>第三章 · 发射台</p>
     <h1 class="page-head__title display">把你喜欢的那本书点亮</h1>
     <p class="page-head__lede">
       一本书是一颗行星：选一个星系，写下它的书名和你的推荐语，提交后它先进入待审轨道；审核人通过，它才会出现在星图上被所有人看见。
@@ -82,9 +83,9 @@
         <p>投稿、点赞和查看审核状态都绑定在你的观测员身份上。登录后会自动回到这一页，刚写的内容不会丢。</p>
       </div>
     </div>
-    <div class="panel hud-corners panel--pad pf-gate__panel">
+    <div class="sheet sheet--bound pf-gate__panel">
       <span class="pf-gate__orb" id="gateOrb" aria-hidden="true"></span>
-      <p class="hud-label">BOARDING CHECK</p>
+      <p class="chap"><span class="chap__no">证</span>借阅证 · 还没登录</p>
       <h2 class="pf-gate__title">投稿和点赞需要希悦校园账号</h2>
       <p class="pf-gate__text">
         用学校账号登录后，系统会识别你是投稿人还是审核人。投稿人负责写推荐语，审核人在指挥舱里审核；同一个账号两种身份不会同时出现。
@@ -105,10 +106,11 @@
     <div class="form-layout">
       <div class="form-main">
 
-        <!-- 投稿表单 -->
-        <form id="submitForm" class="panel hud-corners panel--pad form-card" novalidate aria-labelledby="formTitle">
+        <!-- 投稿表单：稿纸（装订孔 + 横格） -->
+        <form id="submitForm" class="sheet sheet--ruled sheet--bound form-card" novalidate aria-labelledby="formTitle">
+          <span class="ribbon" aria-hidden="true"></span>
           <div class="form-card__head">
-            <p class="hud-label">NEW TRANSMISSION</p>
+            <p class="chap"><span class="chap__no">稿</span>投稿单 · 请一行一行写</p>
             <h2 class="form-card__title" id="formTitle">填写发往星图的推荐</h2>
             <p class="form-card__desc">带 <span class="req-dot">*</span> 的是必填项。分类只能选一个星系；推荐语请写自己的真实感受，不要复制黏贴书评。</p>
           </div>
@@ -165,10 +167,11 @@
           </div>
         </form>
 
-        <!-- 提交成功态 -->
-        <div class="panel hud-corners panel--pad success-panel" id="successPanel" hidden aria-live="polite">
+        <!-- 提交成功态：收稿回执 -->
+        <div class="sheet sheet--ruled success-panel" id="successPanel" hidden aria-live="polite">
+          <span class="stamp stamp--pending success-panel__stamp">待 审</span>
           <span class="success-panel__orb" id="successOrb" aria-hidden="true"></span>
-          <p class="hud-label">TRANSMISSION RECEIVED</p>
+          <p class="chap"><span class="chap__no">收</span>收稿回执 · 已登记</p>
           <h2 class="success-panel__title">已进入待审轨道</h2>
           <p class="success-panel__book" id="successBook"></p>
           <p class="success-panel__desc">审核人会在指挥舱里读到这篇推荐语。通过后它立刻出现在星图，被同学共鸣；如果被驳回，原因会写进下方「我的投稿」，照着改一版再投就行。</p>
@@ -186,10 +189,10 @@
         </div>
       </div>
 
-      <!-- 侧栏：投稿须知 -->
+      <!-- 侧栏：投稿须知（夹在书里的便笺） -->
       <aside class="form-side">
-        <div class="panel hud-corners panel--pad">
-          <p class="hud-label">BRIEFING</p>
+        <div class="sheet sheet--bound brief-sheet">
+          <p class="chap"><span class="chap__no">附</span>投稿须知 · 交稿前读一遍</p>
           <h2 class="side-title">投稿须知</h2>
           <ol class="brief-list">
             <li>
@@ -209,6 +212,7 @@
               <p><b>请勿复制黏贴书评。</b>写你自己读到那儿时的反应：哪一页停下来、哪句话让你想起谁。</p>
             </li>
           </ol>
+          <div class="rule-orn brief-orn" aria-hidden="true"><span class="rule-orn__mark">书 · 与 · 星</span></div>
           <p class="brief-foot">长度要求：标题 4–40 字，正文 20–800 字。书名必填，作者 / 出版社 / ISBN 选填。<br>投稿与点赞需要希悦校园账号。</p>
         </div>
       </aside>
@@ -219,7 +223,7 @@
   <section class="section--tight wrap" id="mine">
     <header class="sec-head">
       <div>
-        <p class="hud-label">MY MISSIONS</p>
+        <p class="chap"><span class="chap__no">卡</span>我的投稿 · 借阅卡</p>
         <h2 class="sec-head__title">我的投稿</h2>
       </div>
       <p class="sec-head__desc">每一篇的审核状态、共鸣数与名次都在这里。驳回的稿子会完整显示原因，改好再投一次。</p>
@@ -233,8 +237,10 @@
 
   <!-- ============ 个人位置 ============ -->
   <section class="section--tight wrap" id="me">
-    <div class="panel hud-corners panel--pad me-panel" id="mePanel">
-      <p class="muted tiny">正在读取你的观测记录…</p>
+    <div class="me-panel" id="mePanel">
+      <div class="sheet me-loading">
+        <p class="muted tiny">正在读取你的观测记录…</p>
+      </div>
     </div>
   </section>
 
@@ -252,7 +258,7 @@
         <a href="index.html">首页</a>
         <a href="explore.html">星图 · 展示区</a>
         <a href="submit.html">发射台 · 投稿区</a>
-        <a href="review.html">指挥舱 · 审核区</a>
+        <a href="quiz.html">趣味问答 · 翻一页</a>
       </div>
     </div>
     <div>

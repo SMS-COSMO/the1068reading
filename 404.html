@@ -3,31 +3,55 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#04060e">
+<meta name="theme-color" content="#f8f3e7">
 <meta name="robots" content="noindex">
-<title>坐标丢失 · COSMO 读书月</title>
+<title>这一页被撕掉了 · COSMO 读书月</title>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/books.css">
 <style>
-  body { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 24px; }
-  .lost { max-width: 560px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-  .lost__code { font-family: var(--font-mono); font-size: 12px; letter-spacing: .3em; color: var(--ink-4); }
-  .lost__title { font-family: var(--font-serif); font-weight: 900; font-size: clamp(30px, 7vw, 54px); line-height: 1.16; }
-  .lost__text { color: var(--ink-3); font-size: 14px; line-height: 1.9; }
-  .lost .planet { --size: 110px; margin-bottom: 6px; }
+  body { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: clamp(24px, 6vw, 56px) var(--pad-x); }
+  .lost {
+    position: relative;
+    width: min(520px, 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+    padding: clamp(26px, 5vw, 46px) clamp(20px, 5vw, 44px);
+  }
+  .lost__stack { margin-bottom: 4px; }
+  .lost__stack .book-stack__item { width: 150px; }
+  .lost__title {
+    font-family: var(--font-serif);
+    font-weight: 900;
+    font-size: clamp(28px, 7vw, 46px);
+    line-height: 1.2;
+    color: var(--ink);
+  }
+  .lost__text { color: var(--ink-3); font-size: 14px; line-height: 1.95; max-width: 30em; }
+  .lost__acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 4px; }
+  .lost__note { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .18em; color: var(--ink-4); }
 </style>
 </head>
 <body>
-  <div class="lost">
-    <span class="planet planet--ring" style="--hue:196" aria-hidden="true"><span class="planet__surface"></span><span class="planet__ring"></span></span>
-    <p class="lost__code">SIGNAL LOST · 404</p>
-    <h1 class="lost__title">这颗行星不在星图上</h1>
-    <p class="lost__text">链接可能被收回，或者坐标抄错了。回星图重新找一颗吧。</p>
-    <div class="row" style="gap:10px;flex-wrap:wrap;justify-content:center">
-      <a class="btn btn--primary" href="/reading-month/explore.html">回星图</a>
-      <a class="btn btn--ghost" href="/reading-month/">回首页</a>
+  <main class="lost">
+    <div class="book-stack lost__stack" aria-hidden="true">
+      <i class="book-stack__item" style="top:0; --rot:-6deg; width:132px; --hue:28"></i>
+      <i class="book-stack__item" style="top:18px; --rot:4deg; width:150px; --hue:200"></i>
+      <i class="book-stack__item" style="top:36px; --rot:-2deg; width:142px; --hue:340"></i>
+      <i class="book-stack__item" style="top:54px; --rot:2.5deg; width:156px; --hue:150"></i>
     </div>
-  </div>
+    <p class="pagenum">第 404 页</p>
+    <h1 class="lost__title">这一页被撕掉了</h1>
+    <p class="lost__text">你要找的那本书、那颗行星、那条推荐语，都不在这本册子里了。链接可能被收回，或者页码抄错了一位。</p>
+    <div class="lost__acts">
+      <a class="btn btn--primary" href="explore.html">去星图找找</a>
+      <a class="btn btn--ghost" href="./">回到目录</a>
+    </div>
+    <p class="lost__note">LOST PAGE · 找不到的东西，通常在第 0 章</p>
+  </main>
 </body>
 </html>

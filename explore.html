@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#04060e">
+<meta name="theme-color" content="#f8f3e7">
 <meta name="description" content="COSMO 读书月星图：流星信息流、八个星系的星云、行星带与星榜。点开一颗行星，读别人的推荐语并点亮它。">
 <meta name="format-detection" content="telephone=no">
 <link rel="canonical" href="https://reading-month.pages.dev/explore.html">
@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/books.css">
 <link rel="stylesheet" href="css/page-explore.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23070b18'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%236fe9ff'/%3E%3Cellipse cx='32' cy='32' rx='26' ry='8' fill='none' stroke='%23a98bff' stroke-width='2' transform='rotate(-20 32 32)'/%3E%3C/svg%3E">
 </head>
@@ -43,7 +44,7 @@
   <nav class="nav" aria-label="主导航">
     <a href="explore.html" aria-current="page">星图</a>
     <a href="submit.html">投稿</a>
-    <a href="review.html" class="nav__opt">指挥舱</a>
+    <a href="quiz.html">问答</a>
   </nav>
   <button type="button" class="auth-btn js-auth js-auth-state">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
@@ -55,7 +56,7 @@
   <!-- ============ 页头 ============ -->
   <section class="page-head wrap">
     <div class="page-head__kicker">
-      <span class="hud-label">STAR MAP</span>
+      <p class="chap"><span class="chap__no">二</span>第二章 · 星图</p>
       <span class="chip chip--sm" id="sourceChip">正在接入星图…</span>
     </div>
     <h1 class="page-head__title">星图</h1>
@@ -73,11 +74,23 @@
       </a>
     </div>
 
-    <dl class="head-stats" data-reveal>
-      <div class="head-stat"><dt>已入轨</dt><dd><b class="num-mono js-head-stat" data-head="posts">—</b><span>颗行星</span></dd></div>
-      <div class="head-stat"><dt>活跃星系</dt><dd><b class="num-mono js-head-stat" data-head="galaxies">—</b><span>个</span></dd></div>
-      <div class="head-stat"><dt>累计共鸣</dt><dd><b class="num-mono js-head-stat" data-head="likes">—</b><span>次</span></dd></div>
-      <div class="head-stat"><dt>投稿观测员</dt><dd><b class="num-mono js-head-stat" data-head="authors">—</b><span>位</span></dd></div>
+    <dl class="head-stats" data-reveal aria-label="星图概况">
+      <div class="head-stat index-card">
+        <dt class="index-card__head">已入轨</dt>
+        <dd class="index-card__body"><b class="num-mono js-head-stat" data-head="posts">—</b><span>颗行星</span></dd>
+      </div>
+      <div class="head-stat index-card">
+        <dt class="index-card__head">活跃星系</dt>
+        <dd class="index-card__body"><b class="num-mono js-head-stat" data-head="galaxies">—</b><span>个</span></dd>
+      </div>
+      <div class="head-stat index-card">
+        <dt class="index-card__head">累计共鸣</dt>
+        <dd class="index-card__body"><b class="num-mono js-head-stat" data-head="likes">—</b><span>次</span></dd>
+      </div>
+      <div class="head-stat index-card">
+        <dt class="index-card__head">投稿观测员</dt>
+        <dd class="index-card__body"><b class="num-mono js-head-stat" data-head="authors">—</b><span>位</span></dd>
+      </div>
     </dl>
   </section>
 
@@ -86,7 +99,7 @@
     <div class="wrap">
       <header class="explore-head" data-reveal>
         <div>
-          <p class="hud-label">FREE EXPLORE</p>
+          <p class="chap"><span class="chap__no">01</span>流星观察本</p>
           <h2 class="explore-head__title" id="meteorsTitle">流星信息流</h2>
           <p class="explore-head__desc">点一颗流星，观测窗会告诉你它推荐的是哪本书、属于哪个星系、是谁写的。</p>
         </div>
@@ -99,7 +112,7 @@
       <div class="meteor-grid" data-reveal>
         <div class="meteor-stage panel" id="meteorStage" role="region" aria-label="流星信息流">
           <div class="meteor-stage__hud" aria-hidden="true">
-            <span>OBSERVATION WINDOW · LAYER 01</span>
+            <span>OBSERVATION NOTE · 观察记录 第一本</span>
             <span id="meteorCount">—</span>
           </div>
           <div class="meteor-stage__hint" id="meteorHint">点一颗流星 →</div>
@@ -123,6 +136,7 @@
   <section class="section--tight" aria-label="观测航线">
     <div class="wrap">
       <div class="route" data-reveal>
+        <p class="marginalia route__cap">目录 · 本次观测的四个入口</p>
         <div class="route__track" aria-hidden="true">
           <span class="route__line"></span>
           <span class="route__ship">
@@ -147,7 +161,7 @@
     <div class="wrap">
       <header class="explore-head" data-reveal>
         <div>
-          <p class="hud-label">NEBULA ARCHIVE</p>
+          <p class="chap"><span class="chap__no">02</span>星系书架</p>
           <h2 class="explore-head__title" id="nebulaTitle">星系星云</h2>
           <p class="explore-head__desc">八个星系对应八类书。每团星云里已经积了多少颗行星，点一下就能只看这一类。</p>
         </div>
@@ -162,20 +176,26 @@
     <div class="wrap">
       <header class="explore-head" data-reveal>
         <div>
-          <p class="hud-label">PLANET BELT</p>
+          <p class="chap"><span class="chap__no">03</span>行星目录</p>
           <h2 class="explore-head__title" id="planetsTitle">行星带</h2>
           <p class="explore-head__desc" id="planetsDesc">按共鸣或时间排序，也可以直接搜书名。</p>
         </div>
       </header>
 
-      <div class="toolbar" data-reveal>
-        <label class="search" for="searchInput">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
-          <input id="searchInput" type="search" placeholder="搜书名、作者、推荐语…" autocomplete="off" enterkeyhint="search">
-        </label>
-        <div class="seg" id="sortSeg" role="tablist" aria-label="排序方式">
-          <button type="button" role="tab" aria-selected="true" data-sort="hot">共鸣最高</button>
-          <button type="button" role="tab" aria-selected="false" data-sort="new">最新入轨</button>
+      <div class="catalog" data-reveal>
+        <p class="catalog__head">
+          <span class="catalog__tab">目录检索</span>
+          <span class="catalog__hint">按书名 / 作者 / 推荐语查一颗行星</span>
+        </p>
+        <div class="toolbar">
+          <label class="search" for="searchInput">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+            <input id="searchInput" type="search" placeholder="搜书名、作者、推荐语…" autocomplete="off" enterkeyhint="search">
+          </label>
+          <div class="seg" id="sortSeg" role="tablist" aria-label="排序方式">
+            <button type="button" role="tab" aria-selected="true" data-sort="hot">共鸣最高</button>
+            <button type="button" role="tab" aria-selected="false" data-sort="new">最新入轨</button>
+          </div>
         </div>
       </div>
 
@@ -184,7 +204,10 @@
       <div class="planet-grid" id="planetGrid" aria-busy="true"></div>
 
       <div class="load-more" id="loadMoreWrap" hidden>
-        <button type="button" class="btn" id="loadMore">再看 12 颗行星</button>
+        <button type="button" class="pagebtn" id="loadMore">
+          <span class="pagebtn__label">继续翻阅</span>
+          <span class="pagebtn__num" id="loadMoreNum">— 2 —</span>
+        </button>
       </div>
     </div>
   </section>
@@ -194,7 +217,7 @@
     <div class="wrap">
       <header class="explore-head" data-reveal>
         <div>
-          <p class="hud-label">RESONANCE RANK</p>
+          <p class="chap"><span class="chap__no">04</span>共鸣星榜</p>
           <h2 class="explore-head__title" id="rankTitle">星榜</h2>
           <p class="explore-head__desc">按点赞数排出的总榜。点赞会累计，名次实时变化。</p>
         </div>
@@ -202,12 +225,15 @@
       </header>
 
       <div class="rank-layout" data-reveal>
-        <div class="panel panel--pad hud-corners">
+        <div class="exlibris rank-plate">
+          <p class="exlibris__top">EX LIBRIS · 共鸣总榜</p>
+          <span class="exlibris__line rank-plate__line" aria-hidden="true"></span>
           <div class="rank" id="rankList"><div class="skel-card"><span class="skel skel--orb"></span><span class="skel skel--line"></span><span class="skel skel--line"></span></div></div>
         </div>
-        <aside class="panel hud-corners mine-card" id="mineCard">
-          <p class="hud-label">MY COORDINATE</p>
-          <p class="mine-card__title">我的坐标</p>
+        <aside class="exlibris mine-card" id="mineCard">
+          <p class="exlibris__top">EX LIBRIS · MY COORDINATE</p>
+          <p class="exlibris__name">我的坐标</p>
+          <span class="exlibris__line" aria-hidden="true"></span>
           <div class="mine-card__body" id="mineBody">
             <p class="muted tiny">正在定位…</p>
           </div>
@@ -215,6 +241,10 @@
       </div>
     </div>
   </section>
+  <!-- ============ 本页页码 ============ -->
+  <div class="wrap page-end">
+    <p class="pagenum">第二章 · 星图 · 12</p>
+  </div>
 </main>
 
 <footer class="site-foot">
@@ -229,7 +259,7 @@
         <a href="index.html">首页</a>
         <a href="explore.html">星图 · 展示区</a>
         <a href="submit.html">发射台 · 投稿区</a>
-        <a href="review.html">指挥舱 · 审核区</a>
+        <a href="quiz.html">趣味问答 · 翻一页</a>
       </div>
     </div>
     <div>

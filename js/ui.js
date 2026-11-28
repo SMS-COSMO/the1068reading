@@ -331,10 +331,9 @@
       box.className = 'account-card';
       box.innerHTML =
         '<p class="account-card__name">' + esc(user.name) + '</p>' +
-        '<p class="account-card__role">' + (user.role === 'reviewer' ? '审核人 · 可进入指挥舱' : '投稿人 · 可投稿与点赞') + '</p>' +
+        '<p class="account-card__role">' + (user.role === 'reviewer' ? '审核人' : '投稿人 · 可投稿与点赞') + '</p>' +
         '<div class="account-card__acts">' +
           '<button type="button" class="btn btn--ghost btn--sm" data-act="logout">退出登录</button>' +
-          (user.role === 'reviewer' ? '<a class="btn btn--primary btn--sm" href="' + CFG.PATHS.review + '">进指挥舱</a>' : '') +
         '</div>';
       const m = modal({ title: '观测员身份', body: box });
       box.addEventListener('click', function (ev) {

@@ -11,6 +11,8 @@ html {
   text-size-adjust: 100%;
   scroll-behavior: smooth;
   scroll-padding-top: 84px;
+  /* iOS / 微信下拉回弹时露出的画布也要是纸色，不能是白或黑 */
+  background-color: var(--paper);
 }
 
 body {
@@ -20,27 +22,42 @@ body {
   font-size: 16px;
   line-height: 1.75;
   color: var(--ink);
-  background-color: var(--void);
+  background-color: var(--paper);
+  /* 台灯从上方照下来，纸的两角略微泛黄/泛青 */
   background-image:
-    radial-gradient(120% 70% at 12% -12%, hsl(232 70% 22% / 0.55), transparent 62%),
-    radial-gradient(90% 55% at 92% 4%, hsl(190 80% 26% / 0.28), transparent 64%),
-    radial-gradient(80% 60% at 50% 112%, hsl(266 65% 22% / 0.3), transparent 66%);
+    radial-gradient(72% 52% at 50% -6%, rgb(255 214 150 / 0.55), transparent 66%),
+    radial-gradient(52% 38% at 6% 6%, hsl(206 55% 84% / 0.4), transparent 70%),
+    radial-gradient(48% 40% at 97% 94%, hsl(40 62% 82% / 0.38), transparent 70%);
   background-attachment: fixed;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-/* 星尘颗粒：一层很轻的噪点，让纯色渐变看起来像胶片而不是 PPT */
+/* 稿纸横格：极淡的横线，像摊开在桌上的本子 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgb(96 78 48 / 0.045) 0 1px,
+    transparent 1px 34px
+  );
+}
+
+/* 纸纤维颗粒：让纸看起来是纸，而不是一块纯色 */
 body::after {
   content: "";
   position: fixed;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.22;
-  mix-blend-mode: soft-light;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  opacity: 0.07;
+  mix-blend-mode: multiply;
+  background-image: var(--grain);
 }
 
 [hidden] { display: none !important; }
@@ -53,12 +70,12 @@ h1, h2, h3, h4, p, ul, ol, figure, blockquote { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 
 ::selection {
-  background: hsl(var(--hue) 92% 66% / 0.32);
-  color: #fff;
+  background: hsl(var(--hue) 57% 36% / 0.32);
+  color: var(--accent-ink);
 }
 
 :focus-visible {
-  outline: 2px solid hsl(var(--hue) 92% 72%);
+  outline: 2px solid hsl(var(--hue) 57% 36%);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -68,11 +85,11 @@ ul, ol { padding: 0; list-style: none; }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: var(--void); }
   ::-webkit-scrollbar-thumb {
-    background: hsl(220 30% 26%);
+    background: rgb(122 106 78 / 0.5);
     border-radius: 99px;
     border: 2px solid var(--void);
   }
-  ::-webkit-scrollbar-thumb:hover { background: hsl(var(--hue) 60% 40%); }
+  ::-webkit-scrollbar-thumb:hover { background: hsl(var(--hue) 37% 60%); }
 }
 
 /* ---------------- 布局 ---------------- */
@@ -138,7 +155,7 @@ ul, ol { padding: 0; list-style: none; }
   font-size: 11px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: hsl(var(--hue) 80% 72% / 0.9);
+  color: hsl(var(--hue) 50% 36% / 0.9);
 }
 .hud-label::before {
   content: "";
@@ -232,7 +249,7 @@ ul, ol { padding: 0; list-style: none; }
   inset: -10% 0 auto;
   height: 130%;
   z-index: -1;
-  background: radial-gradient(58% 62% at 18% 24%, hsl(var(--hue) 92% 62% / 0.16), transparent 70%),
+  background: radial-gradient(58% 62% at 18% 24%, hsl(var(--hue) 57% 46% / 0.16), transparent 70%),
     radial-gradient(40% 50% at 82% 10%, hsl(calc(var(--hue) + 60) 92% 62% / 0.1), transparent 70%);
   filter: blur(30px);
   pointer-events: none;
@@ -265,11 +282,11 @@ ul, ol { padding: 0; list-style: none; }
 .prose p { margin-bottom: 1.15em; }
 .prose p:last-child { margin-bottom: 0; }
 .prose strong, .prose b { color: var(--ink); font-weight: 700; }
-.prose em { font-style: normal; color: hsl(var(--hue) 88% 80%); }
+.prose em { font-style: normal; color: hsl(var(--hue) 55% 30%); }
 .prose blockquote {
   margin: 1.4em 0;
   padding: 4px 0 4px 18px;
-  border-left: 2px solid hsl(var(--hue) 88% 66% / 0.45);
+  border-left: 2px solid hsl(var(--hue) 55% 36% / 0.45);
   color: var(--ink-3);
   font-family: var(--font-sans);
   font-size: 14px;
@@ -297,13 +314,13 @@ body { min-height: 100vh; min-height: 100svh; }
   .btn { min-height: 44px; }
   .brand { min-height: 44px; }
   .site-foot__links a { min-height: 40px; display: inline-flex; align-items: center; }
-  .nav a { min-height: 44px; display: inline-flex; align-items: center; }
+  .nav a { min-height: 44px; min-width: 40px; display: inline-flex; align-items: center; justify-content: center; }
   .btn--sm { min-height: 40px; }
   .auth-btn { min-height: 40px; }
-  .like { min-height: 38px; }
-  .comment__like { min-height: 32px; padding: 4px 0; }
+  .like { min-height: 44px; }
+  .comment__like { min-height: 40px; padding: 6px 2px; }
   .nav a { padding: 10px 2px; }
-  .seg button { min-height: 38px; }
+  .seg button { min-height: 40px; }
   .search { height: 46px; }
 }
 
@@ -318,10 +335,10 @@ body { min-height: 100vh; min-height: 100svh; }
 
 /* 微信 X5 / 旧 WebView 不支持毛玻璃时给实底，别让文字压在透明层上 */
 @supports not ((backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px))) {
-  .hud-bar.is-scrolled { background: hsl(222 45% 4% / 0.97); }
-  .toast { background: hsl(222 48% 9%); }
-  .modal__scrim { background: hsl(224 60% 2% / 0.93); }
-  .meteor__label { background: hsl(224 46% 8%); }
+  .hud-bar.is-scrolled { background: rgb(248 243 231 / 0.98); }
+  .toast { background: var(--surface-1); }
+  .modal__scrim { background: rgb(46 36 22 / 0.9); }
+  .meteor__label { background: var(--surface-1); }
   .observe__body { background: transparent; }
 }
 

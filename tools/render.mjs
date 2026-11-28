@@ -26,6 +26,7 @@ const PAGES = [
   { name: 'home', url: 'index.html' },
   { name: 'explore', url: 'explore.html' },
   { name: 'submit', url: 'submit.html' },
+  { name: 'quiz', url: 'quiz.html' },
   { name: 'post', url: 'post.html?id=1001' },
   { name: 'review', url: 'review.html' },
 ];

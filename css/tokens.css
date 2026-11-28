@@ -2,6 +2,10 @@
  * tokens.css —— 设计令牌（颜色 / 字体 / 间距 / 动效）
  * 全站只有这里定义魔法值；组件与页面都用 var()。
  * 每个星系通过内联 --hue 覆盖 --accent 系列，实现「换星系 = 换配色」。
+ *
+ * 主题：纸上星光（paper & lamplight）
+ *   底色是米白纸，字是墨色，光是台灯的暖光；
+ *   星图只作纸上的墨点与淡彩，不再是漆黑的宇宙。
  * ========================================================================== */
 
 @font-face {
@@ -34,44 +38,66 @@
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* 空间底色 */
-  --void: #04060e;
-  --void-2: #060a16;
-  --void-3: #0a1020;
-  --ink: #eef2ff;
-  --ink-2: #c6ceec;
-  --ink-3: #8d97bd;
-  --ink-4: #616b92;
+  /* ---------------- 纸面：从最亮到最深 ---------------- */
+  --paper: #f8f3e7;      /* 主纸色（页面底） */
+  --paper-2: #f2ecdc;    /* 次级纸（区块底） */
+  --paper-3: #e9e0cb;    /* 书页边、凹槽 */
+  --paper-4: #dccfb3;    /* 纸的分隔、折角阴影 */
 
-  /* 线 */
-  --line: rgba(150, 175, 255, 0.13);
-  --line-2: rgba(150, 175, 255, 0.24);
-  --line-3: rgba(150, 175, 255, 0.42);
+  /* 兼容旧命名（= 纸面三级），老代码 var(--void*) 仍可用 */
+  --void: var(--paper);
+  --void-2: var(--paper-2);
+  --void-3: var(--paper-3);
 
-  /* 星系强调色（由 --hue 推导，页面按星系内联覆盖 --hue） */
-  --hue: 190;
-  --accent: hsl(var(--hue) 92% 66%);
-  --accent-2: hsl(var(--hue) 92% 78%);
-  --accent-ink: hsl(var(--hue) 70% 10%);
-  --accent-a06: hsl(var(--hue) 92% 66% / 0.06);
-  --accent-a12: hsl(var(--hue) 92% 66% / 0.12);
-  --accent-a22: hsl(var(--hue) 92% 66% / 0.22);
-  --accent-a40: hsl(var(--hue) 92% 66% / 0.4);
+  /* ---------------- 墨色：从最浓到最淡 ---------------- */
+  --ink: #221d16;
+  --ink-2: #4a4133;
+  --ink-3: #746a58;
+  --ink-4: #9a8f79;
 
-  /* 固定语义色 */
-  --amber: #ffc46b;
-  --rose: #ff8fae;
-  --mint: #7cf0c8;
-  --violet: #a98bff;
+  /* ---------------- 卡片 / 面板表面 ---------------- */
+  --surface-1: #fffdf7;
+  --surface-2: #faf5e8;
+  --surface-3: #f4ecda;
+  --surface-4: #ece2cb;
+  --scrim: rgb(46 36 22 / 0.46);   /* 弹层遮罩 */
 
-  /* 字体 */
+  /* ---------------- 线（墨线，不是发光线） ---------------- */
+  --line: rgb(72 58 36 / 0.14);
+  --line-2: rgb(72 58 36 / 0.26);
+  --line-3: rgb(72 58 36 / 0.46);
+
+  /* 星系强调色（由 --hue 推导，页面按星系内联覆盖 --hue）
+   * 浅底上强调色必须是「深墨彩」而不是荧光：明度压到 36% 左右才有对比度。 */
+  --hue: 200;
+  --accent: hsl(var(--hue) 58% 36%);
+  --accent-2: hsl(var(--hue) 52% 29%);
+  --accent-ink: #fffdf7;
+  --accent-a06: hsl(var(--hue) 58% 38% / 0.06);
+  --accent-a12: hsl(var(--hue) 58% 38% / 0.12);
+  --accent-a22: hsl(var(--hue) 58% 38% / 0.22);
+  --accent-a40: hsl(var(--hue) 58% 38% / 0.4);
+
+  /* 固定语义色（朱、赭、竹、紫檀 —— 都是国画颜料名） */
+  --amber: #94650f;
+  --rose: #a5384f;
+  --mint: #2b7157;
+  --violet: #5f4292;
+
+  /* ---------------- 光：台灯、纸纹 ---------------- */
+  --lamp: rgb(255 206 128 / 0.55);          /* 台灯暖光 */
+  --lamplight: radial-gradient(60% 52% at 50% 0%, var(--lamp), transparent 70%);
+  /* 纸纤维噪点（很淡，只负责「不是纯色块」） */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23p)' opacity='0.5'/%3E%3C/svg%3E");
+
+  /* ---------------- 字体 ---------------- */
   --font-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-serif: "Noto Serif SC", "Songti SC", "Source Han Serif SC", "SimSun", serif;
   --font-mono: ui-monospace, "SFMono-Regular", "Roboto Mono", "JetBrains Mono", Menlo, monospace;
 
-  /* 尺寸 */
+  /* ---------------- 尺寸 ---------------- */
   --r-xs: 8px;
   --r-sm: 12px;
   --r-md: 18px;
@@ -81,15 +107,15 @@
   --max: 1280px;
   --gap: clamp(16px, 3vw, 28px);
 
-  /* 动效 */
+  /* ---------------- 动效 ---------------- */
   --ease: cubic-bezier(0.22, 0.68, 0.24, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur: 0.55s;
 
-  /* 阴影 */
-  --shadow-1: 0 24px 70px -40px rgba(0, 0, 0, 0.95);
-  --shadow-2: 0 40px 120px -50px rgba(0, 0, 0, 1);
-  --glow: 0 0 60px -20px hsl(var(--hue) 92% 66% / 0.55);
+  /* ---------------- 阴影（暖褐投影，不要纯黑） ---------------- */
+  --shadow-1: 0 16px 36px -26px rgb(88 66 32 / 0.5);
+  --shadow-2: 0 30px 70px -42px rgb(88 66 32 / 0.55);
+  --glow: 0 0 40px -14px hsl(var(--hue) 58% 40% / 0.38);
 }
 
 /* 全站统一的「减少动效」开关：任何动画/过渡都要能一键关掉 */

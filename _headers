@@ -1,0 +1,12 @@
+# Cloudflare Pages 响应头
+# 审核台是内部页：不索引、不外传，任何站内导航都不链接它。
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/review
+  X-Robots-Tag: noindex, nofollow
+
+/review.html
+  X-Robots-Tag: noindex, nofollow

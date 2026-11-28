@@ -42,7 +42,7 @@ window.RM = {
     /* 演示模式下可选的两种身份（需求：审核人 / 投稿人） */
     demoRoles: [
       { role: 'reader', name: '投稿人', desc: '发推荐语、点赞、留言' },
-      { role: 'reviewer', name: '审核人', desc: '进入指挥舱审核推荐语' },
+      { role: 'reviewer', name: '审核人', desc: '审核推荐语（内部审核台）' },
     ],
   },
 
@@ -107,7 +107,7 @@ window.RM = {
     explore: 'explore.html',
     post: 'post.html',
     submit: 'submit.html',
-    review: 'review.html',
+    review: '/review',
   },
 };
 

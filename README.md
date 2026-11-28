@@ -1,12 +1,13 @@
 # COSMO 读书月 · 把书读成一片星空
 
-2026 校园读书月活动站。把读书月做成一片宇宙星图：**一本书是一颗行星，书籍分类是一个星系，推荐语是行星的轨道**。
+2026 校园读书月活动站。主题是 **「纸上星光」**：底色是米白纸、字是墨色、光是台灯的暖光，星图只作为纸上的墨点与淡彩；内容上还是 **一本书是一颗行星，书籍分类是一个星系，推荐语是行星的轨道**。
 
-纯静态站点——没有构建步骤、没有运行时依赖、没有打包，把整个目录丢到任意静态服务器（或 GitHub Pages / OSS / CDN）就能跑。
+读书的元素负责叙事：摊开的书、书架上的书脊、稿纸、书签丝带、藏书票、印章、目录行、页码。
+
+纯静态站点——没有构建步骤、没有运行时依赖、没有打包，把整个目录丢到任意静态服务器（或 Cloudflare Pages / GitHub Pages / OSS / CDN）就能跑。
 
 > 线上（主）：https://reading-month.pages.dev —— Cloudflare Pages，push 到 `main` 自动部署
 > 线上（备）：https://yykkxx.github.io/reading-month/ —— GitHub Pages，同一份代码
-> 接手开发请先读仓库外的 `agent.md` / `plan.md`（本地交接文档，不随仓库发布）。
 
 ---
 
@@ -14,12 +15,14 @@
 
 | 页面 | 说明 |
 | --- | --- |
-| `index.html` | 首屏星门：活动介绍、数据条、三个舱门、六个特色奖品、四步流程 |
-| `explore.html` | 展示区·星图：流星信息流（可点开观测窗）、星系星云、行星带（搜索/排序/筛选/加载更多）、星榜 |
-| `submit.html` | 投稿区·发射台：写推荐语、选星系、看我的投稿与审核状态、星榜名次 |
-| `review.html` | 审核区·指挥舱：待审队列、通过 / 驳回（原因必填）、审核统计 |
-| `post.html` | 行星详情：书名信息、推荐语全文、点赞、观测记录（评论）、同星系行星 |
-| `404.html` | 坐标丢失页 |
+| `index.html` | 第一章 · 台灯下的书桌：摊开的书、图书馆索引卡数据条、目录（两个入口）、卷首语、书架上的六本书（奖品）、四章流程 |
+| `explore.html` | 第二章 · 星图：流星信息流（摊开的观察本）、星系（书架上的一格）、行星带（目录检索：搜索/排序/筛选/加载更多）、星榜（藏书票） |
+| `submit.html` | 第三章 · 发射台：稿纸表单、借阅卡式的「我的投稿」、状态印章、星榜名次 |
+| `quiz.html` | 第四章 · 趣味问答：Emoji 猜书名 / 成语 + 金句填空 / 诗词接龙，纯前端，成绩存本机 |
+| `post.html` | 行星详情：一整页书（首字下沉、大引号、图书卡、页边批注、评论） |
+| `404.html` | 「这一页被撕掉了」 |
+
+> 审核台是**内部页**，不提供任何站内入口（导航、页脚、首页舱门、账号卡里都没有链接），由审核人直接访问固定地址。
 
 ## 快速开始
 
@@ -36,10 +39,12 @@ python3 -m http.server 4173
 
 | 模式 | 来源 | 适用 |
 | --- | --- | --- |
-| `demo`（默认） | `mock/api/feed.json` 静态快照 + `localStorage` 覆盖 | GitHub Pages 演示、断网演示、本地开发 |
-| `remote` | `API_BASE` 上的真实后端（契约见仓库外的 `api_from_backend.md`） | 接入学校内容接口后 |
+| `demo`（默认） | `mock/api/feed.json` 静态快照 + `localStorage` 覆盖 | 演示、断网演示、本地开发 |
+| `remote` | `API_BASE` 上的真实后端（契约见本地的 `api_from_backend.md`） | 接入学校内容接口后 |
 
 demo 模式下**全部功能都能跑**：投稿、审核、点赞、评论、排名都存在本机 `localStorage`，刷新不丢。
+
+趣味问答不依赖上面这套接口：题库是 `data/quiz.json`，成绩存 `localStorage` 的 `rm-quiz-v1`（最高分 / 最长连胜 / 最快一轮），断网也能玩。
 
 重新生成演示数据（固定种子，可复现）：
 
@@ -61,7 +66,7 @@ node tools/mock-server.mjs          # 零依赖模拟后端，默认 4180（被�
 ```bash
 npm run test                        # 99 项契约测试（零依赖，自己起服务再杀）
 node tools/render.mjs http://127.0.0.1:4173 .render
-# 5 个页面 × 360/768/1440 截图 + facts.json（横向溢出 / 控制台错误 / 小触点 / 文档高度）
+# 6 个页面 × 360/768/1440 截图 + facts.json（横向溢出 / 控制台错误 / 小触点 / 文档高度）
 ```
 
 `render.mjs` 需要 `playwright-core`（devDependency），浏览器：`npx playwright-core install chromium-headless-shell`。
@@ -70,30 +75,34 @@ node tools/render.mjs http://127.0.0.1:4173 .render
 
 ```
 .
-├── index.html  explore.html  submit.html  review.html  post.html  404.html
+├── index.html  explore.html  submit.html  quiz.html  post.html  review.html  404.html
 ├── css/
-│   ├── tokens.css        设计令牌（颜色 / 字体 / 间距 / 动效）
-│   ├── base.css          重置、排版、布局、移动端与 WebView 兼容
+│   ├── tokens.css        设计令牌（纸面 / 墨色 / 表面 / 墨线 / 字体 / 间距 / 动效）
+│   ├── base.css          重置、排版、纸感背景、布局、移动端与 WebView 兼容
 │   ├── components.css    按钮 / 徽章 / 面板 / 行星 / 卡片 / 星榜 / 表单 / 弹层…
-│   ├── page-home.css  page-explore.css  page-form.css  page-post.css
+│   ├── books.css         读书元素：摊开的书 / 书脊 / 书架 / 纸页 / 书签 / 印章 / 藏书票 / 目录 / 页码
+│   ├── page-home.css  page-explore.css  page-form.css  page-quiz.css  page-post.css
 ├── js/
 │   ├── config.js         唯一配置入口（数据源、后端地址、星系预设、活动周期）
 │   ├── api.js            数据层（demo/remote 双通道 + 归一化 + 消息通道）
 │   ├── auth.js           登录态（SSO 回跳 / demo 身份 / requireLogin）
 │   ├── ui.js             模板与组件（转义、行星、卡片、toast、modal、顶栏）
-│   ├── fx.js             视效（星野画布 / 进场揭示 / 飞船 / 数字滚动）
-│   ├── home.js  explore.js  submit.js  review.js  post.js
+│   ├── fx.js             视效（墨点星野 / 进场揭示 / 轨迹 / 数字滚动）
+│   ├── home.js  explore.js  submit.js  review.js  quiz.js  post.js
+├── data/quiz.json        趣味问答题库（emoji 36 条 + 金句填空 36 条）
 ├── mock/                 gen-mock.mjs + api/feed.json
 ├── tools/                mock-server.mjs  smoke.mjs  render.mjs
 ├── fonts/                宋体/黑体子集（woff）
 ├── assets/og-cover.png
+├── robots.txt  sitemap.xml  _headers
 ```
 
 ## 设计
 
-- 深空底 + HUD 细线 + 宋体标题 + 等宽小标签；**每个星系一个 hue**，组件统一用 `var(--hue)` 取色
-- 行星是纯 CSS 画的（渐变 + 表面纹理 + 光环），不加图片、不加请求
-- 动效：星野、流星、飞船航线、行星漂浮、进场揭示，全部尊重 `prefers-reduced-motion`
+- **纸上星光**：米白纸底 + 墨色字 + 台灯暖光 + 星系深墨彩；`hsl(var(--hue) S% L%)` 的明度一律 ≤ 50（浅底才有对比度），阴影用暖褐不用纯黑
+- **读书元素即组件**：`css/books.css` 提供 20 个造型组件（`.obook` `.book-spine` `.bookshelf` `.sheet` `.ribbon` `.stamp` `.exlibris` `.toc` `.pagenum` `.chap` `.quote-lead` `.rule-orn` `.marginalia` `.dropcap` `.lamp-pool` `.index-card`…），页面只负责摆放
+- 行星是纯 CSS 画的（渐变 + 表面纹理 + 光环 + 纸面接触阴影），不加图片、不加请求
+- 动效：墨点星野、流星墨痕、书签丝带、行星漂浮、进场揭示，全部尊重 `prefers-reduced-motion`
 - 移动端优先：360px 起可用，触屏目标 ≥40px，输入框 16px，毛玻璃有实底降级，`100svh` 有 `100vh` 回落
 
 ## 部署
@@ -105,9 +114,9 @@ node tools/render.mjs http://127.0.0.1:4173 .render
 | Cloudflare Pages（主） | https://reading-month.pages.dev | 30–60 秒 |
 | GitHub Pages（备） | https://yykkxx.github.io/reading-month/ | 30–90 秒 |
 
-注意 Cloudflare Pages 会把 `/xxx.html` 308 重定向到 `/xxx`（站内链接不用改，浏览器会跟）。
+注意 Cloudflare Pages 会把 `/xxx.html` 308 重定向到 `/xxx`（站内链接不用改，浏览器会跟）。`_headers` 只对 Cloudflare Pages 生效。
 
-也可以直接把这个目录同步到任意静态托管；注意 `remote` 模式下后端需要配好 CORS 与登录回跳（见本地 `agent.md` 第 5 节）。
+也可以直接把这个目录同步到任意静态托管；注意 `remote` 模式下后端需要配好 CORS 与登录回跳。
 
 ## 许可
 

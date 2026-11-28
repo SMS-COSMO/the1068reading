@@ -180,18 +180,23 @@
     const slice = list.slice(0, state.shown);
     const rankMap = {};
     state.ranked.forEach(function (r) { rankMap[r.id] = r.rank; });
-    const html = slice.map(function (p, i) {
+    const cards = slice.map(function (p, i) {
       const rank = state.sort === 'hot' ? (rankMap[p.id] || 0) : 0;
       return UI.postCard(Object.assign({}, p, { likeCount: likeCountOf(p), rank: rank }), {
         q: state.q,
         rank: state.sort === 'hot',
         i: i % 12,
       });
-    }).join('');
+    });
 
     grid.setAttribute('aria-busy', 'false');
-    if (mode === 'append') grid.insertAdjacentHTML('beforeend', html);
-    else grid.innerHTML = html;
+    if (mode === 'append') {
+      // 只追加新的一批：已经画了多少张，就从第几张往后插（避免重复渲染）
+      const painted = grid.querySelectorAll('.pcard').length;
+      grid.insertAdjacentHTML('beforeend', cards.slice(painted).join(''));
+    } else {
+      grid.innerHTML = cards.join('');
+    }
 
     meta.innerHTML = '<span>' + (state.galaxy === 'all' ? '全部星域' : escGalaxy(state.galaxy)) +
       ' · 已有 ' + slice.length + ' / ' + list.length + ' 颗行星</span>' +
@@ -199,6 +204,9 @@
 
     const wrap = document.getElementById('loadMoreWrap');
     wrap.hidden = state.shown >= list.length;
+    // 「加载更多」做成页码：按钮上的页码 = 下一批的第一页
+    const numEl = document.getElementById('loadMoreNum');
+    if (numEl) numEl.textContent = '— ' + (Math.floor(state.shown / 12) + 1) + ' —';
   }
 
   function escGalaxy(id) {
@@ -303,7 +311,7 @@
     state.meteorPool = hot;
     state.meteorIndex = 0;
     const count = document.getElementById('meteorCount');
-    if (count) count.textContent = String((state.cache.hot || []).length) + ' SIGNALS';
+    if (count) count.textContent = String((state.cache.hot || []).length) + ' 条记录';
   }
 
   function spawnMeteor() {
@@ -311,7 +319,8 @@
     if (!stage || !state.meteorsOn) return;
     const pool = state.meteorPool;
     if (!pool.length) return;
-    const limit = window.innerWidth < 980 ? 6 : 11;
+    // 小屏上同时飞的书签纸条少一点，避免纸条在观察本上叠成一团
+    const limit = window.innerWidth < 500 ? 4 : window.innerWidth < 980 ? 6 : 11;
     if (state.meteorNodes >= limit) return;
 
     const post = pool[state.meteorIndex % pool.length];
@@ -322,7 +331,8 @@
     el.className = 'meteor';
     el.setAttribute('aria-label', '查看《' + (post.book ? post.book.name : '') + '》的推荐语');
     el.style.setProperty('--x', (32 + Math.random() * 62).toFixed(1) + '%');
-    el.style.setProperty('--y', (8 + Math.random() * 28).toFixed(1) + '%');
+    el.style.setProperty('--y', (7 + Math.random() * 30).toFixed(1) + '%');
+    el.style.setProperty('--tilt', (-7 + Math.random() * 14).toFixed(1) + 'deg');
     el.style.setProperty('--dur', (7 + Math.random() * 5).toFixed(1) + 's');
     el.style.setProperty('--delay', '0s');
     el.style.setProperty('--travel', (window.innerWidth < 500 ? 105 + Math.random() * 40 : 80 + Math.random() * 40).toFixed(0) + 'vw');
@@ -347,9 +357,9 @@
   function startMeteors() {
     stopMeteors();
     if (!state.meteorsOn) return;
-    // 先铺满一波，避免开屏空窗
-    for (let i = 0; i < 4; i++) setTimeout(spawnMeteor, i * 260);
-    state.meteorTimer = window.setInterval(spawnMeteor, 1100);
+    // 先铺满一波，避免开屏空窗；一颗一颗错开，别让纸条挤在同一条线上
+    for (let i = 0; i < 4; i++) setTimeout(spawnMeteor, i * 620);
+    state.meteorTimer = window.setInterval(spawnMeteor, 1250);
   }
 
   function stopMeteors() {
