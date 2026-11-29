@@ -1132,6 +1132,9 @@
     var total = tr ? (run.duration || trackSeconds(tr)) : 0;
     var elapsed = currentElapsed();
     var pct = total ? clamp(elapsed / total, 0, 1) : 0;
+    /* 整首还在下载时（不支持 Range 的服务器），进度条先停在用户拖到的位置，
+       别在下载完成的几秒里自己弹回去 */
+    var shown = pendingSeek >= 0 ? clamp(pendingSeek, 0, 1) : pct;
     var modeLabel = PLAY_MODES[state.mode] || PLAY_MODES.shuffle;
     var hue = tr ? tr.hue : 38;
     var i;
@@ -1170,13 +1173,13 @@
       el.playBtns[i].setAttribute('aria-label', state.playing ? '暂停' : '播放');
     }
 
-    if (el.dockFill) el.dockFill.style.width = (pct * 100).toFixed(2) + '%';
-    if (el.elapsed) el.elapsed.textContent = fmtTime(elapsed);
+    if (el.dockFill) el.dockFill.style.width = (shown * 100).toFixed(2) + '%';
+    if (el.elapsed) el.elapsed.textContent = fmtTime(shown * total);
     if (el.duration) el.duration.textContent = fmtTime(total);
     if (el.seek) {
       if (!state.scrubbing) {
-        el.seek.value = String(Math.round(pct * 1000));
-        el.seek.style.setProperty('--seek', (pct * 100).toFixed(2) + '%');
+        el.seek.value = String(Math.round(shown * 1000));
+        el.seek.style.setProperty('--seek', (shown * 100).toFixed(2) + '%');
       }
       el.seek.disabled = !tr;
     }
@@ -1213,13 +1216,14 @@
     var total = run.duration || trackSeconds(tr);
     var elapsed = currentElapsed();
     var pct = total ? clamp(elapsed / total, 0, 1) : 0;
-    if (el.dockFill) el.dockFill.style.width = (pct * 100).toFixed(2) + '%';
+    var shown = pendingSeek >= 0 ? clamp(pendingSeek, 0, 1) : pct;
+    if (el.dockFill) el.dockFill.style.width = (shown * 100).toFixed(2) + '%';
     if (!state.scrubbing) {
       if (el.seek) {
-        el.seek.value = String(Math.round(pct * 1000));
-        el.seek.style.setProperty('--seek', (pct * 100).toFixed(2) + '%');
+        el.seek.value = String(Math.round(shown * 1000));
+        el.seek.style.setProperty('--seek', (shown * 100).toFixed(2) + '%');
       }
-      if (el.elapsed) el.elapsed.textContent = fmtTime(elapsed);
+      if (el.elapsed) el.elapsed.textContent = fmtTime(shown * total);
       if (el.duration) el.duration.textContent = fmtTime(total);
     }
   }
