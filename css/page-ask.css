@@ -183,6 +183,146 @@
 .ask-stage { position: relative; min-width: 0; padding-top: 12px; }
 
 /* --------------------------------------------------------------------------
+ * 导读设置：模型 / 思考强度
+ *
+ * 造型是一张夹在书里的索引条：纸色底、虚线边、等宽小字标号，
+ * 下拉框只留一条墨线下划线 + 小折角箭头 —— 不要做成网页表单的样子。
+ * 硬要求：字号 16px（iOS 聚焦不放大）、触控高度 ≥40px、360px 不换行溢出。
+ * ------------------------------------------------------------------------ */
+.ask-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 14px;
+  min-width: 0;
+  padding: 6px 12px 7px;
+  border: 1px dashed var(--line-2);
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, hsl(var(--hue) 40% 46% / 0.05), transparent 62%),
+    var(--paper-2);
+}
+
+.ask-tools__lead {
+  flex: 0 0 auto;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.6;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+  white-space: nowrap;
+}
+
+.ask-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1 1 128px;
+  max-width: 260px;   /* 桌面别把下拉拉成一整行输入框，收成索引条宽度 */
+  min-width: 0;
+}
+
+.ask-tool__label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1.5;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+  cursor: pointer;
+}
+.ask-tool__no {
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+  color: hsl(var(--hue) 42% 36% / 0.9);
+}
+
+/* 下划线式原生 select：只露墨线与折角，像在索引卡上勾了一项 */
+.ask-tool__select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 2px 24px 2px 1px;
+  border: 0;
+  border-bottom: 1px solid var(--line-3);
+  border-radius: 0;
+  background-color: transparent;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-3) 50%),
+    linear-gradient(135deg, var(--ink-3) 50%, transparent 50%);
+  background-position: calc(100% - 12px) calc(50% + 2px), calc(100% - 7px) calc(50% + 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px; /* iOS 聚焦不放大 —— 不许为了好看调小 */
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ask-tool__select:hover { border-bottom-color: hsl(var(--hue) 44% 38% / 0.6); }
+.ask-tool__select:focus { outline: none; }
+.ask-tool__select:focus-visible {
+  outline: 2px solid hsl(var(--hue) 55% 32%);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.ask-tool__select option { color: var(--ink); background: var(--surface-1); }
+
+/* 窄屏：丢掉「SETUP」引题，把整条宽度让给两个下拉 */
+@media (max-width: 520px) {
+  .ask-tools__lead { display: none; }
+}
+
+/* --------------------------------------------------------------------------
+ * 今日额度：对话卡下方的一行页脚小注
+ * 「今日导读额度剩余 788 次 · 本分钟还可问 3 次」
+ * ------------------------------------------------------------------------ */
+.ask-usage {
+  display: block;
+  min-width: 0;
+  margin: -4px 0 0;
+  padding: 0 4px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.75;
+  letter-spacing: 0.03em;
+  color: var(--ink-3);
+}
+/* 行内排版：文字是连续的一句（复制出来也是「… 次 · 本分钟…」），
+   只在两个短句之间换行，数字不会和「次」分家 */
+.ask-usage__seg {
+  display: inline;
+  white-space: nowrap;
+}
+.ask-usage__num {
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+}
+.ask-usage__dot { color: var(--ink-4); }
+
+/* 极小屏：额度与工具条各让一点，但不许横向溢出 */
+@media (max-width: 340px) {
+  .ask-tools { gap: 5px 10px; padding: 6px 10px; }
+  .ask-tool { flex-basis: 118px; }
+  .ask-usage { font-size: 10px; }
+}
+
+/* --------------------------------------------------------------------------
  * 空状态 + 四个建议问题
  * ------------------------------------------------------------------------ */
 .ask-empty {

@@ -3,9 +3,19 @@
  *
  * 两种模式：
  *   live —— 启动时 GET /api/chat 探活；可用就走 POST /api/chat，
- *            用 fetch + res.body.getReader() 自己解 SSE（meta / delta / done / error）。
+ *            用 fetch + res.body.getReader() 自己解 SSE
+ *            （meta / status / delta / done / error，meta 与 done 里带 usage）。
  *   demo —— 探活 404 / 网络失败 / 非 ok：顶部提示条 + 本地匹配 mock/api/feed.json，
  *            完全不发请求；问答内容逐字打出来，和线上手感一致。
+ *
+ * v2（见 worker-ai/API-V2.md）：
+ *   - 探活同时取 models / effort / usage；#askTools（模型 + 思考强度）只在 live 可配置时出现；
+ *   - 选择存 localStorage['rm-ask-prefs']（{model, effort}），下次进页面恢复，POST 时带上；
+ *   - #askUsage 显示「今日导读额度剩余 N 次 · 本分钟还可问 M 次」，
+ *     meta / done 里的 usage 立即刷新，每次回答结束再 GET /api/chat?usage=1 对一次；
+ *     usage 缺失或演示模式 → 额度行与工具条一起隐藏。
+ *   - meta 可能发两次（检索前后）：两次都只更新模型名与 usage，不新增消息。
+ *   - status 事件在该条回答下方显示一行小字（复用 .ask-note），正文到来后自动收掉。
  *
  * 约定：
  *   - 插进 DOM 的用户内容一律 textContent / createElement，不拼 innerHTML；
@@ -18,6 +28,8 @@
 
   /* ---------------- 常量 ---------------- */
   const CHAT_URL = '/api/chat';
+  const USAGE_URL = CHAT_URL + '?usage=1';
+  const PREFS_KEY = 'rm-ask-prefs';
   const FEED_URL = (window.RM && window.RM.DEMO && window.RM.DEMO.feed) || 'mock/api/feed.json';
   const STORE_KEY = 'rm-ask-1';
   const STORE_MAX = 20;     // 本机最多留 20 条
@@ -40,6 +52,9 @@
     cooldownTimer: null,
     lastUser: '',
     model: '',
+    config: null,                       // GET /api/chat 的原始配置
+    prefs: { model: 'auto', effort: 'medium' },
+    usageReq: 0,                        // 只认最后一次额度刷新
   };
 
   /* ---------------- 小工具 ---------------- */
@@ -98,6 +113,7 @@
       el: wrap,
       body: body,
       note: null,
+      noteKind: '',
       failed: false,
       pending: false,
       removed: false,
@@ -117,7 +133,9 @@
     syncEmpty();
   }
 
-  function setNote(msg, text) {
+  /* 回答下方的小字：排队、正在查资料、已停止、模型名。
+     kind='status' 表示临时状态，正文一到就收掉。 */
+  function setNote(msg, text, kind) {
     if (!msg || msg.removed) return;
     if (!msg.note) {
       msg.note = document.createElement('p');
@@ -125,6 +143,15 @@
       msg.el.appendChild(msg.note);
     }
     msg.note.textContent = text;
+    msg.noteKind = kind || '';
+  }
+
+  function clearNote(msg, kind) {
+    if (!msg || !msg.note) return;
+    if (kind && msg.noteKind !== kind) return;
+    if (msg.note.parentNode) msg.note.parentNode.removeChild(msg.note);
+    msg.note = null;
+    msg.noteKind = '';
   }
 
   function addRetry(msg) {
@@ -144,6 +171,7 @@
 
   function appendDelta(msg, text) {
     if (!msg || msg.removed || !text) return;
+    if (msg.noteKind === 'status') clearNote(msg, 'status');
     msg.content += text;
     msg.body.textContent = msg.content;
     scrollEnd();
@@ -409,9 +437,16 @@
   function applyEvent(ev, msg, ctrl) {
     const type = String(ev.type || ev.event || '').toLowerCase();
     if (type === 'meta') {
+      // 线上可能发两次（检索前 / 检索后）：每次只更新模型名与 usage，不新增消息
       if (ev.model) state.model = String(ev.model);
+      if (ev.usage) paintUsage(ev.usage);
       const queued = Number(ev.queued);
-      if (queued > 200) setNote(msg, '排队中，稍等');
+      if (queued > 200) setNote(msg, '排队中，稍等', 'status');
+      return false;
+    }
+    if (type === 'status') {
+      const text = textOf(ev);
+      if (text) setNote(msg, text, 'status');   // 出现 1–2 次：直接覆盖同一行
       return false;
     }
     if (type === 'delta') {
@@ -419,6 +454,8 @@
       return false;
     }
     if (type === 'done') {
+      if (ev.usage) paintUsage(ev.usage);
+      clearNote(msg, 'status');
       if (ev.cut === true) return true;   // 被截断也静默收尾
       if (ev.message && typeof ev.message === 'string') setNote(msg, ev.message);
       return true;
@@ -536,6 +573,8 @@
     if (res.status === 429) {
       msg.content = message || '问得有点快，歇一会儿再问。';
       msg.body.textContent = msg.content;
+      // 429 体里带最新 usage：立即刷新这一行，倒计时照旧
+      if (data && data.usage) paintUsage(data.usage);
       const retryAfter = data && (data.retryAfter != null ? data.retryAfter : data.retry_after);
       if (retryAfter != null) {
         const sec = Number(retryAfter) > 600 ? Math.round(Number(retryAfter) / 1000) : Number(retryAfter);
@@ -571,7 +610,11 @@
     const res = await fetch(CHAT_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
-      body: JSON.stringify({ messages: contextMessages() }),
+      body: JSON.stringify({
+        messages: contextMessages(),
+        model: state.prefs.model || 'auto',
+        effort: state.prefs.effort || 'medium',
+      }),
       signal: ctrl.signal,
       credentials: 'same-origin',
     });
@@ -625,6 +668,8 @@
     paintSend();
     persist();
     scrollEnd();
+    // 每次回答结束（done / error / 429 / 手动停止）都对一次额度；失败静默
+    if (!state.demo) refreshUsage();
   }
 
   function startRequest(question) {
@@ -698,6 +743,179 @@
     try { el.input.focus({ preventScroll: true }); } catch (e) {}
   }
 
+  /* ---------------- 导读设置：模型 / 思考强度 ----------------
+   * 选项全部来自 GET /api/chat（models / effort.options），前端不写死；
+   * 用户的选择存 localStorage['rm-ask-prefs']，下次进页面恢复。 */
+  function optionValue(list, value) {
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].value === value) return value;
+    }
+    return '';
+  }
+
+  function fillSelect(select, items) {
+    if (!select) return;
+    select.textContent = '';
+    items.forEach(function (item) {
+      const o = document.createElement('option');
+      o.value = item.value;
+      o.textContent = item.label;
+      if (item.hint) o.title = item.hint;
+      select.appendChild(o);
+    });
+  }
+
+  function loadPrefs() {
+    let raw = null;
+    try { raw = window.localStorage.getItem(PREFS_KEY); } catch (e) { return; }
+    if (!raw) return;
+    let data = null;
+    try { data = JSON.parse(raw); } catch (e) { return; }
+    if (!data || typeof data !== 'object') return;
+    if (typeof data.model === 'string' && data.model) state.prefs.model = data.model;
+    if (typeof data.effort === 'string' && data.effort) state.prefs.effort = data.effort;
+  }
+
+  function savePrefs() {
+    try {
+      window.localStorage.setItem(PREFS_KEY, JSON.stringify({
+        model: state.prefs.model,
+        effort: state.prefs.effort,
+      }));
+    } catch (e) { /* 隐私模式 / 满盘：选择只在本次有效 */ }
+  }
+
+  /* 把 GET 的 models / effort / usage 套到页面上 */
+  function applyConfig(data) {
+    const cfg = data && typeof data === 'object' ? data : {};
+
+    const models = [];
+    (Array.isArray(cfg.models) ? cfg.models : []).forEach(function (m) {
+      if (!m || typeof m !== 'object') return;
+      const key = typeof m.key === 'string' ? m.key : '';
+      if (!key) return;
+      models.push({
+        value: key,
+        label: typeof m.label === 'string' && m.label ? m.label : key,
+        hint: typeof m.note === 'string' ? m.note : '',
+      });
+    });
+
+    const effortCfg = cfg.effort && typeof cfg.effort === 'object' ? cfg.effort : {};
+    const efforts = [];
+    (Array.isArray(effortCfg.options) ? effortCfg.options : []).forEach(function (o) {
+      if (!o || typeof o !== 'object') return;
+      const value = typeof o.value === 'string' ? o.value : '';
+      if (!value) return;
+      efforts.push({
+        value: value,
+        label: typeof o.label === 'string' && o.label ? o.label : value,
+        hint: typeof o.hint === 'string' ? o.hint : '',
+      });
+    });
+    const effortDefault = typeof effortCfg.default === 'string' ? effortCfg.default : 'medium';
+
+    if (models.length) {
+      fillSelect(el.model, models);
+      const want = optionValue(models, state.prefs.model) ||
+        optionValue(models, 'auto') || models[0].value;
+      el.model.value = want;
+      state.prefs.model = want;
+    }
+    if (efforts.length) {
+      fillSelect(el.effort, efforts);
+      const want = optionValue(efforts, state.prefs.effort) ||
+        optionValue(efforts, effortDefault) ||
+        optionValue(efforts, 'medium') || efforts[0].value;
+      el.effort.value = want;
+      state.prefs.effort = want;
+    }
+    if (el.modelTool) el.modelTool.hidden = !models.length;
+    if (el.effortTool) el.effortTool.hidden = !efforts.length;
+    if (el.tools) el.tools.hidden = !(models.length || efforts.length);
+
+    paintUsage(cfg.usage);
+  }
+
+  function enterDemo() {
+    state.demo = true;
+    if (el.demo) el.demo.hidden = false;
+    if (el.tools) el.tools.hidden = true;   // 演示模式没有可选项，整条收起
+    paintUsage(null);                       // 额度行一并隐藏（没有后端就没有额度）
+  }
+
+  /* ---------------- 今日额度 ---------------- */
+  function usageNumber(value) {
+    const n = Number(value);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+  }
+
+  function usageSeg(before, num, after) {
+    const seg = document.createElement('span');
+    seg.className = 'ask-usage__seg';
+    seg.appendChild(document.createTextNode(before));
+    const b = document.createElement('b');
+    b.className = 'ask-usage__num';
+    b.textContent = String(num);
+    seg.appendChild(b);
+    seg.appendChild(document.createTextNode(after));
+    return seg;
+  }
+
+  /* usage 缺失 / 演示模式 → 整行隐藏；数字全部来自接口 */
+  function paintUsage(usage) {
+    if (!el.usage) return;
+    el.usage.textContent = '';
+
+    const day = usage && usageNumber(usage.dayLeft);
+    const minute = usage && usageNumber(usage.minuteLeft);
+    if (day == null && minute == null) {
+      el.usage.hidden = true;
+      return;
+    }
+    if (day != null) el.usage.appendChild(usageSeg('今日导读额度剩余 ', day, ' 次'));
+    if (day != null && minute != null) {
+      const dot = document.createElement('span');
+      dot.className = 'ask-usage__dot';
+      dot.setAttribute('aria-hidden', 'true');
+      dot.textContent = ' · ';
+      el.usage.appendChild(dot);
+    }
+    if (minute != null) el.usage.appendChild(usageSeg('本分钟还可问 ', minute, ' 次'));
+    el.usage.hidden = false;
+  }
+
+  /* GET /api/chat?usage=1：只在 live 模式发；失败静默，保留上一次的数字 */
+  function refreshUsage() {
+    if (state.demo) return;
+    const req = ++state.usageReq;
+    let ctrl = null;
+    let timer = null;
+    try { ctrl = new AbortController(); } catch (e) { ctrl = null; }
+    if (ctrl) {
+      timer = window.setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 6000);
+    }
+    fetch(USAGE_URL, {
+      method: 'GET',
+      headers: { accept: 'application/json' },
+      signal: ctrl ? ctrl.signal : undefined,
+      cache: 'no-store',
+      credentials: 'same-origin',
+    })
+      .then(function (res) {
+        if (!res.ok) return null;
+        return res.json().catch(function () { return null; });
+      })
+      .then(function (data) {
+        if (timer) window.clearTimeout(timer);
+        if (req !== state.usageReq) return;   // 有更新的请求了，丢弃旧结果
+        if (data && data.usage) paintUsage(data.usage);
+      })
+      .catch(function () {
+        if (timer) window.clearTimeout(timer);
+      });
+  }
+
   /* ---------------- 探活 ----------------
    * Pages Functions 只在 Cloudflare（https 自有域名 / *.pages.dev）上存在；
    * GitHub Pages、本地 http、file:// 一定没有，直接进演示模式，避免无意义的 404 噪声。 */
@@ -709,13 +927,13 @@
   }
 
   async function checkBackend() {
-    let ok = false;
     if (!backendPossible()) {
-      state.demo = true;
-      if (el.demo) el.demo.hidden = false;
+      enterDemo();
       paintSend();
       return;
     }
+    let ok = false;
+    let data = null;
     try {
       const ctrl = new AbortController();
       const timer = window.setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 5000);
@@ -728,11 +946,17 @@
       });
       window.clearTimeout(timer);
       ok = !!res.ok;
+      if (ok) {
+        try { data = await res.json(); } catch (e) { data = null; }
+      }
     } catch (e) {
       ok = false;
     }
     state.demo = !ok;
+    state.config = data;
     if (el.demo) el.demo.hidden = ok;
+    if (ok) applyConfig(data);
+    else enterDemo();
     paintSend();
   }
 
@@ -761,6 +985,19 @@
 
     el.reset.addEventListener('click', reset);
 
+    if (el.model) {
+      el.model.addEventListener('change', function () {
+        state.prefs.model = el.model.value || 'auto';
+        savePrefs();
+      });
+    }
+    if (el.effort) {
+      el.effort.addEventListener('change', function () {
+        state.prefs.effort = el.effort.value || 'medium';
+        savePrefs();
+      });
+    }
+
     if (el.suggests) {
       el.suggests.addEventListener('click', function (e) {
         const btn = e.target.closest('[data-q]');
@@ -784,11 +1021,18 @@
     el.count = $('askCount');
     el.send = $('askSend');
     el.reset = $('askReset');
+    el.tools = $('askTools');
+    el.model = $('askModel');
+    el.effort = $('askEffort');
+    el.modelTool = $('askModelTool');
+    el.effortTool = $('askEffortTool');
+    el.usage = $('askUsage');
 
     if (!el.log || !el.input || !el.send) return;
 
     if (window.RM && window.RM.ui && window.RM.ui.bindChrome) window.RM.ui.bindChrome();
 
+    loadPrefs();
     bind();
     restore();
     autosize();
@@ -809,6 +1053,13 @@
     demoAnswer: demoAnswer,
     feedUrl: FEED_URL,
     stop: stop,
+    prefs: function () {
+      return { model: state.prefs.model, effort: state.prefs.effort };
+    },
+    usageText: function () {
+      return el.usage && !el.usage.hidden ? el.usage.textContent : '';
+    },
+    refreshUsage: refreshUsage,
   };
 
   if (document.readyState === 'loading') {

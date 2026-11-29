@@ -73,6 +73,19 @@
   <!-- ============ 对话 ============ -->
   <section class="ask-shell" id="askShell" aria-labelledby="askChatTitle">
 
+    <!-- 导读设置：模型 / 思考强度（演示模式或 GET 失败时整条隐藏） -->
+    <div class="ask-tools" id="askTools" role="group" aria-label="导读设置" hidden>
+      <p class="ask-tools__lead" aria-hidden="true">SETUP · 导读设置</p>
+      <div class="ask-tool" id="askModelTool">
+        <label class="ask-tool__label" for="askModel"><span class="ask-tool__no" aria-hidden="true">01</span>模型</label>
+        <select class="ask-tool__select" id="askModel" name="model"></select>
+      </div>
+      <div class="ask-tool" id="askEffortTool">
+        <label class="ask-tool__label" for="askEffort"><span class="ask-tool__no" aria-hidden="true">02</span>思考强度</label>
+        <select class="ask-tool__select" id="askEffort" name="effort"></select>
+      </div>
+    </div>
+
     <div class="ask-card">
       <div class="ask-card__top">
         <p class="ask-label" id="askChatTitle">DIALOGUE · 导读窗口</p>
@@ -95,6 +108,9 @@
         <div class="ask-log" id="askLog" role="log" aria-live="polite" aria-label="与导读员的对话" hidden></div>
       </div>
     </div>
+
+    <!-- 今日额度：对话卡下方的一行页脚小注（演示模式或 usage 缺失时整行隐藏） -->
+    <p class="ask-usage" id="askUsage" hidden></p>
 
     <!-- ============ 输入区 ============ -->
     <form class="ask-composer" id="askForm" novalidate>
