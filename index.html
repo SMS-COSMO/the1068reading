@@ -295,7 +295,7 @@
           <p class="chap"><span class="chap__no">声</span>声音 · LAMPLIGHT RADIO</p>
           <h2 class="sec-head__title" id="musicTitle">灯下有声，一页轻音乐</h2>
         </div>
-        <p class="sec-head__desc">八支曲子都在纸上现场合成，不用下载、没有广告、不联网。默认是静音的一页——想听的时候点一下播放，它会在曲目单里随机挑一首。</p>
+        <p class="sec-head__desc">八支曲子是在纸上现场合成的，另外两首是收录的曲子，一共十支。不用注册、没有广告、不外链。默认是静音的一页——想听的时候点一下播放，按你选的模式随机或循环。</p>
       </header>
 
       <div class="music-player sheet sheet--ruled" data-music data-reveal>
@@ -308,7 +308,7 @@
           <div class="music-player__now">
             <p class="music-player__eyebrow">NOW PLAYING · 现在</p>
             <p class="music-player__track" data-music-track>这一页，还很安静</p>
-            <p class="music-player__meta" data-music-meta>轻音乐 · 8 支曲子 · 随机播放</p>
+            <p class="music-player__meta" data-music-meta>轻音乐 · 10 支曲子 · 随机播放</p>
             <div class="music-player__bar" aria-hidden="true"><i class="music-player__fill" data-music-progress></i></div>
             <p class="music-player__hint">
               <span data-music-state aria-live="polite">点「播放」开始，音量可以随时调</span>
@@ -329,10 +329,17 @@
           <button type="button" class="music-iconbtn" data-music-next aria-label="下一首">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 6v12l9-6-9-6Z" stroke-linejoin="round"/><path d="M18 6v12" stroke-linecap="round"/></svg>
           </button>
-          <button type="button" class="music-iconbtn music-iconbtn--toggle" data-music-shuffle aria-pressed="true" aria-label="随机播放">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h3.5l9 10H20" stroke-linecap="round"/><path d="M17.5 4.8 20 7l-2.5 2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17h3.5l2.6-2.9" stroke-linecap="round"/><path d="M13.9 9.9 16.5 7H20" stroke-linecap="round"/><path d="M17.5 14.8 20 17l-2.5 2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>随机</span>
-          </button>
+          <label class="music-mode">
+            <span class="music-mode__text">模式</span>
+            <span class="music-mode__box">
+              <select class="music-mode__select" data-music-mode aria-label="播放模式">
+                <option value="repeat-all">列表循环</option>
+                <option value="shuffle" selected>随机播放</option>
+                <option value="repeat-one">单曲循环</option>
+              </select>
+              <svg class="ico music-mode__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </label>
           <label class="music-vol">
             <span class="music-vol__text">音量</span>
             <input type="range" class="music-vol__range" data-music-volume min="0" max="100" step="1" value="55" aria-label="音量">
@@ -340,7 +347,7 @@
         </div>
 
         <ol class="music-list" data-music-list aria-label="曲目单"></ol>
-        <p class="music-note">曲子是在浏览器里用振荡器现场合出来的，切歌不留文件；关掉页面就停。</p>
+        <p class="music-note">八支曲子是浏览器用振荡器现场合成的，另外两首是站内收录的音频；关掉页面就停。</p>
       </div>
     </div>
   </section>

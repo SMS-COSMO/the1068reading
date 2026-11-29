@@ -1485,19 +1485,63 @@
   outline: 2px solid hsl(var(--hue) 57% 36%);
   outline-offset: 2px;
 }
-/* 带文字的开关（随机）：宽度自适应 */
-.music-iconbtn--toggle {
-  width: auto;
-  min-width: 42px;
-  padding: 0 12px;
+/* 播放模式选择框：列表循环 / 随机播放 / 单曲循环 */
+.music-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
 }
-.music-iconbtn--toggle[aria-pressed="true"] {
-  background: var(--accent-a12);
-  border-color: var(--accent-a40);
-  color: hsl(var(--hue) 52% 32%);
+.music-mode__text {
+  font-size: 12px;
+  line-height: 1;
+  color: var(--ink-3);
+  white-space: nowrap;
 }
-.music-iconbtn--toggle[aria-pressed="true"]:hover {
-  background: var(--accent-a22);
+.music-mode__box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--surface-1);
+  transition: background 0.24s, border-color 0.24s, box-shadow 0.3s;
+}
+.music-mode__box:hover {
+  background: var(--paper-3);
+  border-color: var(--line-3);
+}
+.music-mode__box:focus-within {
+  outline: 2px solid hsl(var(--hue) 57% 36%);
+  outline-offset: 2px;
+}
+.music-mode__select {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 42px;
+  padding: 0 32px 0 12px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;              /* iOS 上小于 16px 聚焦会放大页面 */
+  line-height: 1;
+  cursor: pointer;
+}
+.music-mode__select::-ms-expand { display: none; }
+.music-mode__caret {
+  position: absolute;
+  right: 9px;
+  width: 15px;
+  height: 15px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+/* 窄屏省掉「模式」两个字，给选择框让出宽度 */
+@media (max-width: 559px) {
+  .music-mode__text { display: none; }
 }
 
 /* ---------------- 音量 ---------------- */

@@ -560,20 +560,37 @@ async function main() {
     /<script src="js\/music\.js" defer><\/script>/.test(homeHtml));
   assert('没有 <audio> / autoplay（默认不播放）',
     !/<audio[\s>]/i.test(homeHtml) && !/autoplay/i.test(homeHtml));
-  assert('没有音频文件外链（mp3/m4a/ogg/wav）',
-    !/["'][^"']+\.(mp3|m4a|ogg|oga|wav|flac)["']/i.test(homeHtml));
+  assert('播放模式是选择框，三档齐全（列表循环 / 随机播放 / 单曲循环）',
+    /data-music-mode/.test(homeHtml) && /value="repeat-all"[^>]*>列表循环/.test(homeHtml) &&
+    /value="shuffle"[^>]*>随机播放/.test(homeHtml) && /value="repeat-one"[^>]*>单曲循环/.test(homeHtml));
 
   const musicJs = fs.existsSync(musicPath) ? fs.readFileSync(musicPath, 'utf8') : '';
   assert('js/music.js 存在且非空', musicJs.length > 2000, '字节 ' + musicJs.length);
-  assert('music.js 不联网、不加载音频（无 fetch / XHR / new Audio）',
-    !/\bfetch\s*\(/.test(musicJs) && !/XMLHttpRequest/.test(musicJs) && !/new\s+Audio\s*\(/.test(musicJs));
+
+  /* 音频只允许站内 assets/music/ 下的收录曲，不允许任何第三方音乐源 */
+  const audioRefs = (musicJs.match(/["']([^"']+\.(?:mp3|m4a|ogg|oga|wav|flac))["']/gi) || [])
+    .map((x) => x.replace(/["']/g, ''));
+  assert('音频只引用站内 assets/music/ 下的两首收录曲',
+    audioRefs.length === 2 && audioRefs.every((u) => u.indexOf('assets/music/') === 0),
+    audioRefs.join('、'));
+  assert('收录曲文件真实存在且是 mp3（>1MB）',
+    audioRefs.every((u) => {
+      const p = path.join(MAIN, u);
+      return fs.existsSync(p) && fs.statSync(p).size > 1000000;
+    }),
+    audioRefs.map((u) => (fs.existsSync(path.join(MAIN, u)) ? fs.statSync(path.join(MAIN, u)).size : 'missing')).join('、'));
+  assert('music.js 里没有第三方音乐域名 / CDN',
+    !/https?:\/\//.test(musicJs), (musicJs.match(/https?:\/\/[^"'\s]+/g) || []).join('、'));
+
   assert('music.js 挂到 window.RM.music 并暴露 init',
     /RM\.music\s*=/.test(musicJs) && /init\s*:/.test(musicJs));
-  assert('music.js 里有 8 支曲目',
-    (musicJs.match(/name:\s*'/g) || []).length >= 8,
+  assert('music.js 里有 10 支曲目（2 收录 + 8 合成）',
+    (musicJs.match(/name:\s*'/g) || []).length >= 10,
     'name 字段 ' + (musicJs.match(/name:\s*'/g) || []).length);
   assert('music.js 默认随机、默认不自动播放（无自动 start）',
-    /rm-music-shuffle/.test(musicJs) && !/window\.onload[\s\S]{0,80}\.play\(/.test(musicJs));
+    /rm-music-mode/.test(musicJs) && !/window\.onload[\s\S]{0,80}\.play\(/.test(musicJs));
+  assert('三种播放模式都在代码里（列表循环/随机/单曲循环）',
+    /'repeat-all'/.test(musicJs) && /'shuffle'/.test(musicJs) && /'repeat-one'/.test(musicJs));
 }
 
 /* ==========================================================================
