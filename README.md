@@ -15,11 +15,11 @@
 
 | 页面 | 说明 |
 | --- | --- |
-| `index.html` | 第一章 · 台灯下的书桌：摊开的书、图书馆索引卡数据条、目录（四个入口）、卷首语、书架上的六本书（奖品）、四章流程 |
+| `index.html` | 第一章 · 台灯下的书桌：标题右侧一本**可拖动、可翻开**的 3D 书、图书馆索引卡数据条、目录（四个入口）、卷首语、书架上的六本书（奖品）、四章流程 |
 | `explore.html` | 第二章 · 星图：流星信息流（摊开的观察本）、星系（书架上的一格）、行星带（目录检索：搜索/排序/筛选/加载更多）、星榜（藏书票） |
 | `submit.html` | 第三章 · 发射台：稿纸表单、借阅卡式的「我的投稿」、状态印章、星榜名次 |
 | `quiz.html` | 第四章 · 趣味问答：Emoji 猜书名 / 成语 + 金句填空 / 诗词接龙，纯前端，成绩存本机 |
-| `ask.html` | 第五章 · 问书：AI 图书问答。问「读什么」「怎么读」「书评怎么写」，导读员逐字回答并会引用站内书评 | 
+| `ask.html` | 第五章 · 问书：AI 图书问答。问「读什么」「怎么读」「书评怎么写」，导读员逐字回答并会引用站内书评；页面上可切**模型**与**思考强度**，对话卡下方显示**今日剩余导读额度** |
 | `post.html` | 行星详情：一整页书（首字下沉、大引号、图书卡、页边批注、评论） |
 | `404.html` | 「这一页被撕掉了」 |
 
@@ -100,19 +100,23 @@ node tools/render.mjs http://127.0.0.1:4173 .render
 
 ## AI 导读员（问书）
 
-`ask.html` 的问答只请求**同源** `/api/chat`，由 Cloudflare Pages Function 原样转发给一个**没有公网地址的 Worker**（服务绑定），再由 Worker 调用 Workers AI：
+`ask.html` 的问答只请求**同源** `/api/chat`，由 Cloudflare Pages Function 原样转发给一个**没有公网地址的 Worker**（服务绑定），再由 Worker 调用四个**免密钥**的 OpenAI 兼容上游：
 
 ```
 浏览器 → /api/chat（Pages Function，只转发） → reading-month-ai（Worker，无 route / workers.dev 关闭）
                                               ├─ 系统提示词 + 站内书目
+                                              ├─ 联网检索：预检索 + 模型可调用的 web_search 工具
                                               ├─ 输入审核（注入 / 越权 / 违规词 / 300 字上限）
                                               ├─ 流式输出审核（网址 / 邮箱 / 手机号 / 代码块 / 900 字上限）
-                                              ├─ 限流与并发（单 IP 4/分、25/时，全局 800/天，并发 3 排队）
-                                              └─ 上游轮换（Workers AI 多模型；429/5xx 自动换）
+                                              ├─ 限流、并发与每日额度（单 IP 4/分、25/时，全局 800/天，并发 3 排队）
+                                              └─ 上游轮换：Kilo 匿名层 → OVHcloud → Pollinations → KeylessAI
+                                                 429 / 402 / 5xx / 空输出都会自动换下一个并冷却
 ```
 
 - 系统提示词与审核词表**只存在于 Worker**，不会随静态站公开
-- 回答由 AI 生成，可能出错，页面已标注「结论请以原书为准」；问题内容会发送到 Cloudflare Workers AI 用于生成回答，不做其他留存
+- 页面上可以选**模型**（默认「自动」）和**思考强度**（低 / 中 / 高，默认中）；强度决定回答长度、检索轮数与是否把 `reasoning` 传给上游
+- 对话卡下方显示「今日导读额度剩余 N 次 · 本分钟还可问 M 次」（本站闸门，不代表上游额度）
+- 回答由 AI 生成，可能出错，页面已标注「结论请以原书为准」；问题内容会发送到上述公开 AI 上游用于生成回答，不做其他留存
 - GitHub Pages 备份站和本地（没有 Pages Functions）会自动进「演示模式」，用站内书目做匹配回答，并明确标注
 
 ## 设计
@@ -120,6 +124,7 @@ node tools/render.mjs http://127.0.0.1:4173 .render
 - **纸上星光**：米白纸底 + 墨色字 + 台灯暖光 + 星系深墨彩；`hsl(var(--hue) S% L%)` 的明度一律 ≤ 50（浅底才有对比度），阴影用暖褐不用纯黑
 - **读书元素即组件**：`css/books.css` 提供 20 个造型组件（`.obook` `.book-spine` `.bookshelf` `.sheet` `.ribbon` `.stamp` `.exlibris` `.toc` `.pagenum` `.chap` `.quote-lead` `.rule-orn` `.marginalia` `.dropcap` `.lamp-pool` `.index-card`…），页面只负责摆放
 - 行星是纯 CSS 画的（渐变 + 表面纹理 + 光环 + 纸面接触阴影），不加图片、不加请求
+- 首页首屏标题右侧有一本纯 CSS 3D 的书（无 three.js、无模型文件）：可上下左右拖动旋转、点击翻开，闭合 / 摊开 / 翻页三态自动轮换；`prefers-reduced-motion` 下不自动播放
 - 动效：墨点星野、流星墨痕、书签丝带、行星漂浮、进场揭示，全部尊重 `prefers-reduced-motion`
 - 移动端优先：360px 起可用，触屏目标 ≥40px，输入框 16px，毛玻璃有实底降级，`100svh` 有 `100vh` 回落
 
@@ -130,9 +135,9 @@ node tools/render.mjs http://127.0.0.1:4173 .render
 | 平台 | 地址 | 重建时间 |
 | --- | --- | --- |
 | Cloudflare Pages（主） | https://reading-month.pages.dev | 30–60 秒 |
+| GitHub Pages（备） | https://yykkxx.github.io/reading-month/ | 30–90 秒 |
 
 > 只有 Cloudflare Pages 上有 `/api/chat`（Pages Functions + 服务绑定）；GitHub Pages 是纯静态备份，问书页在那里是演示模式。
-| GitHub Pages（备） | https://yykkxx.github.io/reading-month/ | 30–90 秒 |
 
 注意 Cloudflare Pages 会把 `/xxx.html` 308 重定向到 `/xxx`（站内链接不用改，浏览器会跟）。`_headers` 只对 Cloudflare Pages 生效。
 

@@ -83,12 +83,63 @@
     </div>
 
     <div class="hero__inner wrap">
-      <div class="hero__copy">
-        <p class="chap hero__kicker" data-reveal><span class="chap__no">01</span>第一章 · 台灯下的书桌</p>
-        <h1 class="hero__title display">
-          <span class="hero__line">把书读成</span>
-          <span class="hero__line hero__line--accent">一片星空</span>
-        </h1>
+      <!-- 章节眉标：单独占一行，不能被右边的书挤到换行 -->
+      <p class="chap hero__kicker" data-reveal><span class="chap__no">01</span>第一章 · 台灯下的书桌</p>
+
+      <!-- 标题：左边是「把书读成 / 一片星空」，右边就是那本立体的书（手机同排） -->
+      <h1 class="hero__title display">
+        <span class="hero__line">把书读成</span>
+        <span class="hero__line hero__line--accent">一片星空</span>
+      </h1>
+
+      <!-- 立体书：纯 CSS 3D 立方体（封面 / 封底 / 书脊 / 书口 / 天头 / 地脚），js/book3d.js 只写变量 -->
+      <div class="hero__stage">
+        <div class="book3d" id="book3d" role="button" tabindex="0" data-book3d
+             aria-label="立体的书本模型：按住上下左右拖动或用方向键旋转，轻点或按回车翻开封面">
+          <div class="book3d__scene" data-book-scene aria-hidden="true">
+            <span class="book3d__shadow"></span>
+            <div class="book3d__pivot" data-book-pivot>
+              <div class="book3d__book">
+                <span class="book3d__face book3d__book-back"></span>
+                <span class="book3d__face book3d__fore-edge"></span>
+                <span class="book3d__face book3d__head-edge"></span>
+                <span class="book3d__face book3d__tail-edge"></span>
+                <div class="book3d__face book3d__inner-page">
+                  <span class="book3d__inkmotes">
+                    <span></span><span></span><span></span><span></span><span></span>
+                  </span>
+                </div>
+                <span class="book3d__face book3d__leaf book3d__leaf--b"></span>
+                <span class="book3d__face book3d__leaf book3d__leaf--a"></span>
+                <span class="book3d__face book3d__spine">
+                  <span class="book3d__spine-title">COSMO · 读书月 · 2026</span>
+                </span>
+                <div class="book3d__cover">
+                  <span class="book3d__face book3d__cover-face">
+                    <span class="book3d__cover-rule"></span>
+                    <span class="book3d__cover-kicker">COSMO</span>
+                    <svg class="book3d__cover-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M12 2.4 13.5 9.6 21 12 13.5 14.4 12 21.6 10.5 14.4 3 12 10.5 9.6Z" fill="currentColor"/>
+                    </svg>
+                    <span class="book3d__cover-title">读书月</span>
+                    <span class="book3d__cover-sub">READING MONTH</span>
+                    <span class="book3d__cover-rule book3d__cover-rule--low"></span>
+                    <span class="book3d__cover-year">2026</span>
+                  </span>
+                  <span class="book3d__face book3d__cover-inside">
+                    <span class="book3d__exlibris">EX · LIBRIS</span>
+                    <span class="book3d__exlibris-line"></span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="marginalia hero__stage-note" aria-hidden="true"><span class="note--closed">合上的那一本 · 拖动翻看，轻点翻开</span><span class="note--open">翻开的那一页 · 拖动翻看，轻点合上</span></p>
+      </div>
+
+      <!-- 左栏下半：正文、按钮、数据 -->
+      <div class="hero__body">
         <p class="hero__lede" data-reveal data-reveal-delay="140">
           每本书是一颗行星，每个读者是一条轨道。写下你的一句推荐，它就会被点亮、被看见、被别人的目光经过。
         </p>
@@ -113,24 +164,6 @@
           <span class="divider-dot" aria-hidden="true"></span>
           <span id="heroClock">正在接收信号…</span>
         </p>
-      </div>
-
-      <div class="hero__stage" aria-hidden="true">
-        <div class="obook">
-          <span class="obook__page obook__page--l"></span>
-          <span class="obook__page obook__page--r"></span>
-          <span class="obook__gutter"></span>
-          <span class="obook__block"></span>
-          <span class="ribbon ribbon--long" style="--hue:38"></span>
-          <span class="obook__motes">
-            <span class="obook__mote" style="left:34%;top:52%;--dx:18px"></span>
-            <span class="obook__mote" style="left:41%;top:44%;--dx:-12px"></span>
-            <span class="obook__mote" style="left:48%;top:58%;--dx:24px"></span>
-            <span class="obook__mote" style="left:56%;top:48%;--dx:-20px"></span>
-            <span class="obook__mote" style="left:63%;top:56%;--dx:10px"></span>
-          </span>
-        </div>
-        <p class="marginalia hero__stage-note">摊开的那一页 · 2026 读书月</p>
       </div>
     </div>
 
@@ -373,5 +406,6 @@
 <script src="js/api.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/home.js"></script>
+<script src="js/book3d.js" defer></script>
 </body>
 </html>

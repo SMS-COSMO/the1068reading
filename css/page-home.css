@@ -57,15 +57,40 @@
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(22px, 4vw, 38px);
-  align-items: center;
+  /* 手机也是「左标题 / 右立体书」：书在标题这一行的右边，不另占一行。
+   * 眉标单独跨整行，免得被右边那本书挤到换行。 */
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "kicker kicker"
+    "title  stage"
+    "body   body";
+  column-gap: clamp(6px, 2vw, 18px);
+  row-gap: clamp(10px, 2vw, 16px);
+  align-items: start;
 }
-@media (min-width: 940px) {
+.hero__kicker { grid-area: kicker; margin-bottom: 0; }
+.hero__title { grid-area: title; min-width: 0; }
+.hero__body { grid-area: body; min-width: 0; }
+.hero__stage {
+  grid-area: stage;
+  align-self: center;
+  justify-self: end;
+  min-width: 0;
+}
+/* 桌面：标题与正文在左，书在右（整块垂直居中） */
+@media (min-width: 861px) {
   .hero__inner {
-    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
-    gap: clamp(28px, 4vw, 56px);
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    grid-template-areas:
+      "kicker stage"
+      "title  stage"
+      "body   stage";
+    column-gap: clamp(20px, 3vw, 48px);
+    row-gap: clamp(6px, 1.2vw, 12px);
+    align-items: center;
   }
+  .hero__body { align-self: start; }
+  .hero__stage { align-self: center; justify-self: center; }
 }
 
 .hero__kicker { margin-bottom: 14px; }
@@ -158,84 +183,419 @@
 }
 .hero__meta b { color: var(--ink-2); font-weight: 500; }
 
-/* 摊开的书：首屏主视觉 */
+/* ============================== 首屏：台灯下立着的一本书（纯 CSS 3D） ==============================
+ * 一个六面的书立方：封面 / 封底 / 书脊 / 书口 / 天头 / 地脚。
+ * 旋转：js/book3d.js 写 --yaw / --pitch / --lift（只写变量，不碰布局）。
+ * 点开：.is-open 让封面绕书脊翻开、两页书页跟着翻动。
+ * 颜色：书封面用星系深墨彩（L ≤ 30），烫金用赭（hue 38），阴影一律暖褐 rgb(72 52 24 / …)。
+ * ============================================================================ */
 .hero__stage {
   position: relative;
   z-index: 2;
   display: grid;
   justify-items: center;
   gap: 6px;
-  padding-top: 8px;
+  min-width: 0;
 }
-.hero__stage::before {
-  /* 书压在桌面上的暖影 */
-  content: "";
+
+.book3d {
+  --bw: clamp(66px, calc(26vw - 14px), 104px);  /* 书宽（手机主战场：360/390 约 90–100） */
+  --bh: calc(var(--bw) * 1.42);              /* 书高 */
+  --bt: calc(var(--bw) * 0.15);              /* 书厚 */
+  --bt-half: calc(var(--bt) / 2);
+  --bt-back: calc(var(--bt) / -2);
+  --yaw: 17deg;                              /* 静止朝向：书脊略朝观者 */
+  --pitch: -7deg;                            /* 略微俯视，露出天头书页 */
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: calc(var(--bw) * 1.12);
+  min-width: 0;
+  color: hsl(38 58% 66%);
+}
+.book3d:focus { outline: none; }
+.book3d:focus-visible {
+  outline: 2px solid hsl(var(--hue) 48% 40% / 0.55);
+  outline-offset: 8px;
+  border-radius: 16px;
+}
+
+/* 舞台：透视 + 只在这一块接管触摸手势（页面其它地方照常滚动） */
+.book3d__scene {
+  position: relative;
+  /* 只在这块接管手势：比书略大一圈，剩下的页面空间照常能滑 */
+  width: calc(var(--bw) * 1.12);
+  height: calc(var(--bh) * 1.08);
+  perspective: 1080px;
+  perspective-origin: 50% 42%;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.book3d.is-dragging .book3d__scene { cursor: grabbing; }
+
+/* 书压在桌面上的暖影（暖褐，不是纯黑） */
+.book3d__shadow {
   position: absolute;
-  left: 4%;
-  right: 4%;
-  top: 22%;
-  bottom: 8%;
-  z-index: -1;
+  transition: width 0.55s var(--ease), opacity 0.55s var(--ease);
+  left: 50%;
+  top: calc(50% + var(--bh) * 0.5 + 6px);
+  width: calc(var(--bw) * 1.12);
+  height: calc(var(--bw) * 0.3);
+  transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(58% 60% at 50% 50%, hsl(28 46% 32% / 0.2), transparent 74%);
-  filter: blur(20px);
-}
-.hero__stage .obook {
-  filter: drop-shadow(0 24px 30px hsl(30 44% 26% / 0.22));
-  width: min(660px, 100%);
-  aspect-ratio: 16 / 10.4;
-}
-/* 让两页靠得更近：中缝是折痕，不是两本笔记的缝 */
-.hero__stage .obook__page {
-  top: 9%;
-  height: 82%;
-  width: 47.6%;
-  box-shadow:
-    0 20px 38px -30px hsl(30 44% 22% / 0.75),
-    inset 0 0 0 1px hsl(30 32% 38% / 0.16);
-}
-.hero__stage .obook__page--l { left: 2.2%; }
-.hero__stage .obook__page--r { right: 2.2%; }
-.hero__stage .obook__gutter {
-  width: 10%;
-  filter: blur(3px);
-  background: radial-gradient(56% 100% at 50% 50%, hsl(30 42% 26% / 0.36), transparent 76%);
-}
-.hero__stage .obook__block {
-  left: 5%;
-  right: 5%;
-  bottom: 5%;
-  background: linear-gradient(180deg, hsl(30 26% 72% / 0.72), hsl(30 24% 52% / 0.5));
-}
-.obook__motes {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    rgb(72 52 24 / 0.3),
+    rgb(72 52 24 / 0.13) 56%,
+    transparent 78%
+  );
+  filter: blur(9px);
   pointer-events: none;
 }
-.hero__stage .ribbon {
-  right: 22%;
-  height: 58px;
+
+/* 旋转层：JS 写内联 transform，静止时用上面的 --yaw / --pitch */
+.book3d__pivot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--bw);
+  height: var(--bh);
+  margin-left: calc(var(--bw) / -2);
+  margin-top: calc(var(--bh) / -2);
+  transform-style: preserve-3d;
+  transform: translateY(0) rotateX(var(--pitch)) rotateY(var(--yaw));
 }
+.book3d__book {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  /* 缩放锚在右边缘：翻开时整本往右收，书页甩出去也不会压到左边的标题 */
+  transform-origin: 100% 50%;
+  transition: transform 0.62s cubic-bezier(0.3, 0.86, 0.24, 1);
+}
+
+/* ---- 书立方的六个面 ---- */
+.book3d__face { position: absolute; display: block; }
+
+/* 封底（只有转过很大的角度才会露一点） */
+.book3d__book-back {
+  inset: 0;
+  transform: translateZ(var(--bt-back)) rotateY(180deg);
+  border-radius: 2px 5px 5px 2px;
+  background: linear-gradient(155deg, hsl(var(--hue) 24% 22%), hsl(var(--hue) 26% 15%));
+  box-shadow: inset 0 0 0 1px hsl(38 40% 46% / 0.18);
+}
+
+/* 书口（右侧切面）：一叠纸的横向纹理 */
+.book3d__fore-edge {
+  top: 0;
+  right: 0;
+  width: var(--bt);
+  height: 100%;
+  transform-origin: 100% 50%;
+  transform: translateZ(var(--bt-back)) rotateY(90deg);
+  background:
+    repeating-linear-gradient(90deg, hsl(30 32% 72%) 0 1px, hsl(40 44% 90%) 1px 3px),
+    hsl(40 40% 88%);
+  box-shadow: inset 0 0 14px rgb(72 52 24 / 0.22);
+}
+
+/* 天头 / 地脚（上下切面）：同样是书页叠层，地脚压暗一点 */
+.book3d__head-edge {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--bt);
+  transform-origin: 50% 0;
+  transform: translateZ(var(--bt-back)) rotateX(90deg);
+  background:
+    repeating-linear-gradient(180deg, hsl(30 30% 72%) 0 1px, hsl(40 44% 91%) 1px 3px),
+    hsl(40 40% 89%);
+  box-shadow: inset 0 0 12px rgb(72 52 24 / 0.18);
+}
+.book3d__tail-edge {
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: var(--bt);
+  transform-origin: 50% 100%;
+  transform: translateZ(var(--bt-back)) rotateX(-90deg);
+  background:
+    repeating-linear-gradient(180deg, hsl(30 28% 62%) 0 1px, hsl(38 36% 82%) 1px 3px),
+    hsl(36 32% 80%);
+  box-shadow: inset 0 0 14px rgb(72 52 24 / 0.3);
+}
+
+/* 书脊：墨色布面 + 烫金竖排小字 */
+.book3d__spine {
+  top: 0;
+  left: 0;
+  width: var(--bt);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transform-origin: 0 50%;
+  transform: translateZ(var(--bt-back)) rotateY(-90deg);
+  background:
+    linear-gradient(180deg, hsl(var(--hue) 26% 21%), hsl(var(--hue) 30% 14%) 52%, hsl(var(--hue) 26% 20%)),
+    hsl(var(--hue) 28% 18%);
+  box-shadow:
+    inset 0 0 0 1px hsl(38 44% 50% / 0.22),
+    inset 0 0 18px rgb(72 52 24 / 0.34);
+}
+.book3d__spine-title {
+  writing-mode: vertical-rl;
+  font-family: var(--font-serif);
+  font-size: max(7px, calc(var(--bw) * 0.044));
+  letter-spacing: 0.16em;
+  line-height: 1;
+  color: hsl(38 56% 64% / 0.94);
+  white-space: nowrap;
+}
+
+/* 摊开时看到的第一页（书页块正面）：米白纸 + 墨线 + 几点墨星 */
+.book3d__inner-page {
+  inset: 0;
+  overflow: hidden;
+  border-radius: 2px 5px 5px 2px;
+  transform: translateZ(calc(var(--bt-half) - 1px));
+  background:
+    linear-gradient(90deg, rgb(72 52 24 / 0.2) 0%, rgb(72 52 24 / 0.05) 9%, transparent 18%),
+    linear-gradient(180deg, #fffdf7, hsl(38 34% 92%));
+  box-shadow: inset 0 0 0 1px rgb(72 52 24 / 0.1);
+}
+.book3d__inner-page::before {
+  content: "";
+  position: absolute;
+  inset: 15% 13% 20%;
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgb(72 52 24 / 0.16) 0 2px,
+    transparent 2px 12px
+  );
+  -webkit-mask-image: linear-gradient(180deg, #000 0 54%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0 54%, transparent 100%);
+}
+.book3d__inkmotes { position: absolute; inset: 0; }
+.book3d__inkmotes span {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: hsl(var(--hue) 52% 34% / 0.7);
+  box-shadow: 0 0 0 2px hsl(var(--hue) 52% 34% / 0.12);
+}
+.book3d__inkmotes span:nth-child(1) { left: 24%; top: 24%; }
+.book3d__inkmotes span:nth-child(2) { left: 62%; top: 20%; width: 2px; height: 2px; }
+.book3d__inkmotes span:nth-child(3) { left: 44%; top: 38%; width: 4px; height: 4px; }
+.book3d__inkmotes span:nth-child(4) { left: 70%; top: 46%; }
+.book3d__inkmotes span:nth-child(5) { left: 33%; top: 52%; width: 2px; height: 2px; }
+
+/* 翻动的书页：两页错开，点开时先抬起来再落下 */
+.book3d__leaf {
+  inset: 0;
+  transform-origin: 0 50%;
+  border-radius: 2px 5px 5px 2px;
+  background:
+    repeating-linear-gradient(180deg, rgb(72 52 24 / 0.1) 0 1px, transparent 1px 11px),
+    linear-gradient(90deg, rgb(72 52 24 / 0.16) 0%, transparent 14%),
+    linear-gradient(180deg, #fffdf7, hsl(38 30% 90%));
+  box-shadow: inset 0 0 0 1px rgb(72 52 24 / 0.1);
+  transition: transform 0.62s cubic-bezier(0.3, 0.86, 0.24, 1);
+}
+.book3d__leaf--a { transform: translateZ(calc(var(--bt-half) - 2px)) rotateY(0deg); }
+.book3d__leaf--b { transform: translateZ(calc(var(--bt-half) - 4px)) rotateY(0deg); }
+
+/* 封面：绕书脊（左边缘）翻开 */
+.book3d__cover {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 0 50%;
+  transform: translateZ(var(--bt-half)) rotateY(0deg);
+  transition: transform 0.62s cubic-bezier(0.3, 0.86, 0.24, 1);
+}
+.book3d__cover-face,
+.book3d__cover-inside {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.book3d__cover-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--bw) * 0.045);
+  padding: calc(var(--bw) * 0.1);
+  border-radius: 2px 5px 5px 2px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 78% at 16% 4%, hsl(42 60% 72% / 0.16), transparent 58%),
+    linear-gradient(152deg, hsl(var(--hue) 26% 28%) 0%, hsl(var(--hue) 32% 17%) 58%, hsl(var(--hue) 24% 22%) 100%);
+  box-shadow:
+    inset 0 0 0 1px hsl(38 48% 54% / 0.26),
+    inset 0 -24px 34px -30px rgb(72 52 24 / 0.9);
+}
+.book3d__cover-rule {
+  flex: 0 0 auto;
+  width: 46%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    hsl(38 54% 58% / 0.85) 18%,
+    hsl(38 54% 58% / 0.85) 82%,
+    transparent
+  );
+}
+.book3d__cover-kicker {
+  font-family: var(--font-mono);
+  font-size: calc(var(--bw) * 0.046);
+  line-height: 1;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  color: hsl(38 52% 60% / 0.92);
+}
+.book3d__cover-star {
+  flex: 0 0 auto;
+  width: calc(var(--bw) * 0.1);
+  height: calc(var(--bw) * 0.1);
+  color: hsl(38 58% 64%);
+  opacity: 0.9;
+}
+.book3d__cover-title {
+  font-family: var(--font-serif);
+  font-size: calc(var(--bw) * 0.185);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  color: hsl(38 62% 68%);
+}
+.book3d__cover-sub {
+  font-family: var(--font-mono);
+  font-size: calc(var(--bw) * 0.036);
+  line-height: 1;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  color: hsl(38 46% 56% / 0.9);
+}
+.book3d__cover-rule--low { width: 62%; opacity: 0.7; }
+.book3d__cover-year {
+  position: absolute;
+  bottom: calc(var(--bw) * 0.08);
+  font-family: var(--font-mono);
+  font-size: calc(var(--bw) * 0.034);
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: hsl(38 40% 52% / 0.85);
+}
+
+/* 封面的内侧：翻开后是一张藏书票 */
+.book3d__cover-inside {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--bw) * 0.05);
+  border-radius: 5px 2px 2px 5px;
+  transform: rotateY(180deg);
+  background:
+    radial-gradient(90% 62% at 84% 8%, rgb(255 253 247 / 0.9), transparent 70%),
+    linear-gradient(200deg, hsl(38 42% 92%), hsl(34 32% 84%));
+  box-shadow:
+    inset 0 0 0 1px rgb(72 52 24 / 0.14),
+    inset 14px 0 26px -20px rgb(72 52 24 / 0.6);
+}
+.book3d__exlibris {
+  padding: calc(var(--bw) * 0.035) calc(var(--bw) * 0.05);
+  border: 1px solid hsl(28 36% 40% / 0.35);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: calc(var(--bw) * 0.038);
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  color: hsl(28 42% 34% / 0.72);
+}
+.book3d__exlibris-line {
+  width: 34%;
+  height: 1px;
+  background: hsl(28 34% 42% / 0.3);
+}
+
+/* 点开：封面翻开、两页书页跟着翻；整本右移并收一点，翻开后仍在舞台里 */
+.book3d.is-open .book3d__book {
+  transform: translateY(calc(var(--bh) * -0.12)) scale(0.94);
+}
+.book3d.is-open .book3d__shadow {
+  width: calc(var(--bw) * 1.2);
+  opacity: 0.9;
+}
+.book3d.is-open .book3d__cover { transform: translateZ(var(--bt-half)) rotateY(-88deg); }
+.book3d.is-open .book3d__leaf--a { transform: translateZ(calc(var(--bt-half) - 2px)) rotateY(-31deg); transition-delay: 0.05s; }
+.book3d.is-open .book3d__leaf--b { transform: translateZ(calc(var(--bt-half) - 4px)) rotateY(-62deg); transition-delay: 0.1s; }
+/* 翻开时把纸面压出一点暖边，米白纸才不会在米白纸底上糊成一片 */
+.book3d.is-open .book3d__inner-page,
+.book3d.is-open .book3d__leaf {
+  box-shadow:
+    inset 0 0 0 1px rgb(72 52 24 / 0.16),
+    3px 0 0 -1px rgb(72 52 24 / 0.14),
+    0 2px 0 -1px rgb(72 52 24 / 0.1);
+}
+
+/* 桌面悬停：封面掀开一条缝，提示这本可以翻 */
+@media (hover: hover) {
+  .book3d:not(.is-open):hover .book3d__cover {
+    transform: translateZ(var(--bt-half)) rotateY(-9deg);
+  }
+}
+
 .hero__stage-note {
-  margin-top: 2px;
+  margin-top: 0;
   text-align: center;
   font-size: 10.5px;
 }
+/* 小注跟着书的状态换一句（装饰文字，aria-hidden） */
+.hero__stage-note .note--open { display: none; }
+.book3d.is-open ~ .hero__stage-note .note--closed { display: none; }
+.book3d.is-open ~ .hero__stage-note .note--open { display: inline; }
 
+/* 小屏上这条墨线会压在标题上，干脆不画（元素留着，JS 照常动） */
 @media (max-width: 939px) {
-  .hero__stage { order: 2; }
-  .hero__stage .obook { width: min(430px, 100%); }
-  /* 小屏上这条墨线会压在标题上，干脆不画（元素留着，JS 照常动） */
   .hero__ship { opacity: 0; }
+}
+@media (min-width: 561px) {
+  .book3d { --bw: clamp(120px, 22vw, 148px); }
+}
+@media (min-width: 861px) {
+  .book3d { --bw: clamp(146px, 13vw, 188px); }
 }
 @media (max-width: 380px) {
   /* 360px 上两个按钮要并排，缩一点内边距就够 */
   .hero__acts .btn--lg { padding-inline: 24px; }
 }
-@media (max-width: 420px) {
-  .hero__stage .obook { width: 100%; }
-  .hero__stage .ribbon { right: 20%; height: 46px; }
+/* 280–300：书仍要站在标题右边，标题得让一点字号才排得下四个字 */
+@media (max-width: 340px) {
+  .hero__title { font-size: 38px; }
+}
+/* 小屏不放那句页边注：书已经很小，再占一行就挤了 */
+@media (max-width: 560px) {
+  .hero__stage-note { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .book3d__cover,
+  .book3d__leaf,
+  .book3d__book,
+  .book3d__shadow { transition: none; }
+  .book3d:not(.is-open):hover .book3d__cover { transform: translateZ(var(--bt-half)) rotateY(0deg); }
 }
 
 /* 下滑提示 */
@@ -728,3 +1088,102 @@
   .toc--portal .toc__row { min-height: 56px; }
   .site-foot__pagenum { min-height: 40px; display: flex; align-items: center; }
 }
+/* ============================== 立体书的三态：闭合立着 / 摊开变大 / 翻页往返 ==============================
+ * 状态都由 js/book3d.js 给 .book3d 加 class（is-closed / is-open / is-flipping）后由 CSS 描述，
+ * 这里只新增规则，不改上面的 hero 排版。
+ * 摊开时整本放大：缩放锚在右边缘，只往左、往上长，不会把标题挤走、也不会顶出视口。
+ * ============================================================================ */
+.book3d {
+  --open-scale: 1.26;                   /* 摊开时放大倍数（唯一允许变大的时刻） */
+  --sheet-ease: cubic-bezier(0.34, 0.04, 0.3, 1);
+}
+
+/* 摊开后：书页纸片的造型（由 JS 生成在 .book3d__book 里） */
+.book3d__sheet {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  border-radius: 2px 6px 6px 2px;
+  transform: translateZ(var(--sheet-z)) rotateY(0deg);
+  transition: transform 0.62s var(--sheet-ease);
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+  background:
+    repeating-linear-gradient(180deg, rgb(72 52 24 / 0.09) 0 1px, transparent 1px 9px),
+    linear-gradient(90deg, rgb(72 52 24 / 0.2) 0%, rgb(72 52 24 / 0.05) 9%, transparent 20%),
+    linear-gradient(180deg, #fffdf7, hsl(38 32% 91%));
+  box-shadow:
+    inset 0 0 0 1px rgb(72 52 24 / 0.1),
+    inset 0 -10px 18px -16px rgb(72 52 24 / 0.5);
+}
+/* 页角一点点压痕，翻开时有纸的手感 */
+.book3d__sheet::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 12%;
+  border-radius: 0 6px 6px 0;
+  background: linear-gradient(90deg, transparent, rgb(72 52 24 / 0.09));
+  pointer-events: none;
+}
+
+/* 摊开：整本放大（锚右边缘）、封面翻开到 108°，内页露出来 */
+.book3d.is-open .book3d__book,
+.book3d.is-flipping .book3d__book {
+  /* 放大锚在右下角：只往左、往上长，底边和页边注都留在原处 */
+  transform: translateY(calc(var(--bh) * -0.04)) scale(var(--open-scale));
+  transform-origin: 100% 100%;
+}
+.book3d.is-open .book3d__cover,
+.book3d.is-flipping .book3d__cover {
+  transform: translateZ(var(--bt-half)) rotateY(-108deg);
+}
+/* 摊开时内页（含墨星）和书页都露出来，纸边压一点暖影 */
+.book3d.is-open .book3d__inner-page,
+.book3d.is-flipping .book3d__inner-page {
+  box-shadow:
+    inset 0 0 0 1px rgb(72 52 24 / 0.16),
+    inset 0 -12px 20px -18px rgb(72 52 24 / 0.55);
+}
+/* 摊开的桌影铺开一点，仍旧是暖褐 */
+.book3d.is-open .book3d__shadow,
+.book3d.is-flipping .book3d__shadow {
+  width: calc(var(--bw) * 1.9 * var(--open-scale) / 1.26);
+  opacity: 0.95;
+}
+
+/* 摊开时书脊朝观者偏一点，看起来像「被翻开放在桌上」 */
+.book3d.is-open .book3d__spine,
+.book3d.is-flipping .book3d__spine { opacity: 0.85; }
+
+/* 翻页往返（is-flipping）时书页自己翻：JS 只写 rotateY，剩下的交给过渡 */
+.book3d.is-flipping .book3d__sheet { transition-duration: 0.66s; }
+
+@media (max-width: 560px) {
+  .book3d { --open-scale: 1.02; }
+}
+@media (max-width: 340px) {
+  .book3d { --open-scale: 0.98; }
+}
+@media (min-width: 561px) {
+  .book3d { --open-scale: 1.14; }
+}
+@media (min-width: 861px) {
+  .book3d { --open-scale: 1.3; }
+}
+
+/* 减动效：翻页瞬间到位，不播过渡；摊开也直接到位 */
+@media (prefers-reduced-motion: reduce) {
+  .book3d__sheet { transition: none; }
+  .book3d.is-open .book3d__book,
+  .book3d.is-flipping .book3d__book,
+  .book3d.is-open .book3d__cover,
+  .book3d.is-flipping .book3d__cover { transition: none; }
+}
+
+/* 摊开时那句页边注淡出：书正铺开，不再需要一行提示（它本来就只有一行，高度不变） */
+.book3d ~ .hero__stage-note { transition: opacity 0.4s var(--ease); }
+.book3d.is-open ~ .hero__stage-note,
+.book3d.is-flipping ~ .hero__stage-note { opacity: 0; }
