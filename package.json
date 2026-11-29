@@ -5,7 +5,7 @@
   "description": "COSMO 读书月 —— 纯静态站点（无构建、无运行时依赖）",
   "type": "module",
   "scripts": {
-    "serve": "python3 -m http.server 4173",
+    "serve": "node tools/serve.mjs",
     "render": "node tools/render.mjs",
     "mock": "node tools/mock-server.mjs",
     "test": "node tools/smoke.mjs"

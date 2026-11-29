@@ -547,25 +547,33 @@ async function main() {
   const health = await call('GET', '/api/health');
   assert('/api/health 探活 ok', health.json.ok === true && health.json.data.posts >= 60);
 
-  /* ===================== [10] 首页「灯下音乐」栏目 ===================== */
-  /* 纯静态断言：这个栏目不允许出现任何音频文件或第三方音乐源，
-     全部声音由 js/music.js 用 Web Audio 现场合成（版权与离线两件事都靠这条守住）。 */
-  group('[10] 首页「灯下音乐」栏目（静态契约）');
+  /* ===================== [10] 全站底部「灯下音乐」播放条 ===================== */
+  /* 音乐从首页中部的卡片改成每一页底部的播放条：静态契约要保证
+     ① 每页都挂了样式与脚本；② 只引用站内两首 mp3；③ 播放模式含自定义歌单；
+     ④ 没有任何自动播放。声音由 Web Audio 现场合成 + 站内 mp3 组成，没有第三方源。 */
+  group('[10] 全站底部「灯下音乐」播放条（静态契约）');
 
-  const homeHtml = fs.readFileSync(path.join(MAIN, 'index.html'), 'utf8');
-  const musicPath = path.join(MAIN, 'js', 'music.js');
-  assert('首页有 #music 栏目与 data-music 卡片',
-    /id="music"/.test(homeHtml) && /data-music\b/.test(homeHtml));
-  assert('首页引用了 js/music.js（defer）',
-    /<script src="js\/music\.js" defer><\/script>/.test(homeHtml));
-  assert('没有 <audio> / autoplay（默认不播放）',
-    !/<audio[\s>]/i.test(homeHtml) && !/autoplay/i.test(homeHtml));
-  assert('播放模式是选择框，三档齐全（列表循环 / 随机播放 / 单曲循环）',
-    /data-music-mode/.test(homeHtml) && /value="repeat-all"[^>]*>列表循环/.test(homeHtml) &&
-    /value="shuffle"[^>]*>随机播放/.test(homeHtml) && /value="repeat-one"[^>]*>单曲循环/.test(homeHtml));
+  const PAGES = ['index.html', 'explore.html', 'ask.html', 'submit.html', 'quiz.html', 'review.html', 'post.html', '404.html'];
+  const pageHtml = {};
+  for (const name of PAGES) pageHtml[name] = fs.readFileSync(path.join(MAIN, name), 'utf8');
 
-  const musicJs = fs.existsSync(musicPath) ? fs.readFileSync(musicPath, 'utf8') : '';
+  const missing = PAGES.filter((name) =>
+    pageHtml[name].indexOf('<link rel="stylesheet" href="css/music.css">') < 0 ||
+    pageHtml[name].indexOf('<script src="js/music.js" defer></script>') < 0);
+  assert('每一页都挂了 css/music.css 与 js/music.js（defer）', missing.length === 0, missing.join('、'));
+
+  assert('首页不再保留旧的音乐卡片（栏目已挪到全站底栏）',
+    !/class="music-sec"/.test(pageHtml['index.html']) && !/data-music-list/.test(pageHtml['index.html']));
+
+  const musicJs = fs.readFileSync(path.join(MAIN, 'js', 'music.js'), 'utf8');
+  const musicCss = fs.readFileSync(path.join(MAIN, 'css', 'music.css'), 'utf8');
   assert('js/music.js 存在且非空', musicJs.length > 2000, '字节 ' + musicJs.length);
+  assert('css/music.css 存在且非空', musicCss.length > 2000, '字节 ' + musicCss.length);
+
+  /* 脚本自己注入播放条与详情：契约断言这两个壳 + 展开按钮都在源码里 */
+  assert('脚本里注入播放条、播放详情与展开按钮',
+    /music-dock/.test(musicJs) && /data-music-panel/.test(musicJs) &&
+    /data-music-open/.test(musicJs) && /role="dialog"/.test(musicJs));
 
   /* 音频只允许站内 assets/music/ 下的收录曲，不允许任何第三方音乐源 */
   const audioRefs = (musicJs.match(/["']([^"']+\.(?:mp3|m4a|ogg|oga|wav|flac))["']/gi) || [])
@@ -579,18 +587,27 @@ async function main() {
       return fs.existsSync(p) && fs.statSync(p).size > 1000000;
     }),
     audioRefs.map((u) => (fs.existsSync(path.join(MAIN, u)) ? fs.statSync(path.join(MAIN, u)).size : 'missing')).join('、'));
-  assert('music.js 里没有第三方音乐域名 / CDN',
-    !/https?:\/\//.test(musicJs), (musicJs.match(/https?:\/\/[^"'\s]+/g) || []).join('、'));
+  assert('音乐脚本 / 样式里没有第三方域名或 CDN',
+    !/https?:\/\//.test(musicJs) && !/https?:\/\//.test(musicCss),
+    (musicJs + musicCss).match(/https?:\/\/[^"'\s]+/g)?.join('、') || '');
 
   assert('music.js 挂到 window.RM.music 并暴露 init',
     /RM\.music\s*=/.test(musicJs) && /init\s*:/.test(musicJs));
   assert('music.js 里有 10 支曲目（2 收录 + 8 合成）',
     (musicJs.match(/name:\s*'/g) || []).length >= 10,
     'name 字段 ' + (musicJs.match(/name:\s*'/g) || []).length);
-  assert('music.js 默认随机、默认不自动播放（无自动 start）',
-    /rm-music-mode/.test(musicJs) && !/window\.onload[\s\S]{0,80}\.play\(/.test(musicJs));
-  assert('三种播放模式都在代码里（列表循环/随机/单曲循环）',
-    /'repeat-all'/.test(musicJs) && /'shuffle'/.test(musicJs) && /'repeat-one'/.test(musicJs));
+
+  assert('四种播放模式齐全（列表循环 / 随机 / 单曲循环 / 自定义歌单）',
+    /'repeat-all'/.test(musicJs) && /'shuffle'/.test(musicJs) &&
+    /'repeat-one'/.test(musicJs) && /'custom'/.test(musicJs));
+
+  assert('自定义歌单默认只放两首收录曲（顺序/随机可选）',
+    /DEFAULT_PICKS\s*=\s*\['life-stream',\s*'whispers'\]/.test(musicJs) &&
+    /'in-order'/.test(musicJs) && /ORDER_MODES/.test(musicJs));
+
+  assert('默认不播放：没有 autoplay、AudioContext 只在播放时才创建',
+    !/autoplay/i.test(musicJs) && !/<audio[\s>]/i.test(PAGES.map((n) => pageHtml[n]).join('\n')) &&
+    !/window\.onload[\s\S]{0,80}\.play\(/.test(musicJs));
 }
 
 /* ==========================================================================

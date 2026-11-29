@@ -1,20 +1,27 @@
 /* ==========================================================================
- * music.js —— 灯下音乐：一页轻音乐
+ * music.js —— 灯下音乐：全站底部的播放条 + 播放详情
+ *
+ * 每一页底部都有一条固定的迷你播放条（点唱片/曲名展开播放详情），所以这个脚本
+ * 会在任意页面自行注入 DOM，不依赖页面里预先写好的标记。默认不播放：
+ * AudioContext 与 <audio> 都只在用户点「播放」时创建，刷新页面不会自己响。
  *
  * 曲目单里有两类曲子：
  *   1) 八支「现场合成」的轻音乐：浏览器用 Web Audio 振荡器实时合出来，
- *      不加载任何音频文件、没有版权素材；
+ *      不加载任何音频文件；
  *   2) 两首「收录」的曲子：站内 assets/music/ 下的 mp3（生命流 / 织于雾中的吟咏），
  *      用 <audio> 播放，接进同一条音量与电平链路。
- * 默认不播放——浏览器要求用户手势才能出声，所以 AudioContext 与 <audio> 都只在点「播放」时创建。
  *
  * 声音结构（节点图）：
  *   合成声部 → bus ─┬→ master → analyser → 压缩器 → 扬声器
  *                   └→ 混响支路（低通 3kHz → 卷积 2.2s）→ master
  *   <audio> ────────→ master（收录曲不进混响，保持原声）
  *
- * 播放模式：列表循环 / 随机播放（shuffle bag，一轮不重复）/ 单曲循环
- * 对外接口：window.RM.music = { init, play, pause, toggle, next, prev, setVolume, setMode, getState, tracks }
+ * 播放模式：列表循环 / 随机播放 / 单曲循环 / 自定义歌单
+ *   自定义歌单只放勾选过的曲子（默认是两首收录曲），内部再分「顺序 / 随机」。
+ *
+ * 对外接口：window.RM.music = { init, play, pause, toggle, next, prev, seekTo,
+ *            setVolume, setMode, setCustomPicks, setCustomOrder, open, close,
+ *            getState, tracks, modes }
  * ========================================================================== */
 (function () {
   'use strict';
@@ -28,24 +35,27 @@
    *   src    站内相对路径，dur 是秒（列表先显示它，拿到真实时长后会覆盖）
    *   ---- 合成曲 ----
    *   root   主音 MIDI（60 = 中央 C）
-   *   mode   调式（见 MODES）
+   *   mode   调式（见 SCALES）
    *   prog   每小节一个和弦，值是调式音阶上的级数（0 起）
    *   bpm    56–78，慢一点才像轻音乐
    *   bars   总小节数（24 小节 ≈ 74–99 秒）
    *   seed   随机种子：同一支曲子每次播放的旋律都一样
    *   bell   高音铃的点缀密度（0–1）
+   *   ---- 展示 ----
+   *   hue    这一支的纸面色相（唱片、进度、选中行都跟着它）
+   *   note   播放详情里的一行手记
    * ==================================================================== */
   var TRACKS = [
-    { id: 'life-stream', kind: 'file', name: '生命流', en: 'LIFE STREAM', src: 'assets/music/life-stream.mp3', dur: 196, note: '收录曲' },
-    { id: 'whispers', kind: 'file', name: '织于雾中的吟咏', en: 'WHISPERS IN MIST', src: 'assets/music/whispers-in-mist.mp3', dur: 135, note: '收录曲' },
-    { id: 'first-page', kind: 'synth', name: '台灯下的第一页', en: 'FIRST PAGE', root: 60, mode: 'major', prog: [0, 4, 5, 3], bpm: 72, bars: 24, seed: 1201, bell: 0.30 },
-    { id: 'rain-spine', kind: 'synth', name: '雨落书脊', en: 'RAIN ON SPINE', root: 57, mode: 'minor', prog: [0, 5, 2, 6], bpm: 64, bars: 24, seed: 2307, bell: 0.22 },
-    { id: 'old-letter', kind: 'synth', name: '旧信纸', en: 'OLD LETTER', root: 65, mode: 'major', prog: [0, 2, 3, 4], bpm: 68, bars: 24, seed: 3319, bell: 0.34 },
-    { id: 'night-chart', kind: 'synth', name: '夜航星图', en: 'NIGHT CHART', root: 62, mode: 'dorian', prog: [0, 3, 0, 6], bpm: 60, bars: 24, seed: 4421, bell: 0.26 },
-    { id: 'wood-tea', kind: 'synth', name: '木桌与茶', en: 'WOOD AND TEA', root: 67, mode: 'major', prog: [0, 5, 1, 4], bpm: 76, bars: 24, seed: 5531, bell: 0.18 },
-    { id: 'page-wind', kind: 'synth', name: '翻页的风', en: 'PAGE WIND', root: 64, mode: 'penta', prog: [0, 3, 4, 2], bpm: 78, bars: 24, seed: 6643, bell: 0.24 },
-    { id: 'moon-card', kind: 'synth', name: '月光落在索引卡上', en: 'MOON ON CARD', root: 70, mode: 'major', prog: [0, 3, 5, 4], bpm: 62, bars: 24, seed: 7759, bell: 0.36 },
-    { id: 'before-closing', kind: 'synth', name: '闭馆前十分钟', en: 'BEFORE CLOSING', root: 62, mode: 'minor', prog: [0, 2, 5, 4], bpm: 58, bars: 24, seed: 8867, bell: 0.20 }
+    { id: 'life-stream', kind: 'file', name: '生命流', en: 'LIFE STREAM', src: 'assets/music/life-stream.mp3', dur: 196, note: '收录曲 · 明日方舟 OST', hue: 38 },
+    { id: 'whispers', kind: 'file', name: '织于雾中的吟咏', en: 'WHISPERS IN MIST', src: 'assets/music/whispers-in-mist.mp3', dur: 135, note: '收录曲 · 原神 HOYO-MiX', hue: 200 },
+    { id: 'first-page', kind: 'synth', name: '台灯下的第一页', en: 'FIRST PAGE', root: 60, mode: 'major', prog: [0, 4, 5, 3], bpm: 72, bars: 24, seed: 1201, bell: 0.30, hue: 32, note: '台灯亮着，第一行还没读完。' },
+    { id: 'rain-spine', kind: 'synth', name: '雨落书脊', en: 'RAIN ON SPINE', root: 57, mode: 'minor', prog: [0, 5, 2, 6], bpm: 64, bars: 24, seed: 2307, bell: 0.22, hue: 190, note: '雨落在书脊上，像有人替你翻页。' },
+    { id: 'old-letter', kind: 'synth', name: '旧信纸', en: 'OLD LETTER', root: 65, mode: 'major', prog: [0, 2, 3, 4], bpm: 68, bars: 24, seed: 3319, bell: 0.34, hue: 20, note: '一封没寄出的信，折成了书签。' },
+    { id: 'night-chart', kind: 'synth', name: '夜航星图', en: 'NIGHT CHART', root: 62, mode: 'dorian', prog: [0, 3, 0, 6], bpm: 60, bars: 24, seed: 4421, bell: 0.26, hue: 232, note: '夜里看星图，书页就是海图。' },
+    { id: 'wood-tea', kind: 'synth', name: '木桌与茶', en: 'WOOD AND TEA', root: 67, mode: 'major', prog: [0, 5, 1, 4], bpm: 76, bars: 24, seed: 5531, bell: 0.18, hue: 15, note: '木桌、热茶，一段不着急的旋律。' },
+    { id: 'page-wind', kind: 'synth', name: '翻页的风', en: 'PAGE WIND', root: 64, mode: 'penta', prog: [0, 3, 4, 2], bpm: 78, bars: 24, seed: 6643, bell: 0.24, hue: 160, note: '风翻过一页，停在逗号上。' },
+    { id: 'moon-card', kind: 'synth', name: '月光落在索引卡上', en: 'MOON ON CARD', root: 70, mode: 'major', prog: [0, 3, 5, 4], bpm: 62, bars: 24, seed: 7759, bell: 0.36, hue: 250, note: '月光落在索引卡上，字迹发亮。' },
+    { id: 'before-closing', kind: 'synth', name: '闭馆前十分钟', en: 'BEFORE CLOSING', root: 62, mode: 'minor', prog: [0, 2, 5, 4], bpm: 58, bars: 24, seed: 8867, bell: 0.20, hue: 12, note: '闭馆前十分钟，灯一盏盏关掉。' }
   ];
 
   var SCALES = {
@@ -55,17 +65,27 @@
     penta: { name: '五声', steps: [0, 2, 4, 7, 9] }
   };
 
-  /* 播放模式：列表循环 / 随机播放 / 单曲循环 */
+  /* 播放模式：列表循环 / 随机播放 / 单曲循环 / 自定义歌单 */
   var PLAY_MODES = {
     'repeat-all': '列表循环',
     'shuffle': '随机播放',
-    'repeat-one': '单曲循环'
+    'repeat-one': '单曲循环',
+    'custom': '自定义歌单'
   };
-  var MODE_ORDER = ['repeat-all', 'shuffle', 'repeat-one'];
+  var MODE_ORDER = ['repeat-all', 'shuffle', 'repeat-one', 'custom'];
+
+  /* 自定义歌单内部的顺序 */
+  var ORDER_MODES = { 'in-order': '顺序播放', 'shuffle': '随机播放' };
 
   var LS_VOL = 'rm-music-vol';
   var LS_MODE = 'rm-music-mode';
+  var LS_ORDER = 'rm-music-order';
+  var LS_PICKS = 'rm-music-picks';
   var LS_SHUFFLE_LEGACY = 'rm-music-shuffle';
+
+  /* 自定义歌单默认只放用户提供的两首 mp3 */
+  var DEFAULT_PICKS = ['life-stream', 'whispers'];
+
   var LOOKAHEAD = 0.8;      /* 提前排多少秒的音符 */
   var TICK_MS = 180;        /* 调度器间隔 */
   var UI_MS = 250;          /* 界面刷新间隔 */
@@ -111,8 +131,9 @@
   /* ====================================================================
    * 状态
    * ==================================================================== */
-  var root = null;          /* 栏目根节点 [data-music] */
-  var el = {};              /* 需要改写的 DOM 节点 */
+  var dock = null;           /* 底部播放条 [data-music-dock] */
+  var panel = null;          /* 播放详情 [data-music-panel] */
+  var el = {};               /* 需要改写的 DOM 节点 */
   var ctx = null;
   var master = null;
   var analyser = null;
@@ -123,10 +144,14 @@
   var voices = [];
   var timer = null;
   var finishTimer = null;
-  var fileGain = null;      /* 收录曲的衰减：商业母带比合成曲响得多，压到同一档 */
-  var audioEl = null;       /* 收录曲的 <audio> */
-  var audioNode = null;     /* 收录曲接进 Web Audio 的节点 */
+  var fileGain = null;       /* 收录曲的衰减：商业母带比合成曲响得多，压到同一档 */
+  var audioEl = null;        /* 收录曲的 <audio> */
+  var audioNode = null;      /* 收录曲接进 Web Audio 的节点 */
   var audioRouted = false;
+  var uiTimer = null;
+  var notice = '';           /* 播放条上的临时提示 */
+  var noticeTimer = null;
+  var lastFocus = null;      /* 打开详情前的焦点，关掉时还回去 */
 
   var state = {
     playing: false,
@@ -134,8 +159,13 @@
     history: [],
     volume: 0.55,
     mode: 'shuffle',
-    ctxCreated: false,
-    bag: []
+    order: 'in-order',
+    picks: DEFAULT_PICKS.slice(),
+    bag: [],
+    bagSig: '',
+    panelOpen: false,
+    scrubbing: false,
+    ctxCreated: false
   };
 
   var run = {
@@ -406,22 +436,40 @@
     trackVoice(o1);
     trackVoice(o2);
   }
-
   /* ====================================================================
    * 谱曲：把半拍网格上的每一格变成声音
+   *
+   * 旋律用 rng 随机游走，同一支曲子每次播放都一样。stepRand() 只推进随机状态、
+   * 不发声——所以拖动进度条时，可以从头空跑一遍把旋律状态追到同一格。
    * ==================================================================== */
+  function stepRand(i) {
+    var tr = TRACKS[state.index];
+    var out = { mel: -1, bell: -1 };
+    if (!tr || tr.kind !== 'synth' || !run.rng) return out;
+    var rng = run.rng;
+
+    /* 旋律：随机游走，音程不超过两度，避免跳来跳去 */
+    if (rng() < 0.42) {
+      var move = rng() < 0.74 ? (rng() < 0.5 ? -1 : 1) : (rng() < 0.5 ? -2 : 2);
+      run.melStep = clamp(run.melStep + move, 0, 11);
+      out.mel = tr.root + 12 + degreeToSemitone(tr.mode, run.melStep);
+    }
+    /* 铃：小节后半段偶尔落一颗星（注意 rng 的短路，fast-forward 才追得准） */
+    if (i % 8 === 5 && rng() < tr.bell * 0.55) {
+      out.bell = tr.root + 24 + degreeToSemitone(tr.mode, run.melStep + 2);
+    }
+    return out;
+  }
+
   function playStep(i, t) {
     var tr = TRACKS[state.index];
     if (!tr || tr.kind !== 'synth') return;
-    var scale = tr.mode;
-    var prog = tr.prog;
     var stepsPerBar = 8;                      /* 4 拍，每拍两个半拍 */
     var beatInBar = i % stepsPerBar;
     var bar = Math.floor(i / stepsPerBar);
-    var degree = prog[bar % prog.length];
-    var chord = chordOf(scale, degree);
+    var degree = tr.prog[bar % tr.prog.length];
+    var chord = chordOf(tr.mode, degree);
     var barStart = beatInBar === 0;
-    var rng = run.rng;
 
     /* 每小节：弦乐垫 + 两次低音 */
     if (barStart) {
@@ -436,21 +484,12 @@
 
     /* 琶音：每半拍一个和弦音，高八度，弱拍轻一点 */
     var arpIdx = (i + bar) % chord.length;
-    var arpOct = (i % stepsPerBar >= 4) ? 12 : 0;
+    var arpOct = (beatInBar >= 4) ? 12 : 0;
     tonePiano(t, tr.root + chord[arpIdx] + arpOct, run.spb * 1.5, barStart ? 0.075 : 0.05);
 
-    /* 旋律：随机游走，音程不超过两度，避免跳来跳去 */
-    if (rng() < 0.42) {
-      var move = rng() < 0.74 ? (rng() < 0.5 ? -1 : 1) : (rng() < 0.5 ? -2 : 2);
-      run.melStep = clamp(run.melStep + move, 0, 11);
-      var melMidi = tr.root + 12 + degreeToSemitone(scale, run.melStep);
-      tonePiano(t, melMidi, run.spb * 2.3, 0.10);
-    }
-
-    /* 铃：小节后半段偶尔落一颗星 */
-    if (beatInBar === 5 && rng() < tr.bell * 0.55) {
-      toneBell(t, tr.root + 24 + degreeToSemitone(scale, run.melStep + 2));
-    }
+    var plan = stepRand(i);
+    if (plan.mel >= 0) tonePiano(t, plan.mel, run.spb * 2.3, 0.10);
+    if (plan.bell >= 0) toneBell(t, plan.bell);
   }
 
   function schedule() {
@@ -499,10 +538,13 @@
   }
 
   function onFileError() {
-    if (el.state) el.state.textContent = '这首曲子暂时读不到，先换下一支';
+    noticeText('这首曲子暂时读不到，先换下一支');
     /* 自动跳过坏掉的文件，别把播放卡死 */
     setTimeout(function () {
-      if (state.playing) goto(autoNextIndex());
+      if (state.playing) {
+        var i = nextIndex(false);
+        if (i >= 0) goto(i);
+      }
     }, 900);
   }
 
@@ -536,7 +578,7 @@
     var p = node.play();
     if (p && p.catch) {
       p.catch(function () {
-        if (el.state) el.state.textContent = '浏览器拦住了播放，再点一下「播放」';
+        noticeText('浏览器拦住了播放，再点一下「播放」');
       });
     }
   }
@@ -587,8 +629,43 @@
     var tail = tr && tr.kind === 'file' ? FILE_TAIL_MS : TAIL_MS;
     finishTimer = setTimeout(function () {
       finishTimer = null;
-      if (state.playing) goto(autoNextIndex());
+      if (!state.playing) return;
+      var i = autoNextIndex();
+      if (i >= 0) goto(i);
+      else { pause(); noticeText('自定义歌单还没选歌'); }
     }, tail);
+  }
+
+  /* ---------------- 队列：列表 / 随机 / 自定义 ---------------- */
+  function allIndices() {
+    var out = [];
+    for (var i = 0; i < TRACKS.length; i++) out.push(i);
+    return out;
+  }
+
+  function pickIndices() {
+    var out = [];
+    for (var i = 0; i < TRACKS.length; i++) {
+      if (state.picks.indexOf(TRACKS[i].id) >= 0) out.push(i);
+    }
+    return out;
+  }
+
+  function currentPool() {
+    return state.mode === 'custom' ? pickIndices() : allIndices();
+  }
+
+  function shufflePool(pool) {
+    var arr = pool.slice();
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  function isShuffling() {
+    return state.mode === 'shuffle' || (state.mode === 'custom' && state.order === 'shuffle');
   }
 
   /* 自动接下一支：单曲循环就重放本支 */
@@ -597,31 +674,36 @@
     return nextIndex(false);
   }
 
-  /* 手动切歌：任何模式下都真的换一首 */
+  /* 切下一支：manual = 用户按的「下一首」（自定义/随机里同样换一支） */
   function nextIndex(manual) {
-    if (state.mode === 'shuffle') {
+    var pool = currentPool();
+    if (!pool.length) return -1;
+
+    if (isShuffling()) {
+      var sig = state.mode + '|' + pool.join(',');
+      if (state.bagSig !== sig) { state.bag = []; state.bagSig = sig; }
       if (!state.bag.length) {
-        var pool = [];
-        for (var i = 0; i < TRACKS.length; i++) pool.push(i);
-        for (var j = pool.length - 1; j > 0; j--) {
-          var k = Math.floor(Math.random() * (j + 1));
-          var tmp = pool[j]; pool[j] = pool[k]; pool[k] = tmp;
-        }
-        state.bag = pool;
+        var arr = shufflePool(pool);
+        var at = arr.indexOf(state.index);
+        if (at >= 0 && arr.length > 1) { arr.splice(at, 1); arr.push(state.index); }
+        state.bag = arr;
       }
       var next = state.bag.shift();
-      if (next === state.index && state.bag.length) {
-        state.bag.push(next);
+      if ((next === undefined || (next === state.index && state.bag.length))) {
+        if (next === state.index) state.bag.push(next);
         next = state.bag.shift();
       }
-      return next;
+      return next === undefined ? pool[0] : next;
     }
-    if (state.index < 0) return 0;
-    /* 列表循环：手动切和自动接都是下一支（到头绕回第一支） */
-    return (state.index + 1) % TRACKS.length;
+
+    if (state.index < 0) return pool[0];
+    var pos = pool.indexOf(state.index);
+    if (pos < 0) return pool[0];
+    return pool[(pos + 1) % pool.length];
   }
 
   function goto(index) {
+    if (index < 0) return;
     if (!ensureCtx()) { showUnsupported(); return; }
     if (ctx.state === 'suspended') ctx.resume();
     if (state.index >= 0 && index !== state.index) {
@@ -634,11 +716,16 @@
   }
 
   function play() {
+    if (!supported()) { showUnsupported(); return; }
+    if (state.mode === 'custom' && !pickIndices().length) {
+      noticeText('自定义歌单还没选歌，先勾一首');
+      return;
+    }
     if (!ensureCtx()) { showUnsupported(); return; }
     if (ctx.state === 'suspended') ctx.resume();
     if (state.index < 0) {
-      state.index = state.mode === 'repeat-all' ? 0 : nextIndex(true);
-      if (state.index < 0) state.index = 0;
+      var first = nextIndex(true);
+      state.index = first < 0 ? 0 : first;
     }
     state.playing = true;
     applyVolume(ctx.currentTime);
@@ -647,14 +734,17 @@
     if (tr && tr.kind === 'file') {
       if (audioEl) {
         var p = audioEl.play();
-        if (p && p.catch) p.catch(function () { if (el.state) el.state.textContent = '浏览器拦住了播放，再点一下「播放」'; });
+        if (p && p.catch) p.catch(function () { noticeText('浏览器拦住了播放，再点一下「播放」'); });
         paint();
       } else {
         startTrack(state.index);
       }
-    } else if (run.finishing || !timer || run.step >= run.totalSteps) {
+    } else if (run.finishing || !run.startedAt || run.step >= run.totalSteps) {
       startTrack(state.index);
     } else {
+      /* 暂停后接着放：从当前 run 的位置继续，不重头来 */
+      if (run.nextTime < ctx.currentTime) run.nextTime = ctx.currentTime + 0.02;
+      startScheduler();
       schedule();
       paint();
     }
@@ -664,6 +754,7 @@
     state.playing = false;
     run.finishing = false;
     clearFinish();
+    stopScheduler();
     if (audioEl) { try { audioEl.pause(); } catch (e) { /* 忽略 */ } }
     if (ctx && ctx.state === 'running') ctx.suspend();
     paint();
@@ -674,19 +765,61 @@
     else play();
   }
 
-  function next() { goto(nextIndex(true)); }
+  function next() {
+    var i = nextIndex(true);
+    if (i < 0) { noticeText('自定义歌单还没选歌'); return; }
+    goto(i);
+  }
 
   function prev() {
-    if (!state.history.length) { goto(state.index >= 0 ? state.index : 0); return; }
-    goto(state.history.pop());
+    var i;
+    if (state.history.length) {
+      i = state.history.pop();
+    } else {
+      var pool = currentPool();
+      if (!pool.length) pool = allIndices();
+      var pos = pool.indexOf(state.index);
+      i = pos <= 0 ? pool[pool.length - 1] : pool[pos - 1];
+    }
+    goto(i);
+  }
+
+  /* 拖进度条：收录曲改 currentTime；合成曲重排到那一格（旋律状态一起追过去） */
+  function seekTo(ratio) {
+    ratio = clamp(Number(ratio) || 0, 0, 1);
+    var tr = TRACKS[state.index];
+    if (!tr) return;
+
+    if (tr.kind === 'file') {
+      var seekable = audioEl && audioEl.seekable && audioEl.seekable.length > 0;
+      if (audioEl && isFinite(audioEl.duration) && audioEl.duration > 0 && seekable) {
+        try { audioEl.currentTime = ratio * audioEl.duration; } catch (e) { /* 忽略 */ }
+      } else if (audioEl) {
+        noticeText('这首还在缓冲，等它下完再拖');
+      }
+      paint();
+      return;
+    }
+
+    if (!ctx || !run.totalSteps) return;
+    var target = clamp(Math.floor(ratio * run.totalSteps), 0, run.totalSteps - 1);
+    stopScheduler();
+    clearFinish();
+    killVoices(ctx.currentTime + 0.02);
+    run.rng = mulberry32(tr.seed);
+    run.melStep = 2 + Math.floor(run.rng() * 3);
+    for (var i = 0; i < target; i++) stepRand(i);
+    run.step = target;
+    run.startedAt = ctx.currentTime - target * run.spb * 0.5;
+    run.nextTime = ctx.currentTime + 0.05;
+    run.finishing = false;
+    if (state.playing) { startScheduler(); schedule(); }
+    paint();
   }
 
   function setVolume(v01) {
     state.volume = clamp(Number(v01) || 0, 0, 1);
     try { localStorage.setItem(LS_VOL, String(state.volume)); } catch (e) { /* 隐私模式 */ }
-    if (el.volume && Math.abs(Number(el.volume.value) - state.volume * 100) > 0.5) {
-      el.volume.value = String(Math.round(state.volume * 100));
-    }
     if (ctx) applyVolume(ctx.currentTime);
     paintVolume();
   }
@@ -695,7 +828,44 @@
     if (!PLAY_MODES[mode]) mode = 'shuffle';
     state.mode = mode;
     state.bag = [];
+    state.bagSig = '';
     try { localStorage.setItem(LS_MODE, mode); } catch (e) { /* 隐私模式 */ }
+    paint();
+  }
+
+  /* 自定义歌单：勾选哪些曲子（至少留一首） */
+  function setCustomPicks(ids) {
+    var next = [];
+    for (var i = 0; i < TRACKS.length; i++) {
+      if (ids.indexOf(TRACKS[i].id) >= 0 && next.indexOf(TRACKS[i].id) < 0) next.push(TRACKS[i].id);
+    }
+    if (!next.length) return false;
+    state.picks = next;
+    state.bag = [];
+    state.bagSig = '';
+    savePicks();
+    paint();
+    return true;
+  }
+
+  function togglePick(id, on) {
+    var ids = state.picks.slice();
+    var at = ids.indexOf(id);
+    if (on && at < 0) ids.push(id);
+    if (!on && at >= 0) ids.splice(at, 1);
+    if (!ids.length) {
+      noticeText('至少留一首曲子');
+      paint();
+      return false;
+    }
+    return setCustomPicks(ids);
+  }
+
+  function setCustomOrder(order) {
+    state.order = ORDER_MODES[order] ? order : 'in-order';
+    state.bag = [];
+    state.bagSig = '';
+    try { localStorage.setItem(LS_ORDER, state.order); } catch (e) { /* 隐私模式 */ }
     paint();
   }
 
@@ -704,34 +874,158 @@
     setMode(on ? 'shuffle' : 'repeat-all');
   }
 
-  /* ====================================================================
-   * 界面
-   * ==================================================================== */
-  function trackSeconds(tr) {
-    if (!tr) return 0;
-    if (tr.kind === 'file') return tr.dur || 0;
-    return tr.bars * 8 * (60 / tr.bpm) * 0.5;
+  function noticeText(msg) {
+    notice = msg;
+    if (noticeTimer) clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(function () {
+      noticeTimer = null;
+      notice = '';
+      paint();
+    }, 2600);
+    paint();
   }
+
+  /* ====================================================================
+   * 界面：注入播放条与播放详情
+   * ==================================================================== */
+  var SVG = {
+    play: '<svg class="music-ico music-ico--play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8.5 5.6 18 12l-9.5 6.4V5.6Z" stroke-linejoin="round"/></svg>',
+    pause: '<svg class="music-ico music-ico--pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 5.5v13M15 5.5v13" stroke-linecap="round"/></svg>',
+    prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M18 6v12L9 12l9-6Z" stroke-linejoin="round"/><path d="M6 6v12" stroke-linecap="round"/></svg>',
+    next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 6v12l9-6-9-6Z" stroke-linejoin="round"/><path d="M18 6v12" stroke-linecap="round"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 15 6-6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/></svg>',
+    tick: '<svg class="music-pick__tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    caret: '<svg class="ico music-mode__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function dockHtml() {
+    return '<aside class="music-dock" data-music-dock aria-label="灯下音乐">' +
+      '<div class="music-dock__bar">' +
+        '<button type="button" class="music-dock__main" data-music-open aria-haspopup="dialog" aria-expanded="false" aria-controls="musicPlayer">' +
+          '<span class="music-dock__disc" aria-hidden="true">' +
+            '<span class="music-dock__groove"></span>' +
+            '<span class="music-dock__label"></span>' +
+          '</span>' +
+          '<span class="music-dock__text">' +
+            '<span class="music-dock__track" data-music-track>这一页，还很安静</span>' +
+            '<span class="music-dock__meta" data-music-meta>10 支曲子 · 默认静音</span>' +
+          '</span>' +
+          '<span class="music-dock__chev" aria-hidden="true">' + SVG.chev + '</span>' +
+        '</button>' +
+        '<div class="music-dock__acts">' +
+          '<button type="button" class="music-dock__btn" data-music-prev aria-label="上一首">' + SVG.prev + '</button>' +
+          '<button type="button" class="music-dock__btn music-dock__btn--play" data-music-play aria-pressed="false" aria-label="播放">' + SVG.play + SVG.pause + '</button>' +
+          '<button type="button" class="music-dock__btn" data-music-next aria-label="下一首">' + SVG.next + '</button>' +
+        '</div>' +
+      '</div>' +
+      '<span class="music-dock__progress" aria-hidden="true"><i class="music-dock__fill" data-music-progress></i></span>' +
+      '<span class="sr-only" data-music-live aria-live="polite"></span>' +
+    '</aside>';
+  }
+
+  function panelHtml() {
+    var opts = '';
+    for (var i = 0; i < MODE_ORDER.length; i++) {
+      var m = MODE_ORDER[i];
+      opts += '<option value="' + m + '"' + (m === 'shuffle' ? ' selected' : '') + '>' + PLAY_MODES[m] + '</option>';
+    }
+    return '<div class="music-player" id="musicPlayer" data-music-panel role="dialog" aria-modal="true" aria-labelledby="musicPlayerTitle" hidden>' +
+      '<div class="music-player__scrim" data-music-close></div>' +
+      '<div class="music-player__sheet" role="document">' +
+        '<header class="music-player__head">' +
+          '<p class="music-player__kicker" id="musicPlayerTitle">LAMPLIGHT RADIO · 灯下音乐</p>' +
+          '<button type="button" class="music-player__close" data-music-close aria-label="收起播放器">' + SVG.close + '</button>' +
+        '</header>' +
+        '<div class="music-player__body">' +
+          '<section class="music-player__stage">' +
+            '<div class="music-player__cover" aria-hidden="true">' +
+              '<span class="music-player__cover-groove"></span>' +
+              '<span class="music-player__cover-label" data-music-cover-no>—</span>' +
+            '</div>' +
+            '<div class="music-player__info">' +
+              '<p class="music-player__now">NOW PLAYING · 正在播放</p>' +
+              '<h2 class="music-player__title" data-music-track>这一页，还很安静</h2>' +
+              '<p class="music-player__meta" data-music-meta>轻音乐 · 10 支曲子 · 默认静音</p>' +
+              '<p class="music-player__note" data-music-note>默认不播放：点播放才会出声，音量可以随时调。</p>' +
+            '</div>' +
+            '<div class="music-player__seek">' +
+              '<input type="range" class="music-player__range" data-music-seek min="0" max="1000" step="1" value="0" aria-label="播放进度" disabled>' +
+              '<p class="music-player__times"><span data-music-elapsed>0:00</span><span data-music-duration>0:00</span></p>' +
+            '</div>' +
+            '<div class="music-player__controls">' +
+              '<button type="button" class="music-player__btn" data-music-prev aria-label="上一首">' + SVG.prev + '</button>' +
+              '<button type="button" class="music-player__btn music-player__btn--play" data-music-play aria-pressed="false" aria-label="播放">' + SVG.play + SVG.pause + '</button>' +
+              '<button type="button" class="music-player__btn" data-music-next aria-label="下一首">' + SVG.next + '</button>' +
+            '</div>' +
+            '<div class="music-player__settings">' +
+              '<label class="music-mode">' +
+                '<span class="music-mode__text">模式</span>' +
+                '<span class="music-mode__box">' +
+                  '<select class="music-mode__select" data-music-mode aria-label="播放模式">' + opts + '</select>' +
+                  SVG.caret +
+                '</span>' +
+              '</label>' +
+              '<label class="music-vol">' +
+                '<span class="music-vol__text">音量</span>' +
+                '<input type="range" class="music-vol__range" data-music-volume min="0" max="100" step="1" value="55" aria-label="音量">' +
+              '</label>' +
+            '</div>' +
+            '<div class="music-player__custom" data-music-custom hidden>' +
+              '<p class="music-player__custom-title">自定义歌单 · 已选 <b data-music-custom-count>2</b> 首</p>' +
+              '<div class="music-order" role="group" aria-label="自定义歌单播放顺序">' +
+                '<button type="button" class="music-order__btn is-on" data-music-order="in-order" aria-pressed="true">顺序播放</button>' +
+                '<button type="button" class="music-order__btn" data-music-order="shuffle" aria-pressed="false">随机播放</button>' +
+              '</div>' +
+              '<p class="music-player__custom-tip">在曲目单里勾选想放的歌；默认是两首收录曲。</p>' +
+            '</div>' +
+          '</section>' +
+          '<section class="music-player__queue">' +
+            '<header class="music-player__queue-head">' +
+              '<p class="music-player__queue-title">曲目单 <span class="music-player__queue-count" data-music-count>' + TRACKS.length + '</span></p>' +
+              '<p class="music-player__queue-hint" data-music-hint>默认静音 · 点一首开始</p>' +
+            '</header>' +
+            '<ol class="music-list" data-music-list aria-label="曲目单"></ol>' +
+          '</section>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function qsa(sel) { return document.querySelectorAll(sel); }
 
   function renderList() {
     if (!el.list) return;
     var html = '';
     for (var i = 0; i < TRACKS.length; i++) {
       var tr = TRACKS[i];
-      html += '<li class="music-list__item">' +
+      html += '<li class="music-list__item" data-track-item="' + i + '">' +
+        '<label class="music-pick" hidden>' +
+          '<input type="checkbox" class="music-pick__input" data-music-pick="' + tr.id + '">' +
+          '<span class="music-pick__box" aria-hidden="true">' + SVG.tick + '</span>' +
+          '<span class="sr-only">把《' + tr.name + '》放进自定义歌单</span>' +
+        '</label>' +
         '<button type="button" class="music-track" data-track="' + i + '" aria-pressed="false">' +
-          '<span class="music-track__no">' + (i < 9 ? '0' : '') + (i + 1) + '</span>' +
+          '<span class="music-track__no">' + pad2(i + 1) + '</span>' +
+          '<span class="music-track__eq" aria-hidden="true"><i></i><i></i><i></i></span>' +
           '<span class="music-track__name">' + tr.name + '</span>' +
+          '<span class="music-track__tag">' + (tr.kind === 'file' ? '收录' : '合成') + '</span>' +
           '<span class="music-track__len">' + fmtTime(trackSeconds(tr)) + '</span>' +
         '</button>' +
       '</li>';
     }
     el.list.innerHTML = html;
-    el.tracks = el.list.querySelectorAll('.music-track');
+    el.listTracks = el.list.querySelectorAll('.music-track');
+    el.picks = el.list.querySelectorAll('[data-music-pick]');
+    el.pickWraps = el.list.querySelectorAll('.music-pick');
   }
 
-  function paintVolume() {
-    if (el.volume) el.volume.value = String(Math.round(state.volume * 100));
+  function trackSeconds(tr) {
+    if (!tr) return 0;
+    if (tr.kind === 'file') return tr.dur || 0;
+    return tr.bars * 8 * (60 / tr.bpm) * 0.5;
   }
 
   function currentElapsed() {
@@ -745,103 +1039,275 @@
     return clamp(ctx.currentTime - run.startedAt, 0, run.duration);
   }
 
+  function paintVolume() {
+    if (!el.volume) return;
+    el.volume.value = String(Math.round(state.volume * 100));
+    el.volume.style.setProperty('--vol', (state.volume * 100).toFixed(2) + '%');
+  }
+
   function paint() {
-    if (!root) return;
+    if (!dock) return;
     var tr = state.index >= 0 ? TRACKS[state.index] : null;
-    var elapsed = currentElapsed();
     var total = tr ? (run.duration || trackSeconds(tr)) : 0;
+    var elapsed = currentElapsed();
+    var pct = total ? clamp(elapsed / total, 0, 1) : 0;
     var modeLabel = PLAY_MODES[state.mode] || PLAY_MODES.shuffle;
+    var hue = tr ? tr.hue : 38;
+    var i;
 
-    root.classList.toggle('is-playing', !!state.playing);
+    dock.style.setProperty('--track-hue', String(hue));
+    if (panel) panel.style.setProperty('--track-hue', String(hue));
+    dock.classList.toggle('is-playing', !!state.playing);
+    if (panel) panel.classList.toggle('is-playing', !!state.playing);
 
-    if (el.track) {
-      el.track.textContent = tr ? tr.name : '这一页，还很安静';
+    var name = tr ? tr.name : '这一页，还很安静';
+    if (el.dockTrack) el.dockTrack.textContent = name;
+    if (el.panelTrack) el.panelTrack.textContent = name;
+    if (el.dockMeta) {
+      el.dockMeta.textContent = notice ||
+        (tr ? ('第 ' + (state.index + 1) + ' / ' + TRACKS.length + ' 支 · ' + modeLabel)
+            : (TRACKS.length + ' 支曲子 · 默认静音'));
     }
-    if (el.meta) {
-      if (!tr) {
-        el.meta.textContent = '轻音乐 · ' + TRACKS.length + ' 支曲子 · ' + modeLabel;
-      } else if (tr.kind === 'file') {
-        el.meta.textContent = tr.en + ' · ' + (tr.note || '收录曲') + ' · ' + fmtTime(total);
-      } else {
-        el.meta.textContent = tr.en + ' · ' + tr.bpm + ' bpm · ' + SCALES[tr.mode].name;
+    if (el.panelMeta) {
+      el.panelMeta.textContent = tr
+        ? (tr.en + ' · ' + (tr.kind === 'file' ? tr.note : (tr.bpm + ' bpm · ' + SCALES[tr.mode].name)) + ' · ' + fmtTime(total))
+        : ('轻音乐 · ' + TRACKS.length + ' 支曲子 · 默认静音');
+    }
+    if (el.panelNote) {
+      el.panelNote.textContent = tr ? tr.note : '默认不播放：点播放才会出声，音量可以随时调。';
+    }
+    if (el.coverNo) el.coverNo.textContent = tr ? pad2(state.index + 1) : '—';
+
+    var hint;
+    if (notice) hint = notice;
+    else if (state.mode === 'custom') hint = '自定义 · 已选 ' + pickIndices().length + ' 首 · ' + ORDER_MODES[state.order];
+    else hint = state.playing ? ('正在播放 · ' + modeLabel) : '默认静音 · 点一首开始';
+    if (el.hint) el.hint.textContent = hint;
+
+    for (i = 0; i < el.playBtns.length; i++) {
+      el.playBtns[i].setAttribute('aria-pressed', state.playing ? 'true' : 'false');
+      el.playBtns[i].setAttribute('aria-label', state.playing ? '暂停' : '播放');
+    }
+
+    if (el.dockFill) el.dockFill.style.width = (pct * 100).toFixed(2) + '%';
+    if (el.elapsed) el.elapsed.textContent = fmtTime(elapsed);
+    if (el.duration) el.duration.textContent = fmtTime(total);
+    if (el.seek) {
+      if (!state.scrubbing) {
+        el.seek.value = String(Math.round(pct * 1000));
+        el.seek.style.setProperty('--seek', (pct * 100).toFixed(2) + '%');
       }
+      el.seek.disabled = !tr;
     }
-    if (el.state) {
-      if (!state.playing) {
-        el.state.textContent = tr ? '已暂停 · 点播放接着听' : '点「播放」开始，音量可以随时调';
-      } else {
-        el.state.textContent = '正在放第 ' + (state.index + 1) + ' 支 · ' + modeLabel;
+
+    if (el.mode && el.mode.value !== state.mode) el.mode.value = state.mode;
+    if (el.custom) el.custom.hidden = state.mode !== 'custom';
+    if (el.customCount) el.customCount.textContent = String(pickIndices().length);
+    for (i = 0; i < el.orderBtns.length; i++) {
+      var on = el.orderBtns[i].getAttribute('data-music-order') === state.order;
+      el.orderBtns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      el.orderBtns[i].classList.toggle('is-on', on);
+    }
+
+    var customMode = state.mode === 'custom';
+    for (i = 0; i < el.pickWraps.length; i++) el.pickWraps[i].hidden = !customMode;
+    for (i = 0; i < el.listTracks.length; i++) {
+      el.listTracks[i].setAttribute('aria-pressed', i === state.index ? 'true' : 'false');
+    }
+    for (i = 0; i < el.picks.length; i++) {
+      el.picks[i].checked = state.picks.indexOf(el.picks[i].getAttribute('data-music-pick')) >= 0;
+    }
+    if (el.open) el.open.setAttribute('aria-expanded', state.panelOpen ? 'true' : 'false');
+    if (el.live) {
+      el.live.textContent = tr
+        ? (state.playing ? ('正在播放 ' + tr.name) : ('已暂停 ' + tr.name))
+        : '灯下音乐，默认静音';
+    }
+  }
+
+  function tickUi() {
+    if (!state.playing || !ctx || !dock) return;
+    var tr = TRACKS[state.index];
+    if (!tr) return;
+    var total = run.duration || trackSeconds(tr);
+    var elapsed = currentElapsed();
+    var pct = total ? clamp(elapsed / total, 0, 1) : 0;
+    if (el.dockFill) el.dockFill.style.width = (pct * 100).toFixed(2) + '%';
+    if (!state.scrubbing) {
+      if (el.seek) {
+        el.seek.value = String(Math.round(pct * 1000));
+        el.seek.style.setProperty('--seek', (pct * 100).toFixed(2) + '%');
       }
-    }
-    if (el.time) {
-      el.time.textContent = fmtTime(elapsed) + ' / ' + fmtTime(total);
-    }
-    if (el.progress) {
-      var pct = total ? clamp(elapsed / total, 0, 1) * 100 : 0;
-      el.progress.style.width = pct.toFixed(2) + '%';
-    }
-    if (el.play) {
-      el.play.setAttribute('aria-pressed', state.playing ? 'true' : 'false');
-      if (el.playText) el.playText.textContent = state.playing ? '暂停' : (tr ? '继续播放' : '播放');
-    }
-    if (el.mode && el.mode.value !== state.mode) {
-      el.mode.value = state.mode;
-    }
-    if (el.tracks) {
-      for (var i = 0; i < el.tracks.length; i++) {
-        el.tracks[i].setAttribute('aria-pressed', (i === state.index) ? 'true' : 'false');
-      }
+      if (el.elapsed) el.elapsed.textContent = fmtTime(elapsed);
+      if (el.duration) el.duration.textContent = fmtTime(total);
     }
   }
 
   function showUnsupported() {
-    if (el.state) el.state.textContent = '这个浏览器放不出声音，换一个试试';
-    if (el.play) { el.play.disabled = true; el.play.setAttribute('aria-disabled', 'true'); }
+    for (var i = 0; i < el.playBtns.length; i++) {
+      el.playBtns[i].disabled = true;
+      el.playBtns[i].setAttribute('aria-disabled', 'true');
+    }
+    noticeText('这个浏览器放不出声音，换一个试试');
+  }
+
+  /* ---------------- 打开 / 收起详情 ---------------- */
+  var prevOverflow = null;
+
+  function syncScrollLock(on) {
+    if (on) {
+      if (prevOverflow === null) {
+        prevOverflow = {
+          html: document.documentElement.style.overflow,
+          body: document.body.style.overflow
+        };
+      }
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+      if (dock) dock.setAttribute('aria-hidden', 'true');
+    } else if (prevOverflow !== null) {
+      document.documentElement.style.overflow = prevOverflow.html;
+      document.body.style.overflow = prevOverflow.body;
+      prevOverflow = null;
+      if (dock) dock.removeAttribute('aria-hidden');
+    }
+  }
+
+  function focusables() {
+    var nodes = panel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      if (!nodes[i].disabled && nodes[i].offsetParent !== null) out.push(nodes[i]);
+    }
+    return out;
+  }
+
+  function onKeydown(e) {
+    if (e.key === 'Escape' || e.key === 'Esc') {
+      e.preventDefault();
+      closePanel();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    var f = focusables();
+    if (!f.length) return;
+    var first = f[0];
+    var last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+
+  function openPanel() {
+    if (!panel || state.panelOpen) return;
+    state.panelOpen = true;
+    lastFocus = document.activeElement;
+    panel.hidden = false;
+    /* 先让浏览器算一帧，再上 is-open，过渡才会真的播 */
+    void panel.offsetWidth;
+    panel.classList.add('is-open');
+    document.documentElement.classList.add('is-music-open');
+    syncScrollLock(true);
+    paint();
+    var close = panel.querySelector('.music-player__close');
+    if (close) setTimeout(function () { try { close.focus(); } catch (e) { /* 忽略 */ } }, 60);
+    document.addEventListener('keydown', onKeydown, true);
+  }
+
+  function closePanel() {
+    if (!panel || !state.panelOpen) return;
+    state.panelOpen = false;
+    panel.classList.remove('is-open');
+    document.documentElement.classList.remove('is-music-open');
+    syncScrollLock(false);
+    document.removeEventListener('keydown', onKeydown, true);
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) { /* 忽略 */ } }
+    paint();
+    setTimeout(function () {
+      if (!state.panelOpen && panel) panel.hidden = true;
+    }, 340);
+  }
+
+  function measureDock() {
+    if (!dock) return;
+    var h = Math.round(dock.getBoundingClientRect().height);
+    if (h > 0) document.documentElement.style.setProperty('--music-dock-h', h + 'px');
+    document.documentElement.classList.add('has-music-dock');
   }
 
   /* ---------------- 绑定 ---------------- */
   function bind() {
-    if (el.play) {
-      el.play.addEventListener('click', function (e) { e.preventDefault(); toggle(); });
+    var i;
+
+    if (el.open) {
+      el.open.addEventListener('click', function () { openPanel(); });
     }
-    if (el.prev) el.prev.addEventListener('click', function (e) { e.preventDefault(); prev(); });
-    if (el.next) el.next.addEventListener('click', function (e) { e.preventDefault(); next(); });
-    if (el.mode) {
-      el.mode.addEventListener('change', function () { setMode(el.mode.value); });
+    for (i = 0; i < el.closeBtns.length; i++) {
+      el.closeBtns[i].addEventListener('click', function () { closePanel(); });
     }
+    for (i = 0; i < el.playBtns.length; i++) {
+      el.playBtns[i].addEventListener('click', function (e) { e.preventDefault(); toggle(); });
+    }
+    for (i = 0; i < el.prevBtns.length; i++) {
+      el.prevBtns[i].addEventListener('click', function (e) { e.preventDefault(); prev(); });
+    }
+    for (i = 0; i < el.nextBtns.length; i++) {
+      el.nextBtns[i].addEventListener('click', function (e) { e.preventDefault(); next(); });
+    }
+
+    if (el.mode) el.mode.addEventListener('change', function () { setMode(el.mode.value); });
     if (el.volume) {
       el.volume.addEventListener('input', function () { setVolume(Number(el.volume.value) / 100); });
       el.volume.addEventListener('change', function () { setVolume(Number(el.volume.value) / 100); });
+    }
+    if (el.seek) {
+      el.seek.addEventListener('input', function () {
+        state.scrubbing = true;
+        var ratio = clamp(Number(el.seek.value) / 1000, 0, 1);
+        var tr = TRACKS[state.index];
+        var total = tr ? (run.duration || trackSeconds(tr)) : 0;
+        el.seek.style.setProperty('--seek', (ratio * 100).toFixed(2) + '%');
+        if (el.elapsed) el.elapsed.textContent = fmtTime(ratio * total);
+      });
+      el.seek.addEventListener('change', function () {
+        state.scrubbing = false;
+        seekTo(Number(el.seek.value) / 1000);
+      });
+    }
+    for (i = 0; i < el.orderBtns.length; i++) {
+      el.orderBtns[i].addEventListener('click', function () {
+        setCustomOrder(this.getAttribute('data-music-order'));
+      });
     }
     if (el.list) {
       el.list.addEventListener('click', function (e) {
         var btn = e.target && e.target.closest ? e.target.closest('.music-track') : null;
         if (!btn) return;
-        e.preventDefault();
-        var i = Number(btn.getAttribute('data-track'));
-        if (!isNaN(i) && TRACKS[i]) goto(i);
+        var idx = Number(btn.getAttribute('data-track'));
+        if (isNaN(idx) || !TRACKS[idx]) return;
+        if (state.mode === 'custom' && state.picks.indexOf(TRACKS[idx].id) < 0) {
+          setCustomPicks(state.picks.concat([TRACKS[idx].id]));
+        }
+        goto(idx);
+      });
+      el.list.addEventListener('change', function (e) {
+        var cb = e.target;
+        if (!cb || !cb.getAttribute || !cb.getAttribute('data-music-pick')) return;
+        var id = cb.getAttribute('data-music-pick');
+        if (!togglePick(id, cb.checked)) cb.checked = state.picks.indexOf(id) >= 0;
       });
     }
+
     /* 页面切走时先停下：不要在人不在的时候响 */
     document.addEventListener('visibilitychange', function () {
       if (document.hidden && state.playing) {
         pause();
-        if (el.state) el.state.textContent = '页面切走了，先停下 · 回来点播放';
+        noticeText('页面切走了，先停下 · 回来点播放');
       }
     });
-  }
 
-  /* 进度与时间每 250ms 刷一次（只在播放时） */
-  function tickUi() {
-    if (!state.playing || !ctx || !root) return;
-    var tr = TRACKS[state.index];
-    if (!tr) return;
-    var total = run.duration || trackSeconds(tr);
-    var elapsed = currentElapsed();
-    if (el.time) el.time.textContent = fmtTime(elapsed) + ' / ' + fmtTime(total);
-    if (el.progress) {
-      var pct = total ? clamp(elapsed / total, 0, 1) * 100 : 0;
-      el.progress.style.width = pct.toFixed(2) + '%';
+    window.addEventListener('resize', measureDock);
+    if (window.ResizeObserver && dock) {
+      try { new ResizeObserver(measureDock).observe(dock); } catch (e) { /* 老浏览器 */ }
     }
   }
 
@@ -860,27 +1326,62 @@
         var old = localStorage.getItem(LS_SHUFFLE_LEGACY);
         state.mode = old === '0' ? 'repeat-all' : 'shuffle';
       }
+      var o = localStorage.getItem(LS_ORDER);
+      if (o && ORDER_MODES[o]) state.order = o;
+      var p = localStorage.getItem(LS_PICKS);
+      if (p) {
+        var arr = JSON.parse(p);
+        if (Object.prototype.toString.call(arr) === '[object Array]' && arr.length) {
+          var ids = [];
+          for (var i = 0; i < TRACKS.length; i++) {
+            if (arr.indexOf(TRACKS[i].id) >= 0) ids.push(TRACKS[i].id);
+          }
+          if (ids.length) state.picks = ids;
+        }
+      }
     } catch (e) { /* 本地存储不可用时用默认值 */ }
   }
 
+  function savePicks() {
+    try { localStorage.setItem(LS_PICKS, JSON.stringify(state.picks)); } catch (e) { /* 隐私模式 */ }
+  }
+
   function init() {
-    root = document.querySelector('[data-music]');
-    if (!root) return;
+    if (!document.querySelector('[data-music-dock]')) {
+      document.body.insertAdjacentHTML('beforeend', dockHtml() + panelHtml());
+    }
+    dock = document.querySelector('[data-music-dock]');
+    panel = document.querySelector('[data-music-panel]');
+    if (!dock || !panel) return;
 
     el = {
-      track: root.querySelector('[data-music-track]'),
-      meta: root.querySelector('[data-music-meta]'),
-      state: root.querySelector('[data-music-state]'),
-      time: root.querySelector('[data-music-time]'),
-      progress: root.querySelector('[data-music-progress]'),
-      play: root.querySelector('[data-music-play]'),
-      playText: root.querySelector('[data-music-play-text]'),
-      prev: root.querySelector('[data-music-prev]'),
-      next: root.querySelector('[data-music-next]'),
-      mode: root.querySelector('[data-music-mode]'),
-      volume: root.querySelector('[data-music-volume]'),
-      list: root.querySelector('[data-music-list]'),
-      tracks: null
+      open: dock.querySelector('[data-music-open]'),
+      dockTrack: dock.querySelector('[data-music-track]'),
+      dockMeta: dock.querySelector('[data-music-meta]'),
+      dockFill: dock.querySelector('[data-music-progress]'),
+      live: dock.querySelector('[data-music-live]'),
+      panelTrack: panel.querySelector('[data-music-track]'),
+      panelMeta: panel.querySelector('[data-music-meta]'),
+      panelNote: panel.querySelector('[data-music-note]'),
+      coverNo: panel.querySelector('[data-music-cover-no]'),
+      seek: panel.querySelector('[data-music-seek]'),
+      elapsed: panel.querySelector('[data-music-elapsed]'),
+      duration: panel.querySelector('[data-music-duration]'),
+      mode: panel.querySelector('[data-music-mode]'),
+      volume: panel.querySelector('[data-music-volume]'),
+      list: panel.querySelector('[data-music-list]'),
+      hint: panel.querySelector('[data-music-hint]'),
+      custom: panel.querySelector('[data-music-custom]'),
+      customCount: panel.querySelector('[data-music-custom-count]'),
+      count: panel.querySelector('[data-music-count]'),
+      playBtns: qsa('[data-music-play]'),
+      prevBtns: qsa('[data-music-prev]'),
+      nextBtns: qsa('[data-music-next]'),
+      closeBtns: qsa('[data-music-close]'),
+      orderBtns: panel.querySelectorAll('[data-music-order]'),
+      listTracks: null,
+      picks: null,
+      pickWraps: null
     };
 
     readPrefs();
@@ -888,7 +1389,12 @@
     renderList();
     bind();
     paint();
-    setInterval(tickUi, UI_MS);
+    measureDock();
+    if (uiTimer) clearInterval(uiTimer);
+    uiTimer = setInterval(tickUi, UI_MS);
+
+    /* 深链：别的页面可以 #music 直接打开播放详情（仍然不会自己播） */
+    if (location.hash === '#music') setTimeout(openPanel, 80);
   }
 
   RM.music = {
@@ -898,9 +1404,15 @@
     toggle: toggle,
     next: next,
     prev: prev,
+    seekTo: seekTo,
     setVolume: setVolume,
     setMode: setMode,
     setShuffle: setShuffle,
+    setCustomPicks: setCustomPicks,
+    togglePick: togglePick,
+    setCustomOrder: setCustomOrder,
+    open: openPanel,
+    close: closePanel,
     tracks: TRACKS,
     modes: MODE_ORDER,
     getState: function () {
@@ -908,25 +1420,33 @@
       return {
         playing: state.playing,
         index: state.index,
+        trackId: tr ? tr.id : '',
         trackName: tr ? tr.name : '',
         kind: tr ? tr.kind : '',
         volume: state.volume,
         mode: state.mode,
-        shuffle: state.mode === 'shuffle',
+        order: state.order,
+        picks: state.picks.slice(),
+        pickCount: pickIndices().length,
+        shuffle: isShuffling(),
+        panelOpen: state.panelOpen,
         ctxCreated: state.ctxCreated,
         duration: run.duration || (tr ? trackSeconds(tr) : 0),
         elapsed: currentElapsed(),
         ctxState: ctx ? ctx.state : 'none',
-        /* 给自动化测试用：正在发声的振荡器数量、总线音量、实时电平 */
         voices: voices.length,
         masterGain: master ? master.gain.value : 0,
         level: readLevel(),
-        /* 收录曲的加载状态：0 未开始 / 1 有元数据 / 2 有当前帧 / 3 可播 / 4 够播完 */
         fileReady: audioEl ? audioEl.readyState : -1,
+        fileDuration: audioEl && isFinite(audioEl.duration) ? audioEl.duration : -1,
+        fileSeekable: audioEl && audioEl.seekable && audioEl.seekable.length ? audioEl.seekable.end(audioEl.seekable.length - 1) : 0,
         fileTime: audioEl ? audioEl.currentTime : 0,
         filePaused: audioEl ? audioEl.paused : true,
         fileBuffered: audioEl && audioEl.buffered && audioEl.buffered.length
-          ? audioEl.buffered.end(audioEl.buffered.length - 1) : 0
+          ? audioEl.buffered.end(audioEl.buffered.length - 1) : 0,
+        dockHeight: dock ? Math.round(dock.getBoundingClientRect().height) : 0,
+        seekable: !!tr,
+        rendered: !!dock
       };
     }
   };
