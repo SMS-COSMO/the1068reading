@@ -1,0 +1,50 @@
+/* Pages Function —— 只做转发，不处理任何 AI 逻辑。
+ * 请求经服务绑定进入 reading-month-ai（该 Worker 没有公网路由），
+ * 提示词、限流、审核、上游轮换全部在 Worker 里完成。 */
+
+const OFF = {
+  error: 'ai_off',
+  message: '导读员还没上班，稍后再来。',
+};
+
+function reply(obj, status) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+  });
+}
+
+export async function onRequest(context) {
+  const { request, env } = context;
+  if (!env.AI_WORKER) return reply(OFF, 503);
+
+  const path = new URL(request.url).pathname.replace(/^\/api/, '') || '/chat';
+  const headers = new Headers();
+  headers.set('x-rm-key', env.INTERNAL_KEY || '');
+  headers.set('x-rm-ip', request.headers.get('cf-connecting-ip') || '');
+  headers.set('accept', request.headers.get('accept') || 'text/event-stream');
+  if (request.method === 'POST') headers.set('content-type', 'application/json');
+
+  let body = null;
+  if (request.method === 'POST') {
+    try {
+      body = await request.text();
+      if (body.length > 12000) return reply({ error: 'too_large', message: '问题太长啦。' }, 413);
+    } catch {
+      return reply({ error: 'bad_request', message: '请求读不出来。' }, 400);
+    }
+  }
+
+  let res;
+  try {
+    res = await env.AI_WORKER.fetch(`https://ai.internal${path}`, { method: request.method, headers, body });
+  } catch {
+    return reply(OFF, 503);
+  }
+
+  const out = new Headers();
+  out.set('content-type', res.headers.get('content-type') || 'application/json; charset=utf-8');
+  out.set('cache-control', 'no-store');
+  out.set('x-accel-buffering', 'no');
+  return new Response(res.body, { status: res.status, headers: out });
+}
