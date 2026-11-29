@@ -342,6 +342,8 @@
 .portal { --hue: 200; }
 .portal--explore { --hue: 200; }
 .portal--submit { --hue: 266; }
+.portal--quiz { --hue: 334; }
+.portal--ask { --hue: 44; }
 
 .toc--portal {
   border-top: 1px solid var(--line-2);

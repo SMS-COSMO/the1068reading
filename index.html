@@ -49,8 +49,8 @@
   </a>
   <nav class="nav" aria-label="主导航">
     <a href="explore.html">星图</a>
+    <a href="ask.html">问书</a>
     <a href="submit.html">投稿</a>
-    <a href="quiz.html">问答</a>
   </nav>
   <button type="button" class="auth-btn js-auth js-auth-state">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
@@ -100,6 +100,10 @@
           <a class="btn btn--lg" href="submit.html">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3c3 1 5 4 5 8l-2.5 5.5L12 15l-2.5 1.5L7 11c0-4 2-7 5-8Z"/><path d="M9.5 16.5 7 19M14.5 16.5 17 19"/><circle cx="12" cy="9" r="1.6"/></svg>
             发布推荐
+          </a>
+          <a class="btn btn--lg" href="ask.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4.6 6.4h14.8v9.2h-7.9L7 19.2v-3.6H4.6z"/><path d="M12 8.4l.85 1.75 1.95.28-1.4 1.37.33 1.94L12 12.82l-1.73.92.33-1.94-1.4-1.37 1.95-.28z"/></svg>
+            问问导读员
           </a>
         </div>
         <p class="hero__meta" data-reveal data-reveal-delay="300">
@@ -174,9 +178,9 @@
       <header class="sec-head" data-reveal>
         <div>
           <p class="chap"><span class="chap__no">目</span>目录 · CONTENTS</p>
-          <h2 class="sec-head__title">两个入口，从这一页翻过去</h2>
+          <h2 class="sec-head__title">四个入口，从这一页翻过去</h2>
         </div>
-        <p class="sec-head__desc">想看别人推荐了什么，翻到星图；想让自己喜欢的书被点亮，翻到发射台。这一册就这两页，都从这张目录进去。</p>
+        <p class="sec-head__desc">想看别人推荐了什么，翻到星图；想让自己喜欢的书被点亮，翻到发射台；想让导读员帮你找书，翻到问书；想玩十道猜书题，翻到趣味问答。</p>
       </header>
       <nav class="toc toc--portal" aria-label="站内目录">
         <a class="toc__row portal portal--explore" href="explore.html" data-reveal>
@@ -202,6 +206,30 @@
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </span>
           <span class="toc__note">投稿区 · 投稿一本书、写一段推荐语，为它创造一颗行星；这里也能看到自己的审核状态和排名。</span>
+        </a>
+        <a class="toc__row portal portal--quiz" href="quiz.html" data-reveal data-reveal-delay="160">
+          <span class="toc__no">04</span>
+          <span class="toc__ico" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8.6"/><path d="M9.7 9.5a2.5 2.5 0 1 1 3.4 2.3c-.8.3-1.1.9-1.1 1.7v.4"/><circle cx="12" cy="17.1" r="1" fill="currentColor" stroke="none"/></svg>
+          </span>
+          <span class="toc__title">趣味问答</span>
+          <span class="toc__dots" aria-hidden="true"></span>
+          <span class="toc__page">第 04 页
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </span>
+          <span class="toc__note">小游戏 · 十道猜书题，从一句推荐语、一个设定、一段开头里认出那本书。</span>
+        </a>
+        <a class="toc__row portal portal--ask" href="ask.html" data-reveal data-reveal-delay="240">
+          <span class="toc__no">05</span>
+          <span class="toc__ico" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4.6 6.4h14.8v9.2h-7.9L7 19.2v-3.6H4.6z"/><path d="M12 8.4l.85 1.75 1.95.28-1.4 1.37.33 1.94L12 12.82l-1.73.92.33-1.94-1.4-1.37 1.95-.28z"/></svg>
+          </span>
+          <span class="toc__title">问书</span>
+          <span class="toc__dots" aria-hidden="true"></span>
+          <span class="toc__page">第 05 页
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </span>
+          <span class="toc__note">AI 导读员 · 不知道读什么、书评写不下去、想找一本对味的书，都可以问，回答由 AI 生成。</span>
         </a>
       </nav>
     </div>
@@ -317,6 +345,7 @@
         <a href="index.html">首页</a>
         <a href="explore.html">星图 · 展示区</a>
         <a href="submit.html">发射台 · 投稿区</a>
+        <a href="ask.html">问书 · 导读员</a>
         <a href="quiz.html">趣味问答 · 翻一页</a>
       </div>
     </div>
