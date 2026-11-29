@@ -148,6 +148,8 @@
   var audioEl = null;        /* 收录曲的 <audio> */
   var audioNode = null;      /* 收录曲接进 Web Audio 的节点 */
   var audioRouted = false;
+  var fileToken = 0;         /* 切歌计数：晚到的下载结果对不上号就丢掉 */
+  var pendingSeek = -1;      /* 等整首下完后要跳到的比例（0–1） */
   var uiTimer = null;
   var notice = '';           /* 播放条上的临时提示 */
   var noticeTimer = null;
@@ -165,7 +167,8 @@
     bagSig: '',
     panelOpen: false,
     scrubbing: false,
-    ctxCreated: false
+    ctxCreated: false,
+    blob: null             /* 整首下载后的 blob 缓存：{ id, url }，只留当前一首 */
   };
 
   var run = {
@@ -520,6 +523,8 @@
    * 收录曲：<audio> → Web Audio（音量与电平走同一条链路）
    * ==================================================================== */
   function stopFile() {
+    fileToken += 1;
+    pendingSeek = -1;
     if (!audioEl) return;
     try { audioEl.pause(); } catch (e) { /* 忽略 */ }
     audioEl.removeEventListener('ended', onFileEnded);
@@ -552,8 +557,11 @@
     if (!ctx) return;
     var node = new Audio();
     node.preload = 'auto';
-    node.src = tr.src;
     node.loop = false;
+    /* 之前拖过进度、整首已经下完的曲子直接用 blob（可随意 seek），
+       否则先用站内地址流式播放 */
+    var cached = state.blob && state.blob.id === tr.id ? state.blob.url : '';
+    node.src = cached || tr.src;
     audioEl = node;
     try {
       audioNode = ctx.createMediaElementSource(node);
@@ -581,6 +589,74 @@
         noticeText('浏览器拦住了播放，再点一下「播放」');
       });
     }
+  }
+
+  /* --------------------------------------------------------------------
+   * Cloudflare Pages 的静态资源不支持 HTTP Range，<audio>.seekable 是空的，
+   * 直接改 currentTime 会退回开头。这里的兜底：把整首 fetch 下来换成 blob URL
+   * （本地 Blob 没有分段限制），换源时保留播放位置，之后再拖就是即时的。
+   * GitHub Pages / 本地 Range 服务器支持 206，就完全不会走这条路。
+   * -------------------------------------------------------------------- */
+  function upgradeFile(tr, ratio) {
+    if (state.blob && state.blob.id === tr.id) {
+      if (audioEl) {
+        try { audioEl.currentTime = clamp(ratio, 0, 0.999) * (audioEl.duration || run.duration || 1); } catch (e) { /* 忽略 */ }
+        paint();
+      }
+      return;
+    }
+    if (pendingSeek >= 0) { pendingSeek = ratio; return; }
+
+    var token = ++fileToken;
+    pendingSeek = ratio;
+    noticeText('这首要整首下完才能拖，稍等一下');
+    paint();
+
+    if (!window.fetch) { pendingSeek = -1; noticeText('这个浏览器不能预下曲子，先不能拖'); return; }
+
+    /* no-store：媒体元素正在以流式下载同一地址，fetch 若走 HTTP 缓存会排队等它下完
+       （Chrome 的媒体缓存条目写完才可读），no-store 直接另开一条请求。 */
+    fetch(tr.src, { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.blob();
+      })
+      .then(function (blob) {
+        if (token !== fileToken) return;           /* 已经切歌了 */
+        if (state.blob) { try { URL.revokeObjectURL(state.blob.url); } catch (e) { /* 忽略 */ } }
+        state.blob = { id: tr.id, url: URL.createObjectURL(blob) };
+        var node = audioEl;
+        var stillThis = node && state.index >= 0 && TRACKS[state.index].id === tr.id;
+        if (!stillThis) { pendingSeek = -1; return; }
+
+        var at = node.currentTime || 0;
+        var wasPlaying = state.playing && !node.paused;
+        var wanted = pendingSeek;
+        pendingSeek = -1;
+
+        var onMeta = function () {
+          node.removeEventListener('loadedmetadata', onMeta);
+          try { node.currentTime = at; } catch (e) { /* 忽略 */ }
+          if (wanted >= 0 && node.duration && isFinite(node.duration)) {
+            try { node.currentTime = clamp(wanted, 0, 0.999) * node.duration; } catch (e) { /* 忽略 */ }
+          }
+          if (wasPlaying) {
+            var p = node.play();
+            if (p && p.catch) p.catch(function () { /* 手势已被记过，忽略 */ });
+          }
+          noticeText('这首已经下完，现在可以拖进度了');
+          paint();
+        };
+        node.addEventListener('loadedmetadata', onMeta);
+        node.src = state.blob.url;
+        node.load();
+      })
+      .catch(function () {
+        if (token !== fileToken) return;
+        pendingSeek = -1;
+        noticeText('这首曲子下载不下来，先拖不了进度');
+        paint();
+      });
   }
 
   /* ====================================================================
@@ -791,13 +867,18 @@
     if (!tr) return;
 
     if (tr.kind === 'file') {
-      var seekable = audioEl && audioEl.seekable && audioEl.seekable.length > 0;
-      if (audioEl && isFinite(audioEl.duration) && audioEl.duration > 0 && seekable) {
+      if (!audioEl) { if (state.index >= 0) startTrack(state.index); return; }
+      /* 注意：不支持 Range 的服务器也可能给一个 end=0 的空 seekable 区间，
+         必须看 end 而不是只看 length，否则会把 currentTime 设回 0。 */
+      var seekEnd = audioEl.seekable && audioEl.seekable.length
+        ? audioEl.seekable.end(audioEl.seekable.length - 1) : 0;
+      if (seekEnd > 0 && isFinite(audioEl.duration) && audioEl.duration > 0) {
         try { audioEl.currentTime = ratio * audioEl.duration; } catch (e) { /* 忽略 */ }
-      } else if (audioEl) {
-        noticeText('这首还在缓冲，等它下完再拖');
+        paint();
+        return;
       }
-      paint();
+      /* 服务器不支持 206 分段读取：先整首下完再拖 */
+      upgradeFile(tr, ratio);
       return;
     }
 
@@ -1444,6 +1525,8 @@
         filePaused: audioEl ? audioEl.paused : true,
         fileBuffered: audioEl && audioEl.buffered && audioEl.buffered.length
           ? audioEl.buffered.end(audioEl.buffered.length - 1) : 0,
+        fileBlob: !!(state.blob && tr && state.blob.id === tr.id),
+        fileSeekPending: pendingSeek >= 0,
         dockHeight: dock ? Math.round(dock.getBoundingClientRect().height) : 0,
         seekable: !!tr,
         rendered: !!dock
