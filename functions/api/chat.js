@@ -18,7 +18,9 @@ export async function onRequest(context) {
   const { request, env } = context;
   if (!env.AI_WORKER) return reply(OFF, 503);
 
-  const path = new URL(request.url).pathname.replace(/^\/api/, '') || '/chat';
+  const u = new URL(request.url);
+  const path = u.pathname.replace(/^\/api/, '') || '/chat';
+  const target = `https://ai.internal${path}${u.search}`;
   const headers = new Headers();
   headers.set('x-rm-key', env.INTERNAL_KEY || '');
   headers.set('x-rm-ip', request.headers.get('cf-connecting-ip') || '');
@@ -37,7 +39,7 @@ export async function onRequest(context) {
 
   let res;
   try {
-    res = await env.AI_WORKER.fetch(`https://ai.internal${path}`, { method: request.method, headers, body });
+    res = await env.AI_WORKER.fetch(target, { method: request.method, headers, body });
   } catch {
     return reply(OFF, 503);
   }
@@ -49,4 +51,4 @@ export async function onRequest(context) {
   return new Response(res.body, { status: res.status, headers: out });
 }
 
-// deploy touch: 2026-11-29 18:14
+// deploy touch: 2026-11-29 19:15 · 保留 query string（/api/chat?usage=1）
