@@ -287,6 +287,64 @@
     </div>
   </section>
 
+  <!-- ============ 灯下音乐：一页轻音乐（默认不播放） ============ -->
+  <section class="section section--tight music-sec" id="music" aria-labelledby="musicTitle">
+    <div class="wrap">
+      <header class="sec-head" data-reveal>
+        <div>
+          <p class="chap"><span class="chap__no">声</span>声音 · LAMPLIGHT RADIO</p>
+          <h2 class="sec-head__title" id="musicTitle">灯下有声，一页轻音乐</h2>
+        </div>
+        <p class="sec-head__desc">八支曲子都在纸上现场合成，不用下载、没有广告、不联网。默认是静音的一页——想听的时候点一下播放，它会在曲目单里随机挑一首。</p>
+      </header>
+
+      <div class="music-player sheet sheet--ruled" data-music data-reveal>
+        <div class="music-player__head">
+          <div class="music-disc" aria-hidden="true">
+            <span class="music-disc__groove"></span>
+            <span class="music-disc__label"></span>
+            <span class="music-disc__hole"></span>
+          </div>
+          <div class="music-player__now">
+            <p class="music-player__eyebrow">NOW PLAYING · 现在</p>
+            <p class="music-player__track" data-music-track>这一页，还很安静</p>
+            <p class="music-player__meta" data-music-meta>轻音乐 · 8 支曲子 · 随机播放</p>
+            <div class="music-player__bar" aria-hidden="true"><i class="music-player__fill" data-music-progress></i></div>
+            <p class="music-player__hint">
+              <span data-music-state aria-live="polite">点「播放」开始，音量可以随时调</span>
+              <span class="music-time num-mono" data-music-time>0:00 / 0:00</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="music-player__controls">
+          <button type="button" class="btn btn--primary music-play" data-music-play aria-pressed="false">
+            <svg class="ico music-ico music-ico--play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8.5 5.6 18 12l-9.5 6.4V5.6Z" stroke-linejoin="round"/></svg>
+            <svg class="ico music-ico music-ico--pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 5.5v13M15 5.5v13" stroke-linecap="round"/></svg>
+            <span data-music-play-text>播放</span>
+          </button>
+          <button type="button" class="music-iconbtn" data-music-prev aria-label="上一首">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M18 6v12L9 12l9-6Z" stroke-linejoin="round"/><path d="M6 6v12" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" class="music-iconbtn" data-music-next aria-label="下一首">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 6v12l9-6-9-6Z" stroke-linejoin="round"/><path d="M18 6v12" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" class="music-iconbtn music-iconbtn--toggle" data-music-shuffle aria-pressed="true" aria-label="随机播放">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h3.5l9 10H20" stroke-linecap="round"/><path d="M17.5 4.8 20 7l-2.5 2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17h3.5l2.6-2.9" stroke-linecap="round"/><path d="M13.9 9.9 16.5 7H20" stroke-linecap="round"/><path d="M17.5 14.8 20 17l-2.5 2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>随机</span>
+          </button>
+          <label class="music-vol">
+            <span class="music-vol__text">音量</span>
+            <input type="range" class="music-vol__range" data-music-volume min="0" max="100" step="1" value="55" aria-label="音量">
+          </label>
+        </div>
+
+        <ol class="music-list" data-music-list aria-label="曲目单"></ol>
+        <p class="music-note">曲子是在浏览器里用振荡器现场合出来的，切歌不留文件；关掉页面就停。</p>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ 奖品：书架上的六本书 ============ -->
   <section class="section" id="prizes">
     <div class="wrap">
@@ -407,5 +465,6 @@
 <script src="js/fx.js"></script>
 <script src="js/home.js"></script>
 <script src="js/book3d.js" defer></script>
+<script src="js/music.js" defer></script>
 </body>
 </html>

@@ -1187,3 +1187,472 @@
 .book3d ~ .hero__stage-note { transition: opacity 0.4s var(--ease); }
 .book3d.is-open ~ .hero__stage-note,
 .book3d.is-flipping ~ .hero__stage-note { opacity: 0; }
+
+/* ==========================================================================
+ * 灯下音乐：一页轻音乐
+ * 只作用于 .music-sec / .music-*，不碰其它 section。
+ * 纸是米白的、线条是暖墨色、光是台灯的一小圈暖光；阴影一律用 --shadow-*。
+ * 色相：本段把 --hue 挪到 38（台灯的琥珀），和全站 .portal--ask / cta 飘带（--hue:38）
+ * 同一色系；所有颜色仍由 var(--hue) 推导（--accent-* 系列），没有新色值。
+ * ========================================================================== */
+
+/* ---------------- 栏目外壳 ---------------- */
+.music-sec {
+  --hue: 38;
+  /* --accent-* 是在 :root 上按 --hue:200 算好再继承下来的，
+     本地换色相必须把这几个派生值一并重算，否则暖色和页面蓝会混在一张纸上。 */
+  --accent: hsl(var(--hue) 58% 36%);
+  --accent-2: hsl(var(--hue) 52% 29%);
+  --accent-a06: hsl(var(--hue) 58% 38% / 0.06);
+  --accent-a12: hsl(var(--hue) 58% 38% / 0.12);
+  --accent-a22: hsl(var(--hue) 58% 38% / 0.22);
+  --accent-a40: hsl(var(--hue) 58% 38% / 0.4);
+  position: relative;
+}
+/* 顶部一道极细的墨线：把上一章收住，不铺满整宽 */
+.music-sec::before {
+  content: "";
+  position: absolute;
+  inset-inline: var(--pad-x);
+  top: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--line-2) 22%,
+    var(--line-2) 78%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+/* ---------------- 卡片：一页横格纸 ---------------- */
+.music-player {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(14px, 2.2vw, 20px);
+  padding: clamp(18px, 2.6vw, 30px) clamp(16px, 3.6vw, 30px) clamp(16px, 2.2vw, 26px);
+}
+/* 内容浮在 .sheet--ruled 的横格底纹之上：格子只是纸，不该压在字上 */
+.music-player > * {
+  position: relative;
+  z-index: 1;
+}
+/* 台灯：纸的上沿一圈暖光（在 .sheet 的 overflow:hidden 里，不会溢出去） */
+.music-player::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(120px, 22vw, 210px);
+  background: var(--lamplight);
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 头部：左唱片、右文字；360px 也是并排（左右两栏，右边给足文字） */
+.music-player__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(12px, 2.6vw, 24px);
+}
+.music-player__now { min-width: 0; }
+
+/* ---------------- 唱片 ---------------- */
+.music-disc {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(64px, 18vw, 104px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      rgb(88 66 32 / 0.2) 0 1px,
+      rgb(88 66 32 / 0) 1px 5px
+    ),
+    radial-gradient(circle at 38% 32%, var(--surface-1), var(--paper-3) 58%, var(--paper-4));
+  box-shadow:
+    inset 0 0 0 1px rgb(88 66 32 / 0.3),
+    var(--shadow-1);
+}
+/* 纹路层：同心细纹 + 一圈斜光；播放时才转 */
+.music-disc__groove {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      rgb(74 58 32 / 0.2) 0 1px,
+      rgb(74 58 32 / 0) 1px 4.5px
+    ),
+    conic-gradient(
+      from 0deg,
+      rgb(88 66 32 / 0.18),
+      rgb(255 253 247 / 0.42) 11%,
+      rgb(88 66 32 / 0.06) 26%,
+      rgb(88 66 32 / 0.22) 44%,
+      rgb(255 253 247 / 0.38) 58%,
+      rgb(88 66 32 / 0.07) 73%,
+      rgb(88 66 32 / 0.2) 88%,
+      rgb(255 253 247 / 0.34) 96%,
+      rgb(88 66 32 / 0.18)
+    );
+  opacity: 0.9;
+}
+[data-music].is-playing .music-disc__groove {
+  animation: music-spin 12s linear infinite;
+}
+@keyframes music-spin {
+  to { transform: rotate(1turn); }
+}
+/* 中心标签：一小片琥珀色纸 */
+.music-disc__label {
+  position: absolute;
+  inset: 31%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 40% 34%,
+    hsl(var(--hue) 62% 68% / 0.6),
+    hsl(var(--hue) 54% 50% / 0.4) 64%,
+    hsl(var(--hue) 48% 38% / 0.26)
+  );
+  box-shadow: inset 0 0 0 1px hsl(var(--hue) 42% 32% / 0.28);
+  transition: box-shadow 0.4s var(--ease);
+}
+[data-music].is-playing .music-disc__label {
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--hue) 52% 36% / 0.42),
+    0 0 0 3px hsl(var(--hue) 58% 44% / 0.1);
+}
+/* 轴心孔 */
+.music-disc__hole {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(6px, 1.5vw, 9px);
+  height: clamp(6px, 1.5vw, 9px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 1px rgb(88 66 32 / 0.32),
+    0 1px 2px rgb(88 66 32 / 0.28);
+}
+
+/* ---------------- 正在播放的文字 ---------------- */
+.music-player__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  line-height: 1.5;
+  color: var(--ink-4);
+}
+.music-player__track {
+  margin-top: 6px;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: clamp(17px, 4.6vw, 23px);
+  line-height: 1.32;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.music-player__meta {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+/* 进度条：纸上一道细槽，暖色走针 */
+.music-player__bar {
+  position: relative;
+  height: 3px;
+  margin-top: clamp(10px, 1.6vw, 14px);
+  border-radius: 99px;
+  background: var(--paper-4);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  overflow: hidden;
+}
+.music-player__fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    hsl(var(--hue) 56% 42%),
+    hsl(calc(var(--hue) + 8) 60% 47%)
+  );
+  transition: width 0.25s linear;
+}
+
+/* 提示行：左边状态、右边时间，窄屏自动换行成两行 */
+.music-player__hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+.music-player__hint > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.music-time {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-4);
+}
+
+/* ---------------- 控制排 ---------------- */
+/* 窄屏：播放 + 三颗图标一行，音量独占第二行；宽屏：音量被推到最右 */
+.music-player__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 播放键：沿用 .btn .btn--primary，只补高度、圆角与图标间距 */
+.music-play {
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: var(--r-sm);
+  gap: 8px;
+  font-size: 13.5px;
+}
+.music-play .music-ico {
+  width: 16px;
+  height: 16px;
+}
+/* 播放 / 暂停两枚图标靠 aria-pressed 切换，不依赖 JS 改 class */
+.music-play .music-ico--pause { display: none; }
+.music-play[aria-pressed="true"] .music-ico--play { display: none; }
+.music-play[aria-pressed="true"] .music-ico--pause { display: inline-block; }
+
+/* 方形图标钮 */
+.music-iconbtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--surface-1);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  transition:
+    background 0.24s,
+    border-color 0.24s,
+    color 0.24s,
+    box-shadow 0.3s,
+    transform 0.3s var(--ease);
+}
+.music-iconbtn .ico {
+  width: 17px;
+  height: 17px;
+}
+.music-iconbtn:hover {
+  background: var(--paper-3);
+  border-color: var(--line-3);
+  color: var(--ink);
+}
+.music-iconbtn:active {
+  transform: translateY(1px);
+  background: var(--paper-4);
+}
+.music-iconbtn:focus-visible {
+  outline: 2px solid hsl(var(--hue) 57% 36%);
+  outline-offset: 2px;
+}
+/* 带文字的开关（随机）：宽度自适应 */
+.music-iconbtn--toggle {
+  width: auto;
+  min-width: 42px;
+  padding: 0 12px;
+}
+.music-iconbtn--toggle[aria-pressed="true"] {
+  background: var(--accent-a12);
+  border-color: var(--accent-a40);
+  color: hsl(var(--hue) 52% 32%);
+}
+.music-iconbtn--toggle[aria-pressed="true"]:hover {
+  background: var(--accent-a22);
+}
+
+/* ---------------- 音量 ---------------- */
+.music-vol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 280px;
+  margin-left: auto;
+}
+.music-vol__text {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+/* 滑块：轨道只有 3px，但输入框整体 40px 高 —— 手指好按 */
+.music-vol__range {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  accent-color: hsl(var(--hue) 52% 40%);
+  cursor: pointer;
+}
+.music-vol__range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 99px;
+  background: var(--paper-4);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.music-vol__range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6.5px;
+  border: 0;
+  border-radius: 50%;
+  background: hsl(var(--hue) 52% 42%);
+  box-shadow:
+    0 0 0 2px var(--surface-1),
+    0 4px 10px -4px rgb(88 66 32 / 0.7);
+  transition: transform 0.2s var(--ease), background 0.2s;
+}
+.music-vol__range:hover::-webkit-slider-thumb,
+.music-vol__range:active::-webkit-slider-thumb {
+  transform: scale(1.08);
+  background: hsl(var(--hue) 56% 36%);
+}
+.music-vol__range:focus-visible {
+  outline: 2px solid hsl(var(--hue) 57% 36%);
+  outline-offset: 2px;
+  border-radius: 99px;
+}
+.music-vol__range::-moz-range-track {
+  height: 3px;
+  border-radius: 99px;
+  background: var(--paper-4);
+}
+.music-vol__range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: hsl(var(--hue) 52% 42%);
+  box-shadow: 0 0 0 2px var(--surface-1);
+}
+
+/* ---------------- 曲目单 ---------------- */
+/* 8 条，360px 一列（约 360px 高，不滚内层）；≥560px 变两列，一屏放得下 */
+.music-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 560px) {
+  .music-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 16px;
+  }
+}
+.music-list__item { min-width: 0; }
+
+/* 一行曲子：序号 / 曲名 / 时长 */
+.music-track {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: background 0.22s, color 0.22s, box-shadow 0.22s;
+}
+.music-track:hover { background: var(--paper-3); color: var(--ink); }
+.music-track:active { background: var(--paper-3); }
+.music-track:focus-visible {
+  outline: 2px solid hsl(var(--hue) 57% 36%);
+  outline-offset: -2px;
+}
+/* 正在放的这一首：左侧一道暖色竖条 + 淡琥珀底 + 曲名加粗 */
+.music-track[aria-pressed="true"] {
+  background: var(--accent-a06);
+  box-shadow: inset 2px 0 0 hsl(var(--hue) 58% 42%);
+  color: var(--ink);
+}
+.music-track[aria-pressed="true"]:hover { background: var(--accent-a12); }
+.music-track[aria-pressed="true"] .music-track__name { font-weight: 700; }
+.music-track__no {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-4);
+}
+.music-track__name {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.music-track__len {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-4);
+  white-space: nowrap;
+}
+
+/* ---------------- 尾注 ---------------- */
+.music-note {
+  margin-top: clamp(2px, 1vw, 6px);
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-2);
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--ink-4);
+}

@@ -546,6 +546,34 @@ async function main() {
   /* 顺序不能反：先看凭证，再停服务 */
   const health = await call('GET', '/api/health');
   assert('/api/health 探活 ok', health.json.ok === true && health.json.data.posts >= 60);
+
+  /* ===================== [10] 首页「灯下音乐」栏目 ===================== */
+  /* 纯静态断言：这个栏目不允许出现任何音频文件或第三方音乐源，
+     全部声音由 js/music.js 用 Web Audio 现场合成（版权与离线两件事都靠这条守住）。 */
+  group('[10] 首页「灯下音乐」栏目（静态契约）');
+
+  const homeHtml = fs.readFileSync(path.join(MAIN, 'index.html'), 'utf8');
+  const musicPath = path.join(MAIN, 'js', 'music.js');
+  assert('首页有 #music 栏目与 data-music 卡片',
+    /id="music"/.test(homeHtml) && /data-music\b/.test(homeHtml));
+  assert('首页引用了 js/music.js（defer）',
+    /<script src="js\/music\.js" defer><\/script>/.test(homeHtml));
+  assert('没有 <audio> / autoplay（默认不播放）',
+    !/<audio[\s>]/i.test(homeHtml) && !/autoplay/i.test(homeHtml));
+  assert('没有音频文件外链（mp3/m4a/ogg/wav）',
+    !/["'][^"']+\.(mp3|m4a|ogg|oga|wav|flac)["']/i.test(homeHtml));
+
+  const musicJs = fs.existsSync(musicPath) ? fs.readFileSync(musicPath, 'utf8') : '';
+  assert('js/music.js 存在且非空', musicJs.length > 2000, '字节 ' + musicJs.length);
+  assert('music.js 不联网、不加载音频（无 fetch / XHR / new Audio）',
+    !/\bfetch\s*\(/.test(musicJs) && !/XMLHttpRequest/.test(musicJs) && !/new\s+Audio\s*\(/.test(musicJs));
+  assert('music.js 挂到 window.RM.music 并暴露 init',
+    /RM\.music\s*=/.test(musicJs) && /init\s*:/.test(musicJs));
+  assert('music.js 里有 8 支曲目',
+    (musicJs.match(/name:\s*'/g) || []).length >= 8,
+    'name 字段 ' + (musicJs.match(/name:\s*'/g) || []).length);
+  assert('music.js 默认随机、默认不自动播放（无自动 start）',
+    /rm-music-shuffle/.test(musicJs) && !/window\.onload[\s\S]{0,80}\.play\(/.test(musicJs));
 }
 
 /* ==========================================================================
