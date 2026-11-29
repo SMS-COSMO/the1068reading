@@ -617,7 +617,8 @@
       return next;
     }
     if (state.index < 0) return 0;
-    return (state.index + (manual ? 1 : 1)) % TRACKS.length;
+    /* 列表循环：手动切和自动接都是下一支（到头绕回第一支） */
+    return (state.index + 1) % TRACKS.length;
   }
 
   function goto(index) {
@@ -919,7 +920,13 @@
         /* 给自动化测试用：正在发声的振荡器数量、总线音量、实时电平 */
         voices: voices.length,
         masterGain: master ? master.gain.value : 0,
-        level: readLevel()
+        level: readLevel(),
+        /* 收录曲的加载状态：0 未开始 / 1 有元数据 / 2 有当前帧 / 3 可播 / 4 够播完 */
+        fileReady: audioEl ? audioEl.readyState : -1,
+        fileTime: audioEl ? audioEl.currentTime : 0,
+        filePaused: audioEl ? audioEl.paused : true,
+        fileBuffered: audioEl && audioEl.buffered && audioEl.buffered.length
+          ? audioEl.buffered.end(audioEl.buffered.length - 1) : 0
       };
     }
   };
