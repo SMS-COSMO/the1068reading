@@ -73,6 +73,16 @@
   color: var(--ink-3);
 }
 .pf-gate__acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+/* 门禁的账号输入：只在这一页出现，做成稿纸上一行「值班代号」 */
+.pf-gate__field { display: grid; gap: 7px; width: min(100%, 320px); }
+.pf-gate__field[hidden] { display: none; }
+.pf-gate__label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
 .pf-gate__tip { font-size: 11.5px; line-height: 1.7; color: var(--ink-4); }
 @media (max-width: 420px) {
   .pf-gate__acts .btn--primary { width: 100%; }

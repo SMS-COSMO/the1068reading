@@ -174,7 +174,7 @@
     const seed = post && post.id ? post.id : 'post-' + Date.now();
     el.successOrb.innerHTML = UI.planet(seed, g.hue, 92, { ring: true });
     const name = (post && post.book && post.book.name) || bookName || '这本书';
-    el.successBook.textContent = '《' + name + '》 · ' + g.name + '星系 · 等待指挥舱审核';
+    el.successBook.textContent = '《' + name + '》 · ' + g.name + '星系 · 等待审核';
 
     el.form.hidden = true;
     el.success.hidden = false;
@@ -240,9 +240,9 @@
     const acts = [];
 
     if (post.status === 'pending') {
-      note = '<p class="mine-card__note marginalia">审核中，通过后会出现在星图。指挥舱处理完，这里的状态会更新。</p>';
+      note = '<p class="mine-card__note marginalia">审核中，通过后会出现在星图。处理完之后这里的状态会更新。</p>';
     } else if (post.status === 'rejected') {
-      const reason = (post.reviewStatus && post.reviewStatus.reason) || '审核人没有写明原因，可以在线下找学习部查询。';
+      const reason = (post.reviewStatus && post.reviewStatus.reason) || '没有写明驳回原因，可以在线下找学习部查询。';
       note = '<div class="mine-card__reason marginalia" role="status">' +
           '<p class="mine-card__reason-label">' + UI.icon('alert') + '驳回原因</p>' +
           '<p class="mine-card__reason-text">' + UI.esc(reason) + '</p>' +

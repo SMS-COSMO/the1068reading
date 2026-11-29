@@ -297,9 +297,6 @@
       el.setAttribute('data-state', user ? (user.role === 'reviewer' ? 'reviewer' : 'reader') : 'guest');
       el.classList.toggle('is-in', !!user);
     });
-    document.querySelectorAll('.js-only-reviewer').forEach(function (el) {
-      el.hidden = !(user && user.role === 'reviewer');
-    });
   }
 
   function bindChrome() {

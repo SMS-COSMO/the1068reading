@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#f8f3e7">
 <meta name="description" content="COSMO 读书月 · 指挥舱：审核人在这里处理待审推荐语、写明驳回原因，并查看审核统计。">
 <meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex, nofollow, noarchive">
 <link rel="canonical" href="https://reading-month.pages.dev/review">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="COSMO 读书月">
@@ -41,7 +42,7 @@
       </svg>
     </span>
     <span class="brand__text">
-      <span class="brand__name">COSMO 读书月</span>
+      <span class="brand__name"><span class="brand__full">COSMO </span>读书月</span>
       <span class="brand__sub">reading month · 2026</span>
     </span>
   </a>
@@ -74,24 +75,25 @@
     </div>
   </section>
 
-  <!-- ============ 身份门禁 ============ -->
+  <!-- ============ 身份门禁：审核账号只在这里登录，公开站没有这个入口 ============ -->
   <section class="wrap pf-gate" id="gate" hidden>
     <div class="sheet sheet--bound pf-gate__panel">
       <span class="pf-gate__orb" id="gateOrb" aria-hidden="true"></span>
       <p class="chap"><span class="chap__no">证</span>通行证 · 值班审核人</p>
-      <h2 class="pf-gate__title" id="gateTitle">指挥舱只对审核人开放</h2>
+      <h2 class="pf-gate__title" id="gateTitle">先登录审核账号</h2>
       <p class="pf-gate__text" id="gateText">
-        审核人能通过 / 驳回别人的推荐语，所以这一页只对审核人开放。用希悦校园账号登录后，系统会按账号身份自动判断；投稿人看不到待审队列。
+        这一页是内部审核台，只有审核账号能进。登录入口只在这里，公开站点上没有任何指向它的链接。
       </p>
+      <div class="pf-gate__field" id="gateField">
+        <label class="pf-gate__label" for="gateUser">值班代号</label>
+        <input class="input" id="gateUser" type="text" maxlength="16"
+               placeholder="留空用「值班审核员」" autocomplete="off" spellcheck="false">
+      </div>
       <div class="pf-gate__acts">
-        <button type="button" class="btn btn--primary js-auth" id="gateLogin">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
-          登录 / 切换身份
-        </button>
-        <button type="button" class="btn btn--ghost" id="gateDemo" hidden>演示：切换成审核人</button>
+        <button type="button" class="btn btn--primary" id="gateLogin">进入审核台</button>
         <a class="btn btn--ghost" href="explore.html">返回星图</a>
       </div>
-      <p class="pf-gate__tip" id="gateTip">演示模式：点「登录」后在身份选择里挑「审核人」，就能看到完整审核流程。</p>
+      <p class="pf-gate__tip" id="gateTip">演示模式：输入代号就能进，不联网、也不校验密码。</p>
     </div>
   </section>
 
@@ -177,7 +179,7 @@
       <p class="chap"><span class="chap__no">附</span>接口未接入 · 一页说明</p>
       <h2 class="pf-unsupported__title" id="unsupportedTitle">线上审核接口还没接入</h2>
       <p class="pf-unsupported__text">
-        后端契约（api_from_backend.md）目前没有审核端点。需要在 js/config.js 的 REVIEW_API 里填好路径并 <span class="mono">enabled=true</span> 才能在线审核；在此之前，可以用演示模式体验完整流程。
+        后端契约（api_from_backend.md）目前没有审核端点。需要在下面这段 <span class="mono">REVIEW_API</span>（只写在 review.html 里，公开页面加载的 config.js 不含任何审核配置）里填好路径并 <span class="mono">enabled=true</span> 才能在线审核；在此之前，可以用演示模式体验完整流程。
       </p>
       <p class="marginalia pf-unsupported__code-line">数据层返回：HTTP 501 · REVIEW_UNSUPPORTED —— 这是「功能尚未开放」的说明，不是错误。</p>
       <p class="pf-unsupported__text">
@@ -233,6 +235,17 @@
 <noscript><div class="noscript">这个站点需要 JavaScript 才能读取星图数据。请开启后刷新。</div></noscript>
 
 <script src="js/config.js"></script>
+<script>
+/* 审核接口配置只在这一页。公开页面加载的 config.js 里没有任何审核相关内容，
+ * 所以从公开页面看不到审核台的地址、接口和身份。
+ * 后端补上三个端点之后，把 enabled 改成 true 即可（其余不用动）。 */
+window.RM.REVIEW_API = {
+  enabled: false,
+  queue: '/api/review/queue?page={page}',
+  decide: '/api/review/{id}',
+  stats: '/api/review/stats',
+};
+</script>
 <script src="js/ui.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/api.js"></script>

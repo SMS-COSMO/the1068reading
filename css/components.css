@@ -95,22 +95,13 @@
   .nav a.nav__opt { display: none; }
   .brand__sub { display: none; }
 }
-@media (max-width: 480px) {
-  .hud-bar { gap: 8px; padding: 12px var(--pad-x); }
-  .hud-bar.is-scrolled { padding-block: 8px; }
-  .brand__name { font-size: 14px; letter-spacing: 0.02em; }
-  .brand__mark { width: 26px; height: 26px; }
-  .brand__mark .ico { width: 22px; height: 22px; }
-  .nav { gap: 12px; }
-  .nav a { font-size: 10.5px; letter-spacing: 0.06em; padding: 7px 6px; }
-  .auth-btn { padding: 7px 12px; font-size: 12px; }
-}
-
 .auth-btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  flex: 0 0 auto;
+  /* 代号过长时允许按钮收缩，文字用省略号截断（正常「登录」尺寸不变） */
+  flex: 0 1 auto;
+  min-width: 40px;
   padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid var(--line-2);
@@ -128,6 +119,44 @@
 }
 .auth-btn .ico { width: 15px; height: 15px; }
 .auth-btn[data-state="reviewer"] { border-color: hsl(38 90% 62% / 0.5); color: var(--amber); }
+
+/* 登录后显示用户代号：过长时省略，不能把按钮撑出屏幕 */
+.auth-btn .js-auth-label {
+  display: block;
+  min-width: 0;
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 窄屏顶栏：收紧间距，保证书图标 + 3 个导航 + 登录按钮同时可见 */
+@media (max-width: 480px) {
+  .hud-bar { gap: 6px; padding: 12px 14px; }
+  .hud-bar.is-scrolled { padding-block: 8px; }
+  .brand { gap: 7px; }
+  .brand__name { font-size: 13.5px; letter-spacing: 0.02em; white-space: nowrap; }
+  .brand__mark { width: 26px; height: 26px; }
+  .brand__mark .ico { width: 22px; height: 22px; }
+  .nav { gap: 6px; }
+  .nav a { font-size: 10px; letter-spacing: 0.04em; padding: 7px 4px; }
+  .auth-btn {
+    gap: 6px;
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+  .auth-btn .ico { flex: 0 0 auto; width: 14px; height: 14px; }
+  .auth-btn .js-auth-label { max-width: 5.5em; }
+}
+/* 更窄：先去掉品牌英文前缀，只留「读书月」 */
+@media (max-width: 389px) {
+  .brand__full { display: none; }
+}
+/* 极窄：品牌只留书图标（aria-label 仍在），点击区仍撑到 40px */
+@media (max-width: 320px) {
+  .brand { min-width: 40px; justify-content: center; }
+  .brand__text { display: none; }
+}
 
 /* 滚动进度条 */
 .scroll-progress {
@@ -836,28 +865,9 @@
 
 html.is-locked { overflow: hidden; }
 
-/* 登录身份选择 */
-.login-roles { display: grid; gap: 10px; }
-.login-role {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 14px 16px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--line);
-  background: var(--surface-1);
-  color: var(--ink);
-  text-align: left;
-  transition: border-color 0.25s, background 0.25s, transform 0.3s;
-}
-.login-role:hover {
-  border-color: hsl(var(--hue) 56% 36% / 0.55);
-  background: hsl(var(--hue) 56% 46% / 0.08);
-  transform: translateY(-1px);
-}
-.login-role__name { font-family: var(--font-serif); font-size: 16px; }
-.login-role__desc { font-size: 12px; color: var(--ink-4); }
-.login-name { display: flex; flex-direction: column; gap: 7px; margin-top: 6px; }
+/* 登录弹层：只有一个代号输入框（公开页不提供身份选择） */
+.login-form { display: grid; gap: 12px; }
+.login-name { display: flex; flex-direction: column; gap: 7px; }
 .login-name span {
   font-family: var(--font-mono);
   font-size: 10.5px;

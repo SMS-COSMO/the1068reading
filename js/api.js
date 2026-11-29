@@ -538,7 +538,7 @@
       state.posts.push(post);
       writeState(state);
       trackMine(id);
-      emitMessage('推荐语已发射，正在等待指挥舱审核', 'ok');
+      emitMessage('推荐语已发射，正在等待审核', 'ok');
       return normalizePost(post);
     }
 
@@ -678,28 +678,35 @@
 
   /* ======================================================================
    * 审核
+   *
+   * 审核配置只由审核台页面注入（review.html 里的 window.RM.REVIEW_API）；
+   * 公开页面加载的 config.js 不含这个键，所以这里必须容错。
    * ==================================================================== */
+  function reviewApi() {
+    return CFG.REVIEW_API || { enabled: false, queue: '', decide: '', stats: '' };
+  }
+
   const review = {
     async queue(page) {
       if (isDemo()) {
-        if (!window.RM.auth || !window.RM.auth.isReviewer()) throw new ApiError('只有审核人能进指挥舱', 403);
+        if (!window.RM.auth || !window.RM.auth.isReviewer()) throw new ApiError('没有审核权限', 403);
         await demoDelay();
         const all = await demoAll();
         const pending = all.filter(function (p) { return p.status === 'pending'; })
           .sort(function (a, b) { return a.time - b.time; });
         return { items: pending, total: pending.length };
       }
-      if (!CFG.REVIEW_API.enabled) {
+      if (!reviewApi().enabled) {
         throw new ApiError('后端还没有提供审核接口（见 api_from_backend.md），审核台暂时无法从线上拉取待审列表', 501, 'REVIEW_UNSUPPORTED');
       }
-      const data = await request(CFG.REVIEW_API.queue.replace('{page}', page || 1));
+      const data = await request(reviewApi().queue.replace('{page}', page || 1));
       const list = Array.isArray(data) ? data : (data && data.items) || [];
       return { items: list.map(normalizePost), total: (data && data.total) || list.length };
     },
 
     async stats() {
       if (isDemo()) {
-        if (!window.RM.auth || !window.RM.auth.isReviewer()) throw new ApiError('只有审核人能进指挥舱', 403);
+        if (!window.RM.auth || !window.RM.auth.isReviewer()) throw new ApiError('没有审核权限', 403);
         const all = await demoAll();
         const state = readState();
         return {
@@ -710,10 +717,10 @@
           total: all.length,
         };
       }
-      if (!CFG.REVIEW_API.enabled) {
+      if (!reviewApi().enabled) {
         throw new ApiError('后端还没有提供审核统计接口', 501, 'REVIEW_UNSUPPORTED');
       }
-      return request(CFG.REVIEW_API.stats);
+      return request(reviewApi().stats);
     },
 
     async decide(id, approve, reason) {
@@ -721,7 +728,7 @@
       if (!ok && !String(reason || '').trim()) throw new ApiError('驳回要写清原因，投稿人能看到', 400);
 
       if (isDemo()) {
-        if (!window.RM.auth || !window.RM.auth.isReviewer()) throw new ApiError('只有审核人能审核', 403);
+        if (!window.RM.auth || !window.RM.auth.isReviewer()) throw new ApiError('没有审核权限', 403);
         await demoDelay();
         const state = readState();
         state.decisions[id] = ok ? { approved: true, at: Date.now() } : { approved: false, reason: String(reason).trim(), at: Date.now() };
@@ -729,10 +736,10 @@
         emitMessage(ok ? '已通过，这颗行星正式点亮' : '已驳回，原因会展示给投稿人', 'ok');
         return { approved: ok };
       }
-      if (!CFG.REVIEW_API.enabled) {
+      if (!reviewApi().enabled) {
         throw new ApiError('后端还没有提供审核接口，暂时无法提交审核结果', 501, 'REVIEW_UNSUPPORTED');
       }
-      await request(CFG.REVIEW_API.decide.replace('{id}', encodeURIComponent(id)), {
+      await request(reviewApi().decide.replace('{id}', encodeURIComponent(id)), {
         method: 'POST',
         body: ok ? { approve: true } : { approve: false, reason: String(reason).trim() },
       });

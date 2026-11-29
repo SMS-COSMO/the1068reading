@@ -40,16 +40,23 @@
     el.gate.hidden = false;
 
     const user = RM.auth.user();
+    const demo = RM.auth.isDemo();
     if (!user) {
-      el.gateTitle.textContent = '指挥舱只对审核人开放';
-      el.gateText.textContent = '审核人能通过 / 驳回别人的推荐语，所以这一页只对审核人开放。用希悦校园账号登录后，系统会按账号身份自动判断；投稿人看不到待审队列。';
-      el.gateTip.textContent = '演示模式：点「登录 / 切换身份」后，在身份选择里挑「审核人」，就能看到完整审核流程。';
+      el.gateTitle.textContent = '先登录审核账号';
+      el.gateText.textContent = '这一页是内部审核台，只有审核账号能进。登录入口只在这里，公开站点上没有任何指向它的链接。';
+      el.gateTip.textContent = demo
+        ? '演示模式：输入代号就能进，不联网、也不校验密码。'
+        : '用审核账号登录后会自动回到这一页。';
     } else {
-      el.gateTitle.textContent = '当前身份是投稿人，进不了指挥舱';
-      el.gateText.textContent = '你已经登录为「' + user.name + '」，但审核台只对审核人开放。可以换审核人身份，或用审核人的希悦账号重新登录。';
-      el.gateTip.textContent = '演示模式下可以直接点「演示：切换成审核人」，不用退出再登。';
+      el.gateTitle.textContent = '当前账号没有审核权限';
+      el.gateText.textContent = '你现在是「' + user.name + '」（投稿人），看不到待审队列。' +
+        (demo ? '输入审核代号，可以在这台设备上换成审核身份。' : '请换审核账号重新登录。');
+      el.gateTip.textContent = demo
+        ? '演示模式：换成审核身份会覆盖本机的投稿人身份，退出登录即可还原。'
+        : '同一个账号不会同时是投稿人和审核人。';
     }
-    el.gateDemo.hidden = !RM.auth.isDemo();
+    el.gateLogin.textContent = user ? (demo ? '以审核身份进入' : '换审核账号登录') : '进入审核台';
+    el.gateField.hidden = !demo;
   }
 
   /* ======================================================================
@@ -320,7 +327,9 @@
     el.gateTitle = $('gateTitle');
     el.gateText = $('gateText');
     el.gateTip = $('gateTip');
-    el.gateDemo = $('gateDemo');
+    el.gateField = $('gateField');
+    el.gateUser = $('gateUser');
+    el.gateLogin = $('gateLogin');
     el.body = $('consoleBody');
     el.unsupported = $('unsupported');
     el.statPending = $('statPending');
@@ -336,10 +345,18 @@
 
     bindQueue();
 
-    el.gateDemo.addEventListener('click', function () {
-      if (!RM.auth.isDemo()) return;
-      RM.auth.demoLogin('reviewer', '值班观测员');
-    });
+    /* 审核账号登录只在这一页发生：演示模式写本机身份，线上模式走后端登录。 */
+    function enterConsole() {
+      if (!RM.auth.isDemo()) { location.href = RM.auth.loginUrl(); return; }
+      const name = (el.gateUser && el.gateUser.value ? el.gateUser.value.trim() : '') || '值班审核员';
+      RM.auth.demoLogin('reviewer', name, '审核人');
+    }
+    if (el.gateLogin) el.gateLogin.addEventListener('click', enterConsole);
+    if (el.gateUser) {
+      el.gateUser.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); enterConsole(); }
+      });
+    }
 
     render();
     RM.auth.onChange(render);

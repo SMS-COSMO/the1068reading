@@ -208,7 +208,7 @@
           '<div class="marginalia post-notice__body">' +
             '<p class="post-notice__title">这颗行星正在审核中，只有你自己能看到</p>' +
             '<p class="post-notice__text">' +
-              esc('审核通过后它会出现在星图里；在那之前，只有拿着这个链接的你（和审核人）能读到它。') +
+              esc('审核通过后它会出现在星图里；在那之前，只有拿着这个链接的你能读到它。') +
             '</p>' +
           '</div>' +
         '</div>';

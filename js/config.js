@@ -39,11 +39,9 @@ window.RM = {
      *   'query'  → 每个请求追加 ?token=<token>
      * 线上跨域部署时到底哪种可行，由后端决定；见 agent.md「登录与令牌」。 */
     mode: 'cookie',
-    /* 演示模式下可选的两种身份（需求：审核人 / 投稿人） */
-    demoRoles: [
-      { role: 'reader', name: '投稿人', desc: '发推荐语、点赞、留言' },
-      { role: 'reviewer', name: '审核人', desc: '审核推荐语（内部审核台）' },
-    ],
+    /* 公开页面只提供「投稿人」一种身份。
+     * 审核人身份不在任何公开页面出现：审核台是另一个地址，登录表单只写在
+     * review.html 自己的脚本里，公开站看不到任何入口或身份选项。 */
   },
 
   /* ---------------- 演示数据 ---------------- */
@@ -57,16 +55,9 @@ window.RM = {
   /* ---------------- 远程通道 ---------------- */
   REMOTE: { timeout: 9000, retries: 1 },
 
-  /* ---------------- 审核接口（后端契约里没有，属扩展） ----------------
-   * api_from_backend.md 只定义了投稿/点赞/评论，没有审核端点。
-   * 后端补上之后把 enabled 改成 true 并在下面填路径；
-   * 在那之前 remote 模式的审核台会显示「接口待接入」。 */
-  REVIEW_API: {
-    enabled: false,
-    queue: '/api/review/queue?page={page}',
-    decide: '/api/review/{id}',
-    stats: '/api/review/stats',
-  },
+  /* 审核接口配置不在这里：它只写在 review.html 里（window.RM.REVIEW_API），
+   * 公开页面加载的配置里不出现任何审核相关内容。
+   * 后端补上审核端点之后，改 review.html 里那一段的 enabled 和路径即可。 */
 
   /* ---------------- 活动周期（本地时间，YYYY-MM-DD） ----------------
    * 首页倒计时/进度按这个算；不在区间内显示「休舱期 · 下一届启航」。 */
@@ -101,13 +92,13 @@ window.RM = {
     { id: 'new', name: '最新入轨', hint: '按投稿时间' },
   ],
 
-  /* 页面路径（相对站点根目录） */
+  /* 页面路径（相对站点根目录）
+   * 审核台地址不写在这里：它不进公开配置，只由内部人员直接访问。 */
   PATHS: {
     home: 'index.html',
     explore: 'explore.html',
     post: 'post.html',
     submit: 'submit.html',
-    review: '/review',
   },
 };
 

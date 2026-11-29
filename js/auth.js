@@ -4,11 +4,12 @@
  * 两条通道：
  *  - remote：跳后端 /login?redirect=<当前页>，回跳带 ?token=xxx；token 存 localStorage，
  *            按 config.AUTH.mode 决定随请求以 cookie / bearer / query 方式带上。
- *  - demo  ：不出网。本地选一个身份（投稿人 / 审核人），存 localStorage，
- *            用来演示「登录后才能投稿、点赞、进审核台」。
+ *  - demo  ：不出网。公开页面只提供「投稿人」一种身份（填个代号就进），
+ *            用来演示「登录后才能投稿、点赞」。审核人身份不在这一层：
+ *            审核台在另一个地址，由 review.html 自己的脚本调用 demoLogin() 写进去。
  *
  * 对外：RM.auth.token() / user() / isLoggedIn() / isReviewer() / login() / logout()
- *       / handleRedirect() / requireLogin({reason}) → Promise<boolean>
+ *       / demoLogin(role, name, label) / handleRedirect() / requireLogin({reason})
  *       / onChange(fn)
  * ========================================================================== */
 (function () {
@@ -109,41 +110,43 @@
 
   function openDemoLogin() {
     if (!window.RM.ui || !window.RM.ui.modal) return;
-    const roles = A.demoRoles;
     const body = document.createElement('div');
-    body.className = 'login-roles';
-    body.innerHTML = roles.map(function (r) {
-      return '<button type="button" class="login-role" data-role="' + r.role + '">' +
-        '<span class="login-role__name">' + r.name + '</span>' +
-        '<span class="login-role__desc">' + r.desc + '</span>' +
-        '</button>';
-    }).join('') +
+    body.className = 'login-form';
+    body.innerHTML =
       '<label class="login-name"><span>观测员代号</span>' +
-      '<input type="text" maxlength="16" placeholder="留空用默认名字" autocomplete="nickname"></label>' +
-      '<p class="login-tip">演示模式：不会真的登录希悦校园，也不会发出任何请求。</p>';
+      '<input type="text" maxlength="16" placeholder="留空用「匿名观测员」" autocomplete="nickname"></label>' +
+      '<button type="button" class="btn btn--primary btn--block" data-act="enter">进入观测站</button>' +
+      '<p class="login-tip">演示模式：不会真的登录学校账号，也不会发出任何请求。登录后可以投稿、点赞、留言。</p>';
 
-    const modal = window.RM.ui.modal({ title: '选择身份', body: body, tone: 'cyan' });
-    body.addEventListener('click', function (e) {
-      const btn = e.target.closest('[data-role]');
-      if (!btn) return;
-      const role = btn.getAttribute('data-role');
-      const input = body.querySelector('.login-name input');
-      const name = (input && input.value.trim()) || (role === 'reviewer' ? '值班观测员' : '匿名观测员');
-      demoLogin(role, name);
+    const modal = window.RM.ui.modal({ title: '登录', body: body, tone: 'cyan' });
+    const input = body.querySelector('.login-name input');
+    function enter() {
+      const name = (input && input.value.trim()) || '匿名观测员';
+      demoLogin('reader', name, '投稿人');
       modal.close();
+    }
+    body.addEventListener('click', function (e) {
+      if (e.target.closest('[data-act="enter"]')) enter();
     });
+    if (input) {
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); enter(); }
+      });
+    }
   }
 
-  function demoLogin(role, name) {
+  /* role 由调用方决定：公开页面只传 'reader'；审核台（review.html）自己传 'reviewer'。
+   * label 只用于提示文案，避免这里出现任何审核相关的字眼。 */
+  function demoLogin(role, name, label) {
     user = {
       id: role === 'reviewer' ? 1 : 0,
-      name: name || (role === 'reviewer' ? '值班观测员' : '匿名观测员'),
+      name: name || '匿名观测员',
       role: role === 'reviewer' ? 'reviewer' : 'reader',
     };
     store.set(A.demoRoleKey, JSON.stringify(user));
     emit();
     if (window.RM.ui && window.RM.ui.toast) {
-      window.RM.ui.toast(user.name + '，已进入观测站 · ' + (user.role === 'reviewer' ? '审核人' : '投稿人'), 'ok');
+      window.RM.ui.toast(user.name + '，已进入观测站 · ' + (label || '投稿人'), 'ok');
     }
     return user;
   }
