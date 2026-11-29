@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="css/page-ask.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f8f3e7'/%3E%3Cpath d='M31 20c-5-2.6-10.5-2.6-15-1.6v26c4.5-1 10-1 15 1.6V20Z' fill='%23dccfb3' stroke='%23221d16' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M33 20c5-2.6 10.5-2.6 15-1.6v26c-4.5-1-10-1-15 1.6V20Z' fill='%23fffdf7' stroke='%23221d16' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M32 20v26' stroke='%23221d16' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/music.css">
+<script src="js/shell.js"></script>
 </head>
 <body class="page-ask">
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -62,12 +63,12 @@
     <p class="chap"><span class="chap__no">05</span>第五章 · 问书</p>
     <h1 class="page-head__title display">问书</h1>
     <p class="page-head__lede">
-      星图导读员在四楼靠窗的位置，专门回答关于书的问题。
+      星图导读员在四楼靠窗的位置，专门回答关于书的问题。会先翻站内 60 本书，需要时再联网核对。
     </p>
     <div class="page-head__aside">
       <span class="tiny muted">找书 · 阅读顺序 · 书评写法 · 站内热门</span>
       <span class="divider-dot" aria-hidden="true"></span>
-      <span class="tiny muted">回答由 AI 生成，可以追问</span>
+      <span class="tiny muted">站内书目优先 · 书卡可点开 · 可以追问</span>
     </div>
   </section>
 
@@ -98,6 +99,7 @@
       <div class="ask-stage">
         <div class="ask-empty" id="askEmpty">
           <p class="ask-empty__title">还没有开始。先挑一个问题，或者自己写一句——</p>
+          <p class="ask-empty__site" id="askSite" hidden></p>
           <div class="ask-suggests" id="askSuggests">
             <button type="button" class="ask-suggest" data-q="帮我找一本适合晚自习看的短篇小说">帮我找一本适合晚自习看的短篇小说</button>
             <button type="button" class="ask-suggest" data-q="《三体》该从哪一部读起？">《三体》该从哪一部读起？</button>
@@ -126,7 +128,7 @@
           <button type="button" class="btn btn--primary ask-send" id="askSend" aria-label="发送问题">发送</button>
         </div>
       </div>
-      <p class="ask-fine">导读员也会看错书，结论请以原书为准。问答由 AI 生成，不代表活动主办方。</p>
+      <p class="ask-fine">导读员也会看错书，结论请以原书为准；书卡与「站内 N 篇」来自站内数据。问答由 AI 生成，不代表活动主办方。</p>
     </form>
 
     <!-- ============ 次要入口 ============ -->

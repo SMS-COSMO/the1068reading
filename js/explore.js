@@ -4,6 +4,7 @@
  * ========================================================================== */
 (function () {
   'use strict';
+  if (window.__RM_SHELL_TOP__) return;
   const RM = window.RM;
   const UI = RM.ui;
   const API = RM.api;
@@ -564,6 +565,13 @@
     const params = new URLSearchParams(location.search);
     if (params.get('g')) state.galaxy = params.get('g');
     if (params.get('sort') === 'new') state.sort = 'new';
+    // 从导读员的书卡 / 站内搜索入口过来：把 q 填进搜索框并直接筛
+    const q = params.get('q');
+    if (q) {
+      state.q = q;
+      const box = document.getElementById('searchInput');
+      if (box) box.value = q;
+    }
 
     const sourceChip = document.getElementById('sourceChip');
     if (sourceChip) sourceChip.textContent = API.isDemo() ? '演示数据' : '线上接口';

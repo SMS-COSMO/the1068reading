@@ -5,7 +5,7 @@
  *   emoji —— 看一串表情猜书名：输入答案 → 提交；答对 700ms 后自动下一题，
  *            答错显示正确答案，等用户点「继续」。
  *   fill  —— 诗词金句四选一：答对 700ms 自动下一题，答错高亮正确选项，
- *            1.4s 后自动跳转。每轮固定 10 题，结束显示得分与用时。
+ *            1.4s 后自动跳转。每轮固定 15 题（题库 84 题随机抽），结束显示得分与用时。
  *
  * 成绩存在 localStorage 的 rm-quiz-v1（最高分 / 最长连胜 / 最快一轮），
  * 分享文本按 navigator.share → clipboard → execCommand 三级降级，最后兜底弹窗手抄。
@@ -14,11 +14,14 @@
  * ========================================================================== */
 (function () {
   'use strict';
+  if (window.__RM_SHELL_TOP__) return;
 
   /* ---------------- 常量 ---------------- */
   const DATA_URL = 'data/quiz.json';
-  const STORE_KEY = 'rm-quiz-v1';
-  const ROUND = 10;          // 每轮题数（题库不足时用全部）
+  const STORE_KEY = 'rm-quiz-v2';
+  const LEGACY_KEY = 'rm-quiz-v1';
+  const LEGACY_ROUND = 10;   // v1 每轮 10 题；升级时按比例折算最高分
+  const ROUND = 15;          // 每轮题数（题库不足时用全部）
   const AUTO_NEXT_MS = 700;  // 答对后自动翻题
   const WRONG_NEXT_MS = 1400; // 填空答错后高亮正确答案再翻题
 
@@ -95,31 +98,59 @@
   /* ---------------- 本机纪录 ---------------- */
   function blankRecords() {
     return {
-      v: 1,
+      v: 2,
       emoji: { best: 0, bestStreak: 0, bestMs: 0, rounds: 0 },
       fill: { best: 0, bestStreak: 0, bestMs: 0, rounds: 0 },
       updatedAt: 0,
     };
   }
+  /* v1（每轮 10 题）→ v2（每轮 15 题）：最高分按比例折算，连胜封顶 15。
+     迁移一次后删掉旧键，之后只认 v2。 */
+  function migrateLegacy(parsed, base) {
+    ['emoji', 'fill'].forEach(function (mode) {
+      const src = parsed[mode];
+      if (!src || typeof src !== 'object') return;
+      const dst = base[mode];
+      dst.best = Math.min(ROUND, Math.round((Math.max(0, Number(src.best) || 0) / LEGACY_ROUND) * ROUND));
+      dst.bestStreak = Math.min(ROUND, Math.max(0, Number(src.bestStreak) || 0));
+      dst.bestMs = Math.max(0, Number(src.bestMs) || 0);
+      dst.rounds = Math.max(0, Number(src.rounds) || 0);
+    });
+    base.updatedAt = Number(parsed.updatedAt) || 0;
+    return base;
+  }
+
   function readRecords() {
     const base = blankRecords();
     let raw = null;
-    try { raw = window.localStorage.getItem(STORE_KEY); } catch (e) { return base; }
+    let legacy = false;
+    try {
+      raw = window.localStorage.getItem(STORE_KEY);
+      if (!raw) {
+        raw = window.localStorage.getItem(LEGACY_KEY);
+        legacy = !!raw;
+      }
+    } catch (e) { return base; }
     if (!raw) return base;
     let parsed = null;
     try { parsed = JSON.parse(raw); } catch (e) { return base; }
     if (!parsed || typeof parsed !== 'object') return base;
+    if (legacy) {
+      migrateLegacy(parsed, base);
+      writeRecords(base);
+      try { window.localStorage.removeItem(LEGACY_KEY); } catch (e) { /* 忽略 */ }
+      return base;
+    }
     ['emoji', 'fill'].forEach(function (mode) {
       const src = parsed[mode];
       if (!src || typeof src !== 'object') return;
       const dst = base[mode];
       dst.best = Math.min(ROUND, Math.max(0, Number(src.best) || 0));
-      dst.bestStreak = Math.max(0, Number(src.bestStreak) || 0);
+      dst.bestStreak = Math.min(ROUND, Math.max(0, Number(src.bestStreak) || 0));
       dst.bestMs = Math.max(0, Number(src.bestMs) || 0);
       dst.rounds = Math.max(0, Number(src.rounds) || 0);
     });
     base.updatedAt = Number(parsed.updatedAt) || 0;
-    base.v = 1;
     return base;
   }
   function writeRecords(records) {
@@ -780,6 +811,8 @@
 
     MODE_META.emoji.total = Math.min(ROUND, bank.emoji.length);
     MODE_META.fill.total = Math.min(ROUND, bank.fill.length);
+    const bankQty = document.querySelectorAll('[data-bank]');
+    for (let i = 0; i < bankQty.length; i++) bankQty[i].textContent = String(bank.emoji.length);
     setMode('emoji');
   }
 

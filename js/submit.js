@@ -8,6 +8,7 @@
  * ========================================================================== */
 (function () {
   'use strict';
+  if (window.__RM_SHELL_TOP__) return;
   const RM = window.RM;
   const UI = RM.ui;
   const API = RM.api;

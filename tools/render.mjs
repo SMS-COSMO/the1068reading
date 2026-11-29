@@ -27,6 +27,7 @@ const PAGES = [
   { name: 'explore', url: 'explore.html' },
   { name: 'submit', url: 'submit.html' },
   { name: 'quiz', url: 'quiz.html' },
+  { name: 'ask', url: 'ask.html' },
   { name: 'post', url: 'post.html?id=1001' },
   { name: 'review', url: 'review.html' },
 ];
@@ -38,7 +39,10 @@ const VIEWPORTS = [
 ];
 
 async function collect(page) {
-  return page.evaluate(() => {
+  // 有常驻外壳时，页面正文在 iframe 里；事实要从一个 document 里取，才能算准。
+  const frame = page.frames().find((f) => f && f !== page.mainFrame());
+  const evaluate = frame ? frame.evaluate.bind(frame) : page.evaluate.bind(page);
+  return evaluate(() => {
     const doc = document.documentElement;
     const overflow = doc.scrollWidth - doc.clientWidth;
     const rect = (sel) => {

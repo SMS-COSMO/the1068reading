@@ -25,6 +25,7 @@
  * ========================================================================== */
 (function () {
   'use strict';
+  if (window.__RM_SHELL_TOP__) return;
 
   /* ---------------- 常量 ---------------- */
   const CHAT_URL = '/api/chat';
@@ -52,6 +53,9 @@
     cooldownTimer: null,
     lastUser: '',
     model: '',
+    modelKey: '',
+    lastSearch: null,
+    site: null,
     config: null,                       // GET /api/chat 的原始配置
     prefs: { model: 'auto', effort: 'medium' },
     usageReq: 0,                        // 只认最后一次额度刷新
@@ -117,6 +121,10 @@
       failed: false,
       pending: false,
       removed: false,
+      refs: [],
+      suggest: [],
+      trace: '',
+      extras: null,
     };
     state.messages.push(msg);
     syncEmpty();
@@ -131,6 +139,133 @@
     const i = state.messages.indexOf(msg);
     if (i !== -1) state.messages.splice(i, 1);
     syncEmpty();
+  }
+
+  /* ---------------- 回答下方的「站内书目 / 继续追问 / 来源」 ---------------- */
+  function extrasHost(msg) {
+    if (!msg.extras) {
+      msg.extras = document.createElement('div');
+      msg.extras.className = 'ask-msg__extras';
+      msg.el.appendChild(msg.extras);
+    }
+    return msg.extras;
+  }
+
+  function effortText() {
+    var map = { low: '低', medium: '中', high: '高' };
+    return map[state.prefs.effort] || '中';
+  }
+
+  function traceText() {
+    if (state.demo) return '演示模式 · 站内书目匹配';
+    var bits = [];
+    if (state.model) bits.push(state.model);
+    bits.push('思考强度 ' + effortText());
+    if (state.lastSearch && state.lastSearch.hits > 0) {
+      bits.push('查了 ' + state.lastSearch.hits + ' 条资料');
+    }
+    return bits.join(' · ');
+  }
+
+  function refHref(book) {
+    if (book.postId) return 'post.html?id=' + encodeURIComponent(book.postId);
+    return 'explore.html?q=' + encodeURIComponent(book.name || '');
+  }
+
+  function refMeta(book) {
+    var bits = [];
+    if (book.author) bits.push(book.author);
+    if (book.category) bits.push(book.category);
+    if (book.n) bits.push('站内 ' + book.n + ' 篇');
+    if (book.likes) bits.push(book.likes + ' 赞');
+    return bits.join(' · ');
+  }
+
+  /* 只渲染服务端给的 refs / suggest；文字一律 textContent，不拼 innerHTML */
+  function renderExtras(msg, data) {
+    if (!msg || msg.removed) return;
+    var refs = Array.isArray(data.refs) ? data.refs.filter(function (b) {
+      return b && typeof b === 'object' && typeof b.name === 'string' && b.name;
+    }).slice(0, 3) : [];
+    var suggest = Array.isArray(data.suggest) ? data.suggest.filter(function (q) {
+      return typeof q === 'string' && q.trim();
+    }).slice(0, 3) : [];
+    var trace = typeof data.trace === 'string' ? data.trace : '';
+
+    msg.refs = refs;
+    msg.suggest = suggest;
+    msg.trace = trace;
+
+    if (!refs.length && !suggest.length && !trace) {
+      if (msg.extras) { msg.extras.textContent = ''; msg.extras.hidden = true; }
+      return;
+    }
+    var host = extrasHost(msg);
+    host.hidden = false;
+    host.textContent = '';
+
+    if (refs.length) {
+      var list = document.createElement('div');
+      list.className = 'ask-refs';
+      list.setAttribute('aria-label', '站内相关书目');
+      refs.forEach(function (book) {
+        var a = document.createElement('a');
+        a.className = 'ask-ref';
+        a.href = refHref(book);
+        var name = document.createElement('span');
+        name.className = 'ask-ref__name';
+        name.textContent = '《' + book.name + '》';
+        var meta = document.createElement('span');
+        meta.className = 'ask-ref__meta';
+        meta.textContent = refMeta(book);
+        var go = document.createElement('span');
+        go.className = 'ask-ref__go';
+        go.setAttribute('aria-hidden', 'true');
+        go.textContent = '→';
+        a.appendChild(name);
+        a.appendChild(meta);
+        a.appendChild(go);
+        list.appendChild(a);
+      });
+      host.appendChild(list);
+    }
+
+    if (suggest.length) {
+      var follow = document.createElement('div');
+      follow.className = 'ask-follow';
+      follow.setAttribute('aria-label', '继续追问');
+      var label = document.createElement('span');
+      label.className = 'ask-follow__label';
+      label.textContent = '接着问';
+      follow.appendChild(label);
+      suggest.forEach(function (q) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ask-follow__chip';
+        btn.textContent = q;
+        btn.addEventListener('click', function () {
+          if (!state.busy && state.cooldown <= 0) ask(q);
+        });
+        follow.appendChild(btn);
+      });
+      host.appendChild(follow);
+    }
+
+    if (trace) {
+      var note = document.createElement('p');
+      note.className = 'ask-msg__trace';
+      note.textContent = trace;
+      host.appendChild(note);
+    }
+    scrollEnd();
+  }
+
+  function clearExtras(msg) {
+    if (!msg) return;
+    msg.refs = [];
+    msg.suggest = [];
+    msg.trace = '';
+    if (msg.extras) { msg.extras.textContent = ''; msg.extras.hidden = true; }
   }
 
   /* 回答下方的小字：排队、正在查资料、已停止、模型名。
@@ -275,7 +410,15 @@
         return (m.role === 'user' || m.role === 'assistant') && m.content && !m.pending;
       })
       .slice(-STORE_MAX)
-      .map(function (m) { return { role: m.role, content: m.content }; });
+      .map(function (m) {
+        const item = { role: m.role, content: m.content };
+        if (m.role === 'assistant') {
+          if (m.refs && m.refs.length) item.refs = m.refs.slice(0, 3);
+          if (m.suggest && m.suggest.length) item.suggest = m.suggest.slice(0, 3);
+          if (m.trace) item.trace = m.trace;
+        }
+        return item;
+      });
     try {
       if (list.length) window.sessionStorage.setItem(STORE_KEY, JSON.stringify(list));
       else window.sessionStorage.removeItem(STORE_KEY);
@@ -300,6 +443,13 @@
       if (!role || !content) return;
       const msg = addMessage(role, content.slice(0, 4000));
       msg.pending = false;
+      if (role === 'assistant' && (Array.isArray(item.refs) || Array.isArray(item.suggest) || item.trace)) {
+        renderExtras(msg, {
+          refs: item.refs,
+          suggest: item.suggest,
+          trace: typeof item.trace === 'string' ? item.trace : '',
+        });
+      }
     });
     syncEmpty();
     scrollEnd();
@@ -417,10 +567,50 @@
     });
   }
 
+  async function demoExtras(answer) {
+    let feed = null;
+    try { feed = await loadFeed(); } catch (e) { feed = null; }
+    const posts = (feed && feed.posts ? feed.posts : []).filter(function (p) { return bookOf(p); });
+    const found = [];
+    posts.forEach(function (p) {
+      const book = bookOf(p);
+      if (!book || !book.name) return;
+      const at = answer.indexOf(book.name);
+      if (at === -1) return;
+      if (found.some(function (b) { return b.name === book.name; })) return;
+      found.push({
+        at: at,
+        name: book.name,
+        author: book.author || '',
+        category: (p.category || [])[0] || '',
+        n: 1,
+        likes: p.likeCount || 0,
+        postId: p.id,
+      });
+    });
+    found.sort(function (a, b) { return a.at - b.at; });
+    const top = found.slice(0, 3);
+    let suggest;
+    if (top.length) {
+      const name = top[0].name;
+      suggest = [
+        '《' + name + '》适合谁读？',
+        '站里关于《' + name + '》的书评都在说什么？',
+        '再推荐一本和《' + name + '》气质相近的',
+      ];
+    } else {
+      suggest = ['站里最受欢迎的是哪几本书？', '推荐一本 200 页以内的小说', '书评怎么写才不像流水账？'];
+    }
+    return { refs: top, suggest: suggest, trace: '演示模式 · 站内书目匹配' };
+  }
+
   async function runDemo(question, msg, ctrl) {
     const answer = await demoAnswer(question);
     if (ctrl.signal.aborted) return;
     await demoStream(answer, msg, ctrl);
+    if (ctrl.signal.aborted) return;
+    const extras = await demoExtras(answer);
+    if (!ctrl.signal.aborted) renderExtras(msg, extras);
   }
 
   /* ---------------- 正常模式：SSE 解析 ---------------- */
@@ -439,7 +629,9 @@
     if (type === 'meta') {
       // 线上可能发两次（检索前 / 检索后）：每次只更新模型名与 usage，不新增消息
       if (ev.model) state.model = String(ev.model);
+      if (ev.modelKey) state.modelKey = String(ev.modelKey);
       if (ev.usage) paintUsage(ev.usage);
+      if (ev.search && typeof ev.search === 'object') state.lastSearch = ev.search;
       const queued = Number(ev.queued);
       if (queued > 200) setNote(msg, '排队中，稍等', 'status');
       return false;
@@ -455,7 +647,13 @@
     }
     if (type === 'done') {
       if (ev.usage) paintUsage(ev.usage);
+      if (ev.search && typeof ev.search === 'object') state.lastSearch = ev.search;
       clearNote(msg, 'status');
+      renderExtras(msg, {
+        refs: ev.refs,
+        suggest: ev.suggest,
+        trace: traceText(),
+      });
       if (ev.cut === true) return true;   // 被截断也静默收尾
       if (ev.message && typeof ev.message === 'string') setNote(msg, ev.message);
       return true;
@@ -674,6 +872,9 @@
 
   function startRequest(question) {
     state.lastUser = question;
+    state.model = '';
+    state.modelKey = '';
+    state.lastSearch = null;
     const msg = addMessage('assistant', '');
     msg.pending = true;
     msg.el.classList.add('is-streaming');
@@ -737,6 +938,8 @@
     if (el.log) el.log.textContent = '';
     state.lastUser = '';
     state.model = '';
+    state.modelKey = '';
+    state.lastSearch = null;
     clearStore();
     setInput('');
     syncEmpty();
@@ -835,6 +1038,27 @@
     if (el.tools) el.tools.hidden = !(models.length || efforts.length);
 
     paintUsage(cfg.usage);
+    state.site = cfg.site && typeof cfg.site === 'object' ? cfg.site : null;
+    paintSiteLine();
+  }
+
+  function paintSiteLine() {
+    const node = el.site;
+    if (!node) return;
+    if (state.demo) {
+      node.textContent = '演示模式 · 回答来自站内书目匹配，不联网';
+      node.hidden = false;
+      return;
+    }
+    const total = state.site && Number(state.site.total);
+    if (!total) {
+      node.hidden = true;
+      return;
+    }
+    const cats = Array.isArray(state.site.categories) ? state.site.categories.length : 0;
+    node.textContent = '站内 ' + total + ' 本书' + (cats ? ' · ' + cats + ' 个星系' : '') +
+      ' · 导读员会先翻站内书目，再决定要不要查资料';
+    node.hidden = false;
   }
 
   function enterDemo() {
@@ -842,6 +1066,7 @@
     if (el.demo) el.demo.hidden = false;
     if (el.tools) el.tools.hidden = true;   // 演示模式没有可选项，整条收起
     paintUsage(null);                       // 额度行一并隐藏（没有后端就没有额度）
+    paintSiteLine();
   }
 
   /* ---------------- 今日额度 ---------------- */
@@ -1027,6 +1252,7 @@
     el.modelTool = $('askModelTool');
     el.effortTool = $('askEffortTool');
     el.usage = $('askUsage');
+    el.site = $('askSite');
 
     if (!el.log || !el.input || !el.send) return;
 
@@ -1051,7 +1277,13 @@
       return state.messages.map(function (m) { return { role: m.role, content: m.content }; });
     },
     demoAnswer: demoAnswer,
+    demoExtras: demoExtras,
     feedUrl: FEED_URL,
+    extrasOf: function () {
+      const list = state.messages.filter(function (m) { return m.role === 'assistant'; });
+      const last = list[list.length - 1];
+      return last ? { refs: last.refs || [], suggest: last.suggest || [], trace: last.trace || '' } : null;
+    },
     stop: stop,
     prefs: function () {
       return { model: state.prefs.model, effort: state.prefs.effort };

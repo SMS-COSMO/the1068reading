@@ -15,6 +15,7 @@
  * ========================================================================== */
 (function () {
   'use strict';
+  if (window.__RM_SHELL_TOP__) return;
 
   var root = document.querySelector('[data-book3d]');
   if (!root) return;

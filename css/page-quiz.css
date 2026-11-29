@@ -113,11 +113,11 @@
 .qz-card__top .chap { flex: 0 1 auto; min-width: 0; }
 
 /* 进度小圆点：答对竹青、答错胭脂、当前紫檀 */
-.qz-dots { display: flex; flex: 0 0 auto; gap: 5px; }
+.qz-dots { display: flex; flex: 0 0 auto; gap: 4px; }
 .qz-dots i {
   display: block;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--paper-4);
   box-shadow: inset 0 0 0 1px var(--line-2);

@@ -25,6 +25,7 @@
  * ========================================================================== */
 (function () {
   'use strict';
+  if (window.top !== window.self) return; /* 播放器只在常驻外壳里 */
 
   var RM = window.RM = window.RM || {};
 

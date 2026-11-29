@@ -454,6 +454,129 @@
 }
 
 /* 提问的人：墨线小卡，靠右，字号略小 */
+/* 回答下方：站内书目卡 / 继续追问 / 来源小字
+   卡片走索引卡的纸面质感，触控高度 ≥ 40px；文字仍只用 textContent 注入。 */
+.ask-msg__extras {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 2px;
+}
+.ask-refs { display: grid; gap: 6px; min-width: 0; }
+.ask-ref {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  min-height: 44px;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid var(--line-2);
+  border-left: 3px solid hsl(var(--hue) 38% 46% / 0.45);
+  border-radius: 2px 9px 9px 2px;
+  background:
+    linear-gradient(180deg, hsl(var(--hue) 40% 48% / 0.04), transparent 70%),
+    var(--surface-1);
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease), transform 0.2s var(--ease);
+}
+.ask-ref:hover,
+.ask-ref:focus-visible {
+  border-color: hsl(var(--hue) 40% 42% / 0.55);
+  background: var(--surface-2);
+  transform: translateY(-1px);
+}
+.ask-ref__name {
+  min-width: 0;
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.ask-ref__meta {
+  grid-column: 1 / 2;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+  color: var(--ink-4);
+  overflow-wrap: anywhere;
+}
+.ask-ref__go {
+  grid-column: 2 / 3;
+  grid-row: 1 / 3;
+  align-self: center;
+  font-size: 14px;
+  color: hsl(var(--hue) 42% 38%);
+}
+
+.ask-follow {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 1px 1px 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.ask-follow::-webkit-scrollbar { display: none; }
+.ask-follow__label {
+  flex: 0 0 auto;
+  padding-right: 1px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--ink-4);
+}
+.ask-follow__chip {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  min-height: 38px;
+  max-width: min(78vw, 300px);
+  padding: 7px 10px;
+  border: 1px dashed hsl(var(--hue) 26% 52% / 0.48);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+  transition: background 0.18s var(--ease), border-color 0.18s var(--ease), color 0.18s var(--ease);
+}
+.ask-follow__chip:hover,
+.ask-follow__chip:focus-visible {
+  border-style: solid;
+  border-color: hsl(var(--hue) 40% 42% / 0.55);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.ask-msg__trace {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.03em;
+  line-height: 1.6;
+  color: var(--ink-4);
+  overflow-wrap: anywhere;
+}
+.ask-empty__site {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.03em;
+  line-height: 1.7;
+  color: var(--ink-4);
+  overflow-wrap: anywhere;
+}
+
 .ask-msg--me .ask-msg__body {
   padding: 8px 12px;
   border: 1px solid var(--line-3);

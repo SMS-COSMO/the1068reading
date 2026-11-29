@@ -610,6 +610,75 @@ async function main() {
     !/window\.onload[\s\S]{0,80}\.play\(/.test(musicJs));
 }
 
+  /* ===================== [11] 跨页面音乐：常驻外壳 ===================== */
+  group('[11] 跨页面音乐不中断（常驻外壳静态契约）');
+
+  const PAGES11 = ['index.html', 'explore.html', 'ask.html', 'submit.html', 'quiz.html', 'review.html', 'post.html', '404.html'];
+  const pageHtml11 = {};
+  for (const name of PAGES11) pageHtml11[name] = fs.readFileSync(path.join(MAIN, name), 'utf8');
+
+  const shellMissing = PAGES11.filter((name) => pageHtml11[name].indexOf('<script src="js/shell.js"></script>') < 0);
+  assert('每一页都在 <head> 里挂了 js/shell.js', shellMissing.length === 0, shellMissing.join('、'));
+
+  const shellJs = fs.readFileSync(path.join(MAIN, 'js', 'shell.js'), 'utf8');
+  assert('shell.js 存在且不是占位文件', shellJs.length > 5000, '字节 ' + shellJs.length);
+  assert('外壳用 iframe + postMessage + history 接管站内导航',
+    /rm-shell-frame/.test(shellJs) && /postMessage/.test(shellJs) &&
+    /history\.pushState/.test(shellJs) && /location\.replace/.test(shellJs));
+  assert('外壳有 file:// / ?noshell=1 降级开关', /file:/.test(shellJs) && /noshell/.test(shellJs));
+  assert('外壳会同步页面标题、body 类与播放条高度',
+    /document\.title/.test(shellJs) && /className/.test(shellJs) && /--music-dock-h/.test(shellJs));
+
+  const pageScripts = ['home.js', 'explore.js', 'submit.js', 'quiz.js', 'review.js', 'post.js', 'ask.js', 'book3d.js'];
+  const guardMissing = pageScripts.filter((f) => {
+    const src = fs.readFileSync(path.join(MAIN, 'js', f), 'utf8');
+    return src.indexOf('window.__RM_SHELL_TOP__') < 0;
+  });
+  assert('7 个页面脚本 + book3d 在顶层外壳里会主动让位（不重复执行）', guardMissing.length === 0, guardMissing.join('、'));
+  const musicJs11 = fs.readFileSync(path.join(MAIN, 'js', 'music.js'), 'utf8');
+  assert('music.js 只在顶层窗口初始化播放器', /window\.top !== window\.self/.test(musicJs11));
+  assert('页面 HTML 里没有硬编码 iframe（由外壳注入）',
+    PAGES11.every((name) => !/<iframe[\s>]/i.test(pageHtml11[name])));
+
+  /* ===================== [12] 趣味问答题库与轮次 ===================== */
+  group('[12] 趣味问答题库扩容（80+80 / 每轮 15 题）');
+
+  const quizData = JSON.parse(fs.readFileSync(path.join(MAIN, 'data', 'quiz.json'), 'utf8'));
+  assert('题库 emoji / fill 各 ≥80 条', quizData.emoji.length >= 80 && quizData.fill.length >= 80,
+    'emoji ' + quizData.emoji.length + ' / fill ' + quizData.fill.length);
+  assert('emoji 答案不重复', new Set(quizData.emoji.map((q) => q.answer)).size === quizData.emoji.length);
+  assert('fill 句子不重复', new Set(quizData.fill.map((q) => q.sentence)).size === quizData.fill.length);
+  assert('fill 都是四选一且 correctIndex 合法',
+    quizData.fill.every((q) => Array.isArray(q.options) && q.options.length === 4 &&
+      new Set(q.options).size === 4 && Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < 4));
+  assert('fill 句子都带 ____', quizData.fill.every((q) => q.sentence.indexOf('____') >= 0));
+  assert('fill 的 from / emoji 的 hint 都非空',
+    quizData.fill.every((q) => q.from && q.hint !== undefined || q.from) && quizData.emoji.every((q) => q.hint));
+
+  const quizJs = fs.readFileSync(path.join(MAIN, 'js', 'quiz.js'), 'utf8');
+  assert('每轮 15 题', /const ROUND = 15/.test(quizJs));
+  assert('成绩迁移到 rm-quiz-v2（旧 10 题记录按比例折算）',
+    /rm-quiz-v2/.test(quizJs) && /rm-quiz-v1/.test(quizJs) && /LEGACY_ROUND = 10/.test(quizJs));
+  assert('答题页文案已改成每轮十五题',
+    /每轮十五题/.test(pageHtml11['quiz.html']) && /第 1 \/ 15 题/.test(pageHtml11['quiz.html']) &&
+    /满分 15 分/.test(pageHtml11['quiz.html']) && /data-bank/.test(pageHtml11['quiz.html']));
+  assert('首页提到十五道猜书题', /十五道猜书题/.test(pageHtml11['index.html']));
+
+  /* ===================== [13] 导读员 v3 前端契约 ===================== */
+  group('[13] 导读员 v3（站内书卡 / 追问 / 来源）');
+
+  const askJs = fs.readFileSync(path.join(MAIN, 'js', 'ask.js'), 'utf8');
+  const askCss = fs.readFileSync(path.join(MAIN, 'css', 'page-ask.css'), 'utf8');
+  assert('ask.js 渲染 done.refs / done.suggest / 来源小字',
+    /renderExtras/.test(askJs) && /ev\.refs/.test(askJs) && /ev\.suggest/.test(askJs) && /ask-msg__trace/.test(askJs));
+  assert('ask.js 记住实际模型与联网条数',
+    /modelKey/.test(askJs) && /lastSearch/.test(askJs));
+  assert('演示模式也有书卡与追问', /demoExtras/.test(askJs) && /演示模式 · 站内书目匹配/.test(askJs));
+  assert('问书页有空状态站内书数一行', /id="askSite"/.test(pageHtml11['ask.html']));
+  assert('书卡 / 追问 / 来源样式齐全',
+    /\.ask-ref\b/.test(askCss) && /\.ask-follow__chip/.test(askCss) && /\.ask-msg__trace/.test(askCss));
+  assert('问书页文案说明「先翻站内书目」', /先翻站内/.test(pageHtml11['ask.html']));
+
 /* ==========================================================================
  * 入口
  * ======================================================================== */

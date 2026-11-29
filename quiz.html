@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f8f3e7">
-<meta name="description" content="COSMO 读书月趣味问答：看 Emoji 猜书名、给诗词金句填空。每轮十题，成绩记在本机，还能分享给同学。">
+<meta name="description" content="COSMO 读书月趣味问答：看 Emoji 猜书名、给诗词金句填空。每轮十五题，题库 84 题随机抽，成绩记在本机，还能分享给同学。">
 <meta name="format-detection" content="telephone=no">
 <link rel="canonical" href="https://reading-month.pages.dev/quiz.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="COSMO 读书月">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="趣味问答 · COSMO 读书月">
-<meta property="og:description" content="看 Emoji 猜书名，给诗词金句填空。两种玩法，每轮十题，成绩记在本机。">
+<meta property="og:description" content="看 Emoji 猜书名，给诗词金句填空。两种玩法，每轮十五题，成绩记在本机。">
 <meta property="og:url" content="https://reading-month.pages.dev/quiz.html">
 <meta property="og:image" content="https://reading-month.pages.dev/assets/og-cover.png">
 <meta property="og:image:alt" content="COSMO 读书月星图封面">
@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="css/page-quiz.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='6' fill='%23f8f3e7' stroke='%23a08a63' stroke-width='2'/%3E%3Cpath d='M18 20h28M18 32h28M18 44h18' stroke='%237a6a4f' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='44' cy='44' r='7' fill='none' stroke='%23a5384f' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/music.css">
+<script src="js/shell.js"></script>
 </head>
 <body class="page-quiz">
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -63,14 +64,14 @@
     <p class="chap"><span class="chap__no">04</span>第四章 · 趣味问答</p>
     <h1 class="page-head__title display">翻一页，猜一本书</h1>
     <p class="page-head__lede">
-      两种玩法：用一串表情猜书名，给一句诗词补上缺的那几个字。每轮十题，答对自动翻到下一题，答错会停下来告诉你正确答案；成绩只记在这台设备上。
+      两种玩法：用一串表情猜书名，给一句诗词补上缺的那几个字。每轮十五题，答对自动翻到下一题，答错会停下来告诉你正确答案；成绩只记在这台设备上。
     </p>
     <div class="page-head__aside">
       <a class="btn btn--ghost" href="explore.html">
         先去翻翻星图
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
-      <span class="tiny muted">做错不扣分 · 没有倒计时 · 随时可以重来</span>
+      <span class="tiny muted">题库 <b data-bank>84</b> 题 · 每轮 15 题 · 做错不扣分 · 随时重来</span>
     </div>
   </section>
 
@@ -98,7 +99,7 @@
       <section class="qz-card sheet sheet--ruled" aria-labelledby="emojiTitle">
         <span class="ribbon" aria-hidden="true"></span>
         <div class="qz-card__top">
-          <p class="chap"><span class="chap__no" data-no>01</span><span data-counter>第 1 / 10 题</span></p>
+          <p class="chap"><span class="chap__no" data-no>01</span><span data-counter>第 1 / 15 题</span></p>
           <div class="qz-dots" data-dots aria-hidden="true"></div>
         </div>
         <h2 class="qz-title" id="emojiTitle">这一串表情，说的是哪本书</h2>
@@ -122,7 +123,7 @@
       <div class="qz-result exlibris" data-result hidden>
         <span class="stamp stamp--lg qz-result__stamp" data-stamp aria-hidden="true">优秀</span>
         <p class="exlibris__top">EX LIBRIS · 本轮成绩</p>
-        <p class="exlibris__name qz-result__score num-mono" data-score>0 / 10</p>
+        <p class="exlibris__name qz-result__score num-mono" data-score>0 / 15</p>
         <span class="exlibris__line" aria-hidden="true"></span>
         <p class="exlibris__meta" data-meta>—</p>
         <p class="qz-result__flag" data-record hidden>新纪录 · 破了本机最高分</p>
@@ -138,7 +139,7 @@
       <section class="qz-card sheet sheet--ruled" aria-labelledby="fillTitle">
         <span class="ribbon" aria-hidden="true"></span>
         <div class="qz-card__top">
-          <p class="chap"><span class="chap__no" data-no>01</span><span data-counter>第 1 / 10 题</span></p>
+          <p class="chap"><span class="chap__no" data-no>01</span><span data-counter>第 1 / 15 题</span></p>
           <div class="qz-dots" data-dots aria-hidden="true"></div>
         </div>
         <h2 class="qz-title" id="fillTitle">这句诗，空的是哪几个字</h2>
@@ -153,7 +154,7 @@
       <div class="qz-result exlibris" data-result hidden>
         <span class="stamp stamp--lg qz-result__stamp" data-stamp aria-hidden="true">优秀</span>
         <p class="exlibris__top">EX LIBRIS · 本轮成绩</p>
-        <p class="exlibris__name qz-result__score num-mono" data-score>0 / 10</p>
+        <p class="exlibris__name qz-result__score num-mono" data-score>0 / 15</p>
         <span class="exlibris__line" aria-hidden="true"></span>
         <p class="exlibris__meta" data-meta>—</p>
         <p class="qz-result__flag" data-record hidden>新纪录 · 破了本机最高分</p>
@@ -169,7 +170,7 @@
       <div class="index-card qz-stat">
         <span class="index-card__head">SCORE / 本轮得分</span>
         <span class="qz-stat__num num-mono" data-stat="score">0</span>
-        <span class="qz-stat__desc">满分 10 分</span>
+        <span class="qz-stat__desc">满分 15 分</span>
       </div>
       <div class="index-card qz-stat">
         <span class="index-card__head" data-stat-head="live">STREAK / 连胜</span>
@@ -199,7 +200,7 @@
       </div>
       <div class="index-card qz-note">
         <p class="index-card__head">玩法二 / FILL</p>
-        <p class="qz-note__text">四选一，从诗里把缺的字挑回来。选对自动翻题，选错会把正确的那一选项圈出来再翻。一轮十题，最后按耗时排个先后。</p>
+        <p class="qz-note__text">四选一，从诗里把缺的字挑回来。选对自动翻题，选错会把正确的那一选项圈出来再翻。一轮十五题，题库 84 题随机抽，最后按耗时排个先后。</p>
       </div>
     </div>
     <p class="marginalia qz-notes__fine">
