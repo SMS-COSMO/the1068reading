@@ -126,15 +126,19 @@ node tools/render.mjs http://127.0.0.1:4173 .render
 
 ## AI 导读员（问书）
 
-`ask.html` 的问答有**三条腿**，按优先级用：
+`ask.html` 的问答按优先级走：
 
-1. **本机反代（浏览器直连）**——`js/ai-local.js`。你本机跑着 [magpie](https://github.com/yetone/magpie)（`magpie provider add opencode-zen`）或 kiro2api 之类的 OpenAI 兼容反代时，页面**优先直连它**：先 OpenCode Zen free，再 kiro free；客户端自己跑「判定要不要查 → 查维基 → 再思考 → 回答」的循环，事件与后端 SSE 完全同构，所以思考链 UI 两条路共用。连接被拒 / CORS 失败 / 429 / 402 / 超时 / 空正文都会**安静地**冷却该网关并继续下一个（冷却表存 `localStorage['rm-ai-cool']`），全挂才落到第 2 条。
-2. **Worker（同源 `/api/chat`）**——本机没有额度或没开网关时的主力。
+1. **Worker（同源 `/api/chat`）**——主力。Cloudflare Pages Function 只做转发，真正的 AI 逻辑在一个**没有公网地址的 Worker** 里，上游四档：
+   1. **OpenCode Zen 免费车道（服务端反代）**：Worker 自己带官方 CLI 指纹去 `opencode.ai/inference/openai/v1` 拿免费模型，不需要 Key、不需要登录，也不依赖访问者设备装任何东西。额度按**出口 IP** 算，用完回 429 → 整组冷却（Retry-After，夹在 10 分钟–6 小时）→ 换下一档。
+   2. **自建反代（可选）**：`OPENCODE_FREE_PROXY`（免费车道）或 `OPENCODE_ZEN_*` / `KIRO_*`（自建反代）指向**公网可达**的 OpenAI 兼容地址；仓库里附了 `worker-ai/tools/local-proxy.mjs`（零依赖 Node，跑在本机或 VPS）。
+   3. **Workers AI**：`@cf/meta/llama-3.3-70b-instruct-fp8-fast` → `@cf/meta/llama-4-scout-17b-16e-instruct` → `@cf/qwen/qwen3.8-27b`。
+   4. **公共免密钥池**：Kilo / OVH / Pollinations / KeylessAI。
+2. **浏览器直连本机反代（可选，默认关闭）**——`js/ai-local.js`。访客自己在问书页设置里填了地址（`localStorage['rm-ai-local']`）才会启用；`js/config.js` 的 `AI.localGateways` 默认是空数组（用户明确说过「本机啥也没有」，所以不探测 `127.0.0.1`）。
 3. **演示模式**——连 Worker 也不通（GitHub Pages / 本地静态服务器）：用站内书目做匹配回答并明确标注，思考链也照样演。
 
-默认探测的本机地址在 `js/config.js` 的 `AI.localGateways`（`127.0.0.1:8090` / `8787` / `3000`）；手填地址存 `localStorage['rm-ai-local']`。
+> 实测记录（2026-12-01）：`opencode.ai` 免费车道从 **Cloudflare 出口** 调 `/models` 是 200，但 `/chat/completions` 全是 `429 FreeUsageLimitError`（住宅 IP 同时段也被限流，`Retry-After: 5101`）。免费额度按出口 IP 算，数据中心 IP 基本常年被限，所以线上真正出字的通常是 Workers AI / Kilo / OVH。这不是代码问题，是上游策略；自建反代 / 浏览器直连才有机会吃到免费额度。
 
-Worker 侧：Cloudflare Pages Function 原样转发给一个**没有公网地址的 Worker**（服务绑定），上游是**三档**：
+Pages Function 只做转发，Worker 内部长这样：
 
 ```
 浏览器 → /api/chat（Pages Function，只转发） → reading-month-ai（Worker，无 route / workers.dev 关闭）
@@ -144,7 +148,7 @@ Worker 侧：Cloudflare Pages Function 原样转发给一个**没有公网地址
                                               ├─ 输入审核（注入 / 越权 / 违规词 / 300 字上限）
                                               ├─ 流式输出审核（网址 / 邮箱 / 手机号 / 代码块 / 900 字上限）
                                               ├─ 限流、并发与每日额度（单 IP 4/分、25/时，全局 800/天，并发 3 排队）
-                                              └─ 上游轮换：opencode zen free → kiro free → Workers AI → Kilo/OVH/Pollinations/KeylessAI
+                                              └─ 上游轮换：免费车道(ocfree) → 自建反代(oczen/kiro) → Workers AI(cf) → Kilo/OVH/Pollinations/KeylessAI
                                                  429 / 402 / 5xx / 超时 / 空输出都会自动换下一个并冷却
 ```
 

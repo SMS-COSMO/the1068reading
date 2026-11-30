@@ -1,12 +1,16 @@
 /* ==========================================================================
  * ai-local.js —— 本机 AI 网关直连（浏览器端「本地优先」通道）
  *
- * 为什么在浏览器里做：
- *   Cloudflare Worker 访问不到用户本机跑的反代（magpie / kiro2api 之类暴露的
- *   OpenAI 兼容 {base}/v1/chat/completions，模型形如
- *   opencode-zen/deepseek-v4.1-flash-free）。本机地址只有用户自己的浏览器可达，
- *   所以「本地优先」这一段只能在页面里跑；本机不可用时由上层回落到同源
- *   /api/chat（Pages Function → 私有 Worker → Workers AI）。
+ * 现状（2026-12-01）：**可选功能，默认关闭**。
+ *   用户明确说过「不是本机 magpie，本机啥也没有」，所以 `config.AI.localGateways`
+ *   已经是空数组：页面不探测 127.0.0.1，只有访客自己在问书页设置里填了地址
+ *   （localStorage['rm-ai-local']）才会走到这个文件。线上真正的主力是
+ *   + 同源 /api/chat（Pages Function → 私有 Worker：OpenCode Zen 免费车道服务端反代
+ *   → 自建反代 → Workers AI → 公共免密钥池）。
+ *
+ * 这一段保留给「自己跑反代」的访客：本机暴露的 OpenAI 兼容 {base}/v1 只有用户自己的
+ * 浏览器能直连（Worker 到不了 127.0.0.1），所以本地直连只能在页面里做；
+ * 想给线上 Worker 用本机反代，见 worker-ai/tools/local-proxy.mjs + OPENCODE_FREE_PROXY。
  *
  * 对外接口（挂在 window.RM.aiLocal，签名固定，别改）：
  *   enabled()  同步布尔：当前页面有没有可用的本地网关（不联网，只看配置与协议）
