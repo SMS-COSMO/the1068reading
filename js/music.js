@@ -747,7 +747,7 @@
     }
   }
 
-  /* 取下一段：逐块 append，边下边喂（慢网下不等整段下完就能出声） */
+  /* 取下一段：整段一次 append（MP3 的 MSE 解析器要求每次从帧边界开始，见上面的说明） */
   function mseFeed(tok) {
     var tr = stream.tr;
     var sb = stream.sb;
