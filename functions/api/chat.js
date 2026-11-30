@@ -19,7 +19,17 @@ export async function onRequest(context) {
   if (!env.AI_WORKER) return reply(OFF, 503);
 
   const u = new URL(request.url);
-  const path = u.pathname.replace(/^\/api/, '') || '/chat';
+  let path = u.pathname.replace(/^\/api/, '') || '/chat';
+
+  /* 运维探针：GET /api/chat?probe=1 转给 Worker 的 /probe（要带 x-rm-probe 密钥）。
+   * 只用来在自己机器上核对「免费车道 / Workers AI / 公共池」谁在通，页面不会调用。 */
+  if (u.searchParams.get('probe') === '1') {
+    if (!env.INTERNAL_KEY || request.headers.get('x-rm-probe') !== env.INTERNAL_KEY) {
+      return reply({ error: 'forbidden' }, 403);
+    }
+    path = '/probe';
+  }
+
   const target = `https://ai.internal${path}${u.search}`;
   const headers = new Headers();
   headers.set('x-rm-key', env.INTERNAL_KEY || '');
