@@ -1,0 +1,199 @@
+/* ==========================================================================
+ * fx-extra.css —— 细节动效补丁（需求 4：优化动画和动效）
+ *
+ * 只做「纸和墨的小动作」，是整站动效的第 3 层：
+ *   1 层：js/fx.js 负责星野、飞船、数字滚动、进场揭示；
+ *   2 层：各页 CSS 负责自己的大块进场；
+ *   3 层：本文件补细节——纸页轻翻、墨点淡入、光池呼吸、按压感、
+ *          章节号入场、按钮 ink ripple。
+ *
+ * 纪律（照 agent.md 7.1 / 8 / 12）：
+ *   - 一律 200–400ms、用 var(--ease) / var(--ease-out) 缓动；
+ *     唯一的例外是「光池呼吸」这种氛围循环（7.2s 极小幅透明度，不位移）；
+ *   - 不发光、不霓虹、不用纯黑阴影（阴影只用暖褐 rgb(72 52 24 / …)）；
+ *   - 位移一律 ≤ 2px，不做大幅位移，不动 3D 书（那是验收过的）；
+ *   - 全部包在 @media (prefers-reduced-motion: no-preference) 里，
+ *     tokens.css 末尾的全局 reduce 开关是第二道保险；
+ *   - 纯 CSS，没有任何 JS 定时器，低端机也不会多跑一帧。
+ *
+ * 这个文件只「加」不改：不覆盖任何组件的布局、尺寸、颜色，只补 transition /
+ * animation / box-shadow，所以任何一页不加载它也只是少了细节，不会塌。
+ * ========================================================================== */
+
+/* --------------------------------------------------------------------------
+ * 0. 统一缓动（各条规则都用它，方便一处调）
+ * ------------------------------------------------------------------------ */
+:root {
+  --fx-dur: 0.3s;          /* 交互 300ms */
+  --fx-dur-fast: 0.2s;     /* 按压 200ms */
+  --fx-dur-slow: 0.4s;     /* 入场 400ms */
+  --fx-shadow-lift: 0 20px 40px -32px rgb(72 52 24 / 0.6), 0 1px 0 rgb(255 253 246 / 0.7);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+  /* ------------------------------------------------------------------------
+   * 1. 纸页轻翻：卡片悬停时「抬起来 2px、转 0.15 度」，
+   *    影子和纸边一起变，像被手指掀起一角。
+   *    只改 transform / box-shadow，不覆盖卡片自己的 hover（用更高特异性 +
+   *    只补 shadow，位移量比组件自己更小）。
+   * ---------------------------------------------------------------------- */
+  .pcard,
+  .gcard,
+  .index-card,
+  .sheet {
+    transition:
+      transform var(--fx-dur) var(--ease),
+      box-shadow var(--fx-dur) var(--ease),
+      border-color var(--fx-dur) var(--ease);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pcard:hover,
+    .gcard:hover,
+    .index-card:hover {
+      box-shadow: var(--fx-shadow-lift);
+    }
+    /* 纸页翻动的方向感：极轻的倾角，幅度小到不会挤到邻居 */
+    .index-card:hover { transform: translateY(-1px) rotate(-0.15deg); }
+    .sheet:hover { box-shadow: var(--fx-shadow-lift); }
+  }
+
+  /* ------------------------------------------------------------------------
+   * 2. 墨点淡入：章节旁的小注、页码、页边批注跟着进场一起「洇」出来。
+   *    用 [data-reveal].is-in 作触发点（js/fx.js 的 IntersectionObserver 加的），
+   *    这些元素通常在 .wrap 里，所以两种父级都接住。
+   * ---------------------------------------------------------------------- */
+  .is-in .marginalia,
+  .is-in .pagenum,
+  .is-in .site-foot__pagenum {
+    animation: fx-ink-in var(--fx-dur-slow) var(--ease-out) both;
+  }
+  @keyframes fx-ink-in {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ------------------------------------------------------------------------
+   * 3. 光池呼吸：台灯暖光极缓地明暗一点点（不位移、不变色、不发光）。
+   *    7.2s 一轮，幅度只有 8% 透明度——氛围，不抢注意力。
+   * ---------------------------------------------------------------------- */
+  .lamp-pool {
+    animation: fx-lamp-breathe 7.2s ease-in-out infinite;
+  }
+  @keyframes fx-lamp-breathe {
+    0%, 100% { opacity: 0.9; }
+    50% { opacity: 1; }
+  }
+
+  /* ------------------------------------------------------------------------
+   * 4. 按压感：按钮 / 标签 / 卡片入口按下去时「纸张被压了一下」，
+   *    只是下沉 1px + 缩 1%，松手立刻回弹（200ms）。
+   * ---------------------------------------------------------------------- */
+  .btn,
+  .chip,
+  .fchip,
+  .seg button,
+  .toc__row,
+  .auth-btn {
+    transition:
+      transform var(--fx-dur-fast) var(--ease),
+      border-color var(--fx-dur-fast) var(--ease),
+      background-color var(--fx-dur-fast) var(--ease),
+      box-shadow var(--fx-dur-fast) var(--ease);
+  }
+  .btn:active,
+  .chip:active,
+  .fchip:active,
+  .seg button:active,
+  .auth-btn:active {
+    transform: translateY(1px) scale(0.99);
+  }
+  .pcard:active,
+  .gcard:active,
+  .index-card:active {
+    transform: translateY(1px) scale(0.997);
+  }
+  .toc__row:active { transform: translateX(2px); }
+
+  /* ------------------------------------------------------------------------
+   * 5. 章节号入场：进入视口时，那枚小方框「先落墨，再显字」。
+   * ---------------------------------------------------------------------- */
+  .is-in .chap__no,
+  .is-in .chap .chap__no {
+    animation: fx-chap-in var(--fx-dur) var(--ease-out) both;
+  }
+  @keyframes fx-chap-in {
+    0% { opacity: 0; transform: translateY(2px) scale(0.94); }
+    100% { opacity: 0.9; transform: translateY(0) scale(1); }
+  }
+
+  /* ------------------------------------------------------------------------
+   * 6. 按钮 ink ripple：按下时从中心洇开一层墨色，不是发光、不是水波纹。
+   *    （纯 CSS 拿不到触点是哪里，所以做成「从中间洇开」的一层湿墨。）
+   * ---------------------------------------------------------------------- */
+  .btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(130% 130% at 50% 50%,
+      hsl(var(--btn-hue, var(--hue)) 56% 38% / 0.16),
+      hsl(var(--btn-hue, var(--hue)) 56% 38% / 0.06) 46%,
+      transparent 64%);
+    opacity: 0;
+    transition: opacity 0.26s var(--ease);
+  }
+  .btn:active::after,
+  .btn.is-pressed::after { opacity: 1; }
+
+  /* ------------------------------------------------------------------------
+   * 7. 书脊 / 书堆：悬停时极轻的倾斜，像从书架上抽出来。
+   * ---------------------------------------------------------------------- */
+  .book-spine,
+  .book-stack__item {
+    transition: transform var(--fx-dur) var(--ease), box-shadow var(--fx-dur) var(--ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .book-spine:hover { transform: translateY(-3px); box-shadow: var(--fx-shadow-lift); }
+  }
+
+  /* ------------------------------------------------------------------------
+   * 8. 章节分隔花饰：进场时那条线从左往右「画」出来。
+   * ---------------------------------------------------------------------- */
+  .is-in .rule-orn__line,
+  .is-in .rule-orn::before,
+  .is-in .rule-orn::after {
+    animation: fx-rule-draw var(--fx-dur-slow) var(--ease-out) both;
+  }
+  @keyframes fx-rule-draw {
+    from { opacity: 0; transform: scaleX(0.84); }
+    to { opacity: 1; transform: scaleX(1); }
+  }
+}
+
+/* 触屏设备上关掉 hover 位移（agent.md 8：避免点完卡在奇怪状态） */
+@media (hover: none) {
+  .pcard:hover,
+  .gcard:hover,
+  .index-card:hover,
+  .book-spine:hover,
+  .sheet:hover {
+    transform: none;
+  }
+}
+
+/* 减动效：所有新增 animation 一律不播（第二道保险，tokens.css 是第三道） */
+@media (prefers-reduced-motion: reduce) {
+  .lamp-pool,
+  .is-in .marginalia,
+  .is-in .pagenum,
+  .is-in .chap__no,
+  .is-in .rule-orn::before,
+  .is-in .rule-orn::after {
+    animation: none !important;
+    opacity: 1;
+  }
+  .btn::after { display: none; }
+}

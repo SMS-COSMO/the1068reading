@@ -17,7 +17,7 @@
  *   <audio> ────────→ master（收录曲不进混响，保持原声）
  *
  * 播放模式：列表循环 / 随机播放 / 单曲循环 / 自定义歌单
- *   自定义歌单只放勾选过的曲子（默认是两首收录曲），内部再分「顺序 / 随机」。
+ *   自定义歌单只放勾选过的曲子（默认是全部 12 首收录曲），内部再分「顺序 / 随机」。
  *
  * 对外接口：window.RM.music = { init, play, pause, toggle, next, prev, seekTo,
  *            setVolume, setMode, setCustomPicks, setCustomOrder, open, close,
@@ -49,6 +49,16 @@
   var TRACKS = [
     { id: 'life-stream', kind: 'file', name: '生命流', en: 'LIFE STREAM', src: 'assets/music/life-stream.mp3', dur: 196, note: '收录曲 · 明日方舟 OST', hue: 38 },
     { id: 'whispers', kind: 'file', name: '织于雾中的吟咏', en: 'WHISPERS IN MIST', src: 'assets/music/whispers-in-mist.mp3', dur: 135, note: '收录曲 · 原神 HOYO-MiX', hue: 200 },
+    { id: 'guxiang', kind: 'file', name: '故乡', en: 'HOMELAND', src: 'assets/music/guxiang.mp3', dur: 120, note: '收录曲 · HOYO-MiX', hue: 30 },
+    { id: 'xilian', kind: 'file', name: '昔涟', en: 'RIPPLES OF PAST', src: 'assets/music/xilian.mp3', dur: 187, note: '收录曲 · HOYO-MiX · 张韶涵', hue: 286 },
+    { id: 'yuanhang', kind: 'file', name: '远航星的告别', en: 'FAREWELL OF THE VOYAGER', src: 'assets/music/yuanhang.mp3', dur: 225, note: '收录曲 · 鸣潮 先约电台', hue: 214 },
+    { id: 'tianqiu', kind: 'file', name: '天球', en: 'CELESTIAL SPHERE', src: 'assets/music/tianqiu.mp3', dur: 275, note: '收录曲 · Ave Mujica', hue: 254 },
+    { id: 'huaguduo', kind: 'file', name: '花骨朵', en: 'FLOWER BUD', src: 'assets/music/huaguduo.mp3', dur: 167, note: '收录曲 · 洛天依 / 亞細亞曠世奇才', hue: 340 },
+    { id: 'fuzhou', kind: 'file', name: '浮舟', en: 'FLOATING BOAT', src: 'assets/music/fuzhou.mp3', dur: 255, note: '收录曲 · 明日方舟：终末地', hue: 196 },
+    { id: 'bianzhi', kind: 'file', name: '编织光流', en: 'FOR YOUR NAME', src: 'assets/music/bianzhi.mp3', dur: 275, note: '收录曲 · 明日方舟：终末地', hue: 168 },
+    { id: 'yuanye', kind: 'file', name: '原野追逐', en: 'CORNFIELD CHASE', src: 'assets/music/yuanye.mp3', dur: 272, note: '收录曲 · 星际穿越', hue: 44 },
+    { id: 'qinxian', kind: 'file', name: '琴弦呀，琴弦', en: 'O STRINGS, MY STRINGS', src: 'assets/music/qinxian.mp3', dur: 180, note: '收录曲 · HOYO-MiX', hue: 12 },
+    { id: 'fannao', kind: 'file', name: '连烦恼也融入天空', en: 'EVEN SORROWS MELT INTO SKY', src: 'assets/music/fannao.mp3', dur: 169, note: '收录曲 · 塞壬唱片 MSR', hue: 226 },
     { id: 'first-page', kind: 'synth', name: '台灯下的第一页', en: 'FIRST PAGE', root: 60, mode: 'major', prog: [0, 4, 5, 3], bpm: 72, bars: 24, seed: 1201, bell: 0.30, hue: 32, note: '台灯亮着，第一行还没读完。' },
     { id: 'rain-spine', kind: 'synth', name: '雨落书脊', en: 'RAIN ON SPINE', root: 57, mode: 'minor', prog: [0, 5, 2, 6], bpm: 64, bars: 24, seed: 2307, bell: 0.22, hue: 190, note: '雨落在书脊上，像有人替你翻页。' },
     { id: 'old-letter', kind: 'synth', name: '旧信纸', en: 'OLD LETTER', root: 65, mode: 'major', prog: [0, 2, 3, 4], bpm: 68, bars: 24, seed: 3319, bell: 0.34, hue: 20, note: '一封没寄出的信，折成了书签。' },
@@ -84,8 +94,8 @@
   var LS_PICKS = 'rm-music-picks';
   var LS_SHUFFLE_LEGACY = 'rm-music-shuffle';
 
-  /* 自定义歌单默认只放用户提供的两首 mp3 */
-  var DEFAULT_PICKS = ['life-stream', 'whispers'];
+  /* 自定义歌单默认放全部「收录曲」（用户给的 mp3），合成曲不进默认歌单 */
+  var DEFAULT_PICKS = TRACKS.filter(function (t) { return t.kind === 'file'; }).map(function (t) { return t.id; });
 
   var LOOKAHEAD = 0.8;      /* 提前排多少秒的音符 */
   var TICK_MS = 180;        /* 调度器间隔 */
@@ -993,7 +1003,7 @@
           '</span>' +
           '<span class="music-dock__text">' +
             '<span class="music-dock__track" data-music-track>这一页，还很安静</span>' +
-            '<span class="music-dock__meta" data-music-meta>10 支曲子 · 默认静音</span>' +
+            '<span class="music-dock__meta" data-music-meta>' + TRACKS.length + ' 支曲子 · 默认静音</span>' +
           '</span>' +
           '<span class="music-dock__chev" aria-hidden="true">' + SVG.chev + '</span>' +
         '</button>' +
@@ -1030,7 +1040,7 @@
             '<div class="music-player__info">' +
               '<p class="music-player__now">NOW PLAYING · 正在播放</p>' +
               '<h2 class="music-player__title" data-music-track>这一页，还很安静</h2>' +
-              '<p class="music-player__meta" data-music-meta>轻音乐 · 10 支曲子 · 默认静音</p>' +
+              '<p class="music-player__meta" data-music-meta>轻音乐 · ' + TRACKS.length + ' 支曲子 · 默认静音</p>' +
               '<p class="music-player__note" data-music-note>默认不播放：点播放才会出声，音量可以随时调。</p>' +
             '</div>' +
             '<div class="music-player__seek">' +
@@ -1061,7 +1071,7 @@
                 '<button type="button" class="music-order__btn is-on" data-music-order="in-order" aria-pressed="true">顺序播放</button>' +
                 '<button type="button" class="music-order__btn" data-music-order="shuffle" aria-pressed="false">随机播放</button>' +
               '</div>' +
-              '<p class="music-player__custom-tip">在曲目单里勾选想放的歌；默认是两首收录曲。</p>' +
+              '<p class="music-player__custom-tip">在曲目单里勾选想放的歌；默认是全部收录曲。</p>' +
             '</div>' +
           '</section>' +
           '<section class="music-player__queue">' +
@@ -1318,6 +1328,27 @@
     var h = Math.round(dock.getBoundingClientRect().height);
     if (h > 0) document.documentElement.style.setProperty('--music-dock-h', h + 'px');
     document.documentElement.classList.add('has-music-dock');
+    measureComposer();
+  }
+
+  /* 问书页的输入条是 fixed 贴底的，高度随内容/宽度变化（思考链卡片、
+   * 字数提示、安全区都会改它）。以前在 css/music.css 里写死三档 148/165/192，
+   * 输入条一改就压住悬浮球。这里改成实测：把输入条高度写进
+   * --ask-composer-h，css 用 calc() 跟着走，两边永远不会再对不上。 */
+  function measureComposer() {
+    var composer = document.querySelector('.ask-composer');
+    var root = document.documentElement;
+    if (!composer || !document.body.classList.contains('ask-has-chat')) {
+      root.style.removeProperty('--ask-composer-h');
+      return;
+    }
+    var cs = window.getComputedStyle(composer);
+    if (cs.position !== 'fixed') {
+      root.style.removeProperty('--ask-composer-h');
+      return;
+    }
+    var h = Math.round(composer.getBoundingClientRect().height);
+    if (h > 0) root.style.setProperty('--ask-composer-h', h + 'px');
   }
 
   /* ---------------- 绑定 ---------------- */
@@ -1392,6 +1423,16 @@
     });
 
     window.addEventListener('resize', measureDock);
+    /* 输入条高度会随思考链/字数/安全区变化：观察它，别只在 resize 时算 */
+    if (window.ResizeObserver) {
+      try {
+        var composerEl = document.querySelector('.ask-composer');
+        if (composerEl) {
+          var ro = new ResizeObserver(function () { measureComposer(); });
+          ro.observe(composerEl);
+        }
+      } catch (e) { /* 老 WebView 没有 ResizeObserver：resize 兜底 */ }
+    }
     if (window.ResizeObserver && dock) {
       try { new ResizeObserver(measureDock).observe(dock); } catch (e) { /* 老浏览器 */ }
     }
@@ -1485,6 +1526,7 @@
 
   RM.music = {
     init: init,
+    measureComposer: measureComposer,
     play: play,
     pause: pause,
     toggle: toggle,

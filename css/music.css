@@ -1296,12 +1296,14 @@ body.has-music-dock {
  * 收成右下角一颗 52px 的圆形悬浮唱片按钮，停在输入条上方。 */
 @media (max-width: 820px) {
   .page-ask.ask-has-chat .music-dock {
-    /* 「输入条上方 8px」：.ask-composer 贴底时的实测高度是
-       140px（≥480）/ 157px（320–460）/ 184px（280），
-       任务书里的 126px 是 .ask-shell 的预留高度、不是输入条自身高度，
-       直接按 126 做会把小球压进输入框右上角 ~23px。
-       下面三档就是实测高度 + 8px；输入条改高了改这里即可。 */
-    inset: auto auto calc(148px + env(safe-area-inset-bottom, 0px)) auto;
+    /* 「输入条上方 8px」：输入条高度不再写死。
+     * js/music.js 的 measureComposer() 会实测 .ask-composer 的
+     * getBoundingClientRect().height 写进 --ask-composer-h，
+     * 这里只用 calc() 跟着它走——输入条因为思考链卡片、字数提示、
+     * 安全区变高变矮，小球都不会再压上去。
+     * 兜底：万一脚本没量到（例如极老的 WebView），用 180px 这个
+     * 当前最宽档的实测值，宁可高一点也不要压住输入框。 */
+    inset: auto auto calc(var(--ask-composer-h, 180px) + 8px + env(safe-area-inset-bottom, 0px)) auto;
     left: auto;
     right: max(12px, env(safe-area-inset-right, 0px));
     width: 52px;
@@ -1357,15 +1359,11 @@ body.has-music-dock {
   }
 }
 
-/* 窄屏输入条更高（文案换行），小球跟着往上让 */
+/* 窄屏输入条更高（文案换行）——高度已由 --ask-composer-h 实测覆盖，
+ * 这里不再写死档位；只保留「小球本身窄屏再小一点」的收敛。 */
 @media (max-width: 460px) {
   .page-ask.ask-has-chat .music-dock {
-    bottom: calc(165px + env(safe-area-inset-bottom, 0px));
-  }
-}
-@media (max-width: 300px) {
-  .page-ask.ask-has-chat .music-dock {
-    bottom: calc(192px + env(safe-area-inset-bottom, 0px));
+    right: max(10px, env(safe-area-inset-right, 0px));
   }
 }
 

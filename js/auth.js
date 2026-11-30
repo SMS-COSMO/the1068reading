@@ -15,6 +15,10 @@
 (function () {
   'use strict';
   const CFG = window.RM;
+  /* 后端根地址：支持 ?api= 本地联调覆盖（config.js 的 RM.apiBase） */
+  const apiBase = function () {
+    return typeof CFG.apiBase === 'function' ? CFG.apiBase() : String(CFG.API_BASE).replace(/\/$/, '');
+  };
   const A = CFG.AUTH;
 
   const store = {
@@ -61,7 +65,7 @@
     store.set(A.storageKey, t);
     // 同源部署时顺手写一份 cookie；跨域时浏览器会静默拒绝，不影响流程
     try {
-      if (location.origin === new URL(CFG.API_BASE).origin) {
+      if (location.origin === new URL(apiBase()).origin) {
         document.cookie = A.cookieName + '=' + encodeURIComponent(t) +
           '; path=/; max-age=2592000; samesite=lax';
       }
@@ -76,7 +80,7 @@
   async function refreshRemote() {
     if (isDemo() || !token()) return null;
     try {
-      const res = await fetch(CFG.API_BASE.replace(/\/$/, '') + '/api/me', {
+      const res = await fetch(apiBase() + '/api/me', {
         credentials: 'include',
         headers: { Accept: 'application/json' },
       });
@@ -97,7 +101,7 @@
   /* ---------- 登录 ---------- */
   function loginUrl(returnTo) {
     const redirect = returnTo || (location.href.split('#')[0]);
-    return CFG.API_BASE.replace(/\/$/, '') + A.loginPath + '?redirect=' + encodeURIComponent(redirect);
+    return apiBase() + A.loginPath + '?redirect=' + encodeURIComponent(redirect);
   }
 
   function login(returnTo) {

@@ -553,7 +553,7 @@ async function main() {
      ④ 没有任何自动播放。声音由 Web Audio 现场合成 + 站内 mp3 组成，没有第三方源。 */
   group('[10] 全站底部「灯下音乐」播放条（静态契约）');
 
-  const PAGES = ['index.html', 'explore.html', 'ask.html', 'submit.html', 'quiz.html', 'review.html', 'post.html', '404.html'];
+  const PAGES = ['index.html', 'explore.html', 'ask.html', 'submit.html', 'quiz.html', 'review.html', 'post.html', '404.html', 'book.html', 'report.html'];
   const pageHtml = {};
   for (const name of PAGES) pageHtml[name] = fs.readFileSync(path.join(MAIN, name), 'utf8');
 
@@ -578,9 +578,9 @@ async function main() {
   /* 音频只允许站内 assets/music/ 下的收录曲，不允许任何第三方音乐源 */
   const audioRefs = (musicJs.match(/["']([^"']+\.(?:mp3|m4a|ogg|oga|wav|flac))["']/gi) || [])
     .map((x) => x.replace(/["']/g, ''));
-  assert('音频只引用站内 assets/music/ 下的两首收录曲',
-    audioRefs.length === 2 && audioRefs.every((u) => u.indexOf('assets/music/') === 0),
-    audioRefs.join('、'));
+  assert('音频只引用站内 assets/music/ 下的收录曲（12 首 mp3，无第三方源）',
+    audioRefs.length === 12 && audioRefs.every((u) => u.indexOf('assets/music/') === 0),
+    audioRefs.length + ' 个：' + audioRefs.join('、'));
   assert('收录曲文件真实存在且是 mp3（>1MB）',
     audioRefs.every((u) => {
       const p = path.join(MAIN, u);
@@ -593,16 +593,17 @@ async function main() {
 
   assert('music.js 挂到 window.RM.music 并暴露 init',
     /RM\.music\s*=/.test(musicJs) && /init\s*:/.test(musicJs));
-  assert('music.js 里有 10 支曲目（2 收录 + 8 合成）',
-    (musicJs.match(/name:\s*'/g) || []).length >= 10,
+  assert('music.js 里有 20 支曲目（12 收录 + 8 合成）',
+    (musicJs.match(/name:\s*'/g) || []).length >= 20,
     'name 字段 ' + (musicJs.match(/name:\s*'/g) || []).length);
 
   assert('四种播放模式齐全（列表循环 / 随机 / 单曲循环 / 自定义歌单）',
     /'repeat-all'/.test(musicJs) && /'shuffle'/.test(musicJs) &&
     /'repeat-one'/.test(musicJs) && /'custom'/.test(musicJs));
 
-  assert('自定义歌单默认只放两首收录曲（顺序/随机可选）',
-    /DEFAULT_PICKS\s*=\s*\['life-stream',\s*'whispers'\]/.test(musicJs) &&
+  assert('自定义歌单默认放全部收录曲（顺序/随机可选）',
+    /DEFAULT_PICKS\s*=\s*TRACKS\.filter\(/.test(musicJs) &&
+    /kind === 'file'/.test(musicJs) &&
     /'in-order'/.test(musicJs) && /ORDER_MODES/.test(musicJs));
 
   assert('默认不播放：没有 autoplay、AudioContext 只在播放时才创建',
@@ -613,7 +614,7 @@ async function main() {
   /* ===================== [11] 跨页面音乐：常驻外壳 ===================== */
   group('[11] 跨页面音乐不中断（常驻外壳静态契约）');
 
-  const PAGES11 = ['index.html', 'explore.html', 'ask.html', 'submit.html', 'quiz.html', 'review.html', 'post.html', '404.html'];
+  const PAGES11 = ['index.html', 'explore.html', 'ask.html', 'submit.html', 'quiz.html', 'review.html', 'post.html', '404.html', 'book.html', 'report.html'];
   const pageHtml11 = {};
   for (const name of PAGES11) pageHtml11[name] = fs.readFileSync(path.join(MAIN, name), 'utf8');
 
@@ -678,6 +679,111 @@ async function main() {
   assert('书卡 / 追问 / 来源样式齐全',
     /\.ask-ref\b/.test(askCss) && /\.ask-follow__chip/.test(askCss) && /\.ask-msg__trace/.test(askCss));
   assert('问书页文案说明「先翻站内书目」', /先翻站内/.test(pageHtml11['ask.html']));
+
+
+/* ==========================================================================
+ * [14] 本轮（2026-11-30 · 第九次）十一条需求的静态契约
+ * ======================================================================== */
+  group('[14] 本轮需求静态契约（思考链 / 数据通道 / 查书 / 时钟 / 报告 / 署名）');
+
+  const read = (rel) => fs.readFileSync(path.join(MAIN, rel), 'utf8');
+  const readJs = (rel) => fs.readFileSync(path.join(MAIN, 'js', rel), 'utf8');
+
+  /* 需求 1：导读员思考链 + 多轮检索 */
+  const askChain = readJs('ask.js');
+  assert('问书页渲染思考链（think / decide / search 三类事件）',
+    /'think'/.test(askChain) && /'decide'/.test(askChain) && /'search'/.test(askChain));
+  assert('思考链可折叠（摘要行 + 展开）',
+    /ask-chain/.test(askChain) && /chainSummary/.test(askChain));
+  assert('演示模式也有思考链（不只有真实后端）', /demoChain|demoSteps|chainDemo/.test(askChain) || /demo.*chain/i.test(askChain));
+  assert('思考链样式在 page-ask.css 里（纸面卡片，不用发光）',
+    /\.ask-chain\b/.test(askCss || read('css/page-ask.css')));
+
+  /* 需求 2：音乐播放器在下方 + 本轮新增 10 首 */
+  const musicSrc = read('js/music.js');
+  assert('音乐曲目从 10 支扩到 20 支（12 收录 + 8 合成）',
+    (musicSrc.match(/id: '[a-z-]+', kind: 'file'/g) || []).length === 12 &&
+    (musicSrc.match(/kind: 'synth'/g) || []).length === 8);
+  assert('本轮新增的 10 首歌名都在曲目单里',
+    ['故乡', '昔涟', '远航星的告别', '天球', '花骨朵', '浮舟', '编织光流', '原野追逐', '琴弦呀，琴弦', '连烦恼也融入天空']
+      .every((n) => musicSrc.indexOf(n) >= 0));
+
+  /* 需求 3 / 4：游客导览 + 动效 */
+  assert('游客导览脚本与样式存在', readJs('tour.js').length > 4000 && read('css/page-tour.css').length > 4000);
+  assert('导览只在最外层跑（外壳 iframe 里不重复）', /window\.top !== window\.self/.test(readJs('tour.js')));
+  assert('动效补丁 css/fx-extra.css 存在且尊重 reduced-motion',
+    /prefers-reduced-motion/.test(read('css/fx-extra.css')));
+  assert('每页都挂了导览/时钟/动效资源',
+    PAGES11.every((n) => pageHtml11[n].indexOf('css/page-tour.css') >= 0 &&
+      pageHtml11[n].indexOf('js/tour.js') >= 0 && pageHtml11[n].indexOf('css/page-clock.css') >= 0 &&
+      pageHtml11[n].indexOf('js/clock.js') >= 0 && pageHtml11[n].indexOf('css/fx-extra.css') >= 0),
+    PAGES11.filter((n) => pageHtml11[n].indexOf('js/tour.js') < 0).join('、'));
+
+  /* 需求 5：AI 上游三档（oczen → workers ai → 公共池） */
+  const prov = fs.readFileSync(path.join(MAIN, '..', 'worker-ai', 'src', 'providers.js'), 'utf8');
+  const agentSrc = fs.readFileSync(path.join(MAIN, '..', 'worker-ai', 'src', 'agent.js'), 'utf8');
+  assert('Worker 上游含 opencode zen / kiro / Workers AI 三组',
+    /OPENCODE_ZEN_BASE/.test(prov) && /KIRO_BASE/.test(prov) && /env\.AI\.run/.test(prov));
+  assert('Worker 有 agent 循环（判定 → 检索 → 再思考）',
+    /decide|shouldSearch/.test(agentSrc) && /maxRounds|roundsFor/.test(agentSrc));
+  assert('Worker 侧没有写死任何密钥', !/sk-[A-Za-z0-9]{20,}/.test(prov) && !/cfut_/.test(prov));
+  assert('浏览器侧本地网关引擎存在（本地优先、失败静默回落）',
+    /RM\.aiLocal/.test(readJs('ai-local.js')) && /code: 'rate'|code:'rate'/.test(readJs('ai-local.js')));
+
+  /* 需求 6：URL 的 type=test 决定数据通道 */
+  const cfgSrc = read('js/config.js');
+  assert('config.js 的 SOURCE 是 auto（由 URL 决定通道）', /SOURCE: 'auto'/.test(cfgSrc));
+  assert('RM.dataMode() 实现 ?type=test → demo / 其它 → remote',
+    /RM\.dataMode\s*=/.test(cfgSrc) && /raw === 'test' \? 'demo' : 'remote'/.test(cfgSrc));
+  assert('api.js 通过 RM.dataMode() 判通道（不再直接读 SOURCE）',
+    /CFG\.dataMode\(\)/.test(read('js/api.js')));
+
+  /* 需求 7：访客每浏览器每天 5 次 */
+  assert('问书页有访客每日额度（rm-ask-quota / 默认 5 次）',
+    /rm-ask-quota/.test(askChain) && /QUOTA_LIMIT\s*=\s*5/.test(askChain));
+  assert('额度用完给出登录引导（登录后不限）', /登录后/.test(askChain));
+
+  /* 需求 8：朋友圈分享图 */
+  const reportJs = readJs('report.js');
+  assert('阅读报告页存在（report.html + report.js + page-report.css）',
+    pageHtml11['report.html'].indexOf('js/report.js') >= 0 && read('css/page-report.css').length > 3000);
+  assert('分享图用 canvas 画 750×1334', /750/.test(reportJs) && /1334/.test(reportJs) && /canvas/i.test(reportJs));
+  assert('分享图含勋章与总阅读时长口径', /rm-reading-time/.test(reportJs) && /勋章|medal|badge/i.test(reportJs));
+
+  /* 需求 9：查书（百科 + AI 查询） */
+  const bookJs = readJs('book.js');
+  assert('查书页存在（book.html + book.js + page-book.css）',
+    pageHtml11['book.html'].indexOf('js/book.js') >= 0 && read('css/page-book.css').length > 3000);
+  assert('查书走同源 /api/book 代理（fetch 不直连百科、不带密钥）',
+    /\/api\/book/.test(bookJs) && !/fetch\(\s*['"`]https?:\/\/baike/.test(bookJs) &&
+    !/x-rm-key|INTERNAL_KEY/.test(bookJs));
+  assert('查书页有「AI 查询」入口（跳到问书页并带 q）',
+    /ask\.html\?q=/.test(bookJs) && /AI ?查询|用 AI 查/.test(bookJs));
+  const bookFn = fs.readFileSync(path.join(MAIN, 'functions', 'api', 'book.js'), 'utf8');
+  assert('/api/book 只导出 onRequestGet、无密钥、限长度',
+    /onRequestGet/.test(bookFn) && !/INTERNAL_KEY|x-rm-key/.test(bookFn) && /60/.test(bookFn));
+
+  /* 需求 10：阅读时钟 */
+  assert('阅读时钟存在（js/clock.js + page-clock.css，本机存储 rm-reading-time）',
+    /rm-reading-time/.test(readJs('clock.js')) && read('css/page-clock.css').length > 3000);
+
+  /* 需求 11：底部署名 */
+  assert('全站署名脚本与文案一字不差',
+    /Powered by yykkxx\/DeepSeek v4\.1 flash 1017/.test(readJs('powered.js')) &&
+    PAGES11.every((n) => pageHtml11[n].indexOf('js/powered.js') >= 0));
+
+  /* 导航纪律：审核台依旧零入口；新页面已进页脚 sitemap */
+  /* review.html 自己页面内部指向自己的链接不算「站内入口」 */
+  assert('公开页仍无审核台入口',
+    PAGES11.filter((n) => n !== 'review.html').every((n) => !/href="[^"]*review/i.test(pageHtml11[n])));
+  /* 404 页没有页脚（一摞书 + 返回首页），review 是内部页不加入口 */
+  assert('页脚 sitemap 已收录查书与阅读报告',
+    PAGES11.filter((n) => n !== 'review.html' && n !== '404.html').every((n) =>
+      pageHtml11[n].indexOf('book.html') >= 0 && pageHtml11[n].indexOf('report.html') >= 0),
+    PAGES11.filter((n) => n !== 'review.html' && n !== '404.html' &&
+      (pageHtml11[n].indexOf('book.html') < 0 || pageHtml11[n].indexOf('report.html') < 0)).join('、'));
+  assert('sitemap.xml 收录 book.html / report.html',
+    /book\.html/.test(read('sitemap.xml')) && /report\.html/.test(read('sitemap.xml')));
 
 /* ==========================================================================
  * 入口

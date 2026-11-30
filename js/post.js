@@ -183,6 +183,15 @@
     RM.fx.reveal(document);
   }
 
+  /* 当前页切到示例数据的链接（保留 id 等参数） */
+  function demoHref() {
+    try {
+      var u = new URL(location.href);
+      u.searchParams.set('type', 'test');
+      return u.pathname.split('/').pop() + u.search;
+    } catch (e) { return 'post.html?type=test'; }
+  }
+
   function renderError(err) {
     document.title = '信号中断 | COSMO 读书月';
     root.setAttribute('aria-busy', 'false');
@@ -191,10 +200,14 @@
         emptyBookHtml({
           page: '—',
           title: '这本册子暂时翻不开',
-          desc: (err && err.message) ? err.message : '稍后重试，或者先回星图看看别的行星',
-          href: PATHS.explore,
-          label: '回到星图',
+          /* 数据通道由 URL 决定：remote 挂了就给「切到示例数据」的路，而不是只说稍后重试 */
+          desc: ((err && err.message) ? err.message : '稍后重试') +
+            '。校园接口这会儿连不上；想先看完整效果，切到示例数据就行。',
+          href: demoHref(),
+          label: '用示例数据看看',
         }) +
+        '<p class="wrap muted tiny" style="margin-top:-8px">' +
+          '<a href="' + PATHS.explore + '">或者先回星图</a></p>' +
       '</div>';
     RM.fx.reveal(document);
   }

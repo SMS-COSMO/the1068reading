@@ -28,8 +28,12 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Event","name":"COSMO 读书月","startDate":"2026-11-15","endDate":"2026-12-15","eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode","eventStatus":"https://schema.org/EventScheduled","url":"https://reading-month.pages.dev/","location":{"@type":"Place","name":"校图书馆"},"description":"把读书月做成一片星空：一本书是一颗行星，推荐语是它的轨道。","organizer":{"@type":"Organization","name":"校图书馆 · 学生会学习部"}}
 </script>
+<link rel="stylesheet" href="css/fx-extra.css">
+<link rel="stylesheet" href="css/page-tour.css">
+<link rel="stylesheet" href="css/page-clock.css">
 <link rel="stylesheet" href="css/music.css">
 <script src="js/shell.js"></script>
+<script src="js/powered.js"></script>
 </head>
 <body class="page-home">
 <a class="skip-link" href="#portal">跳到主要内容</a>
@@ -213,9 +217,9 @@
       <header class="sec-head" data-reveal>
         <div>
           <p class="chap"><span class="chap__no">目</span>目录 · CONTENTS</p>
-          <h2 class="sec-head__title">四个入口，从这一页翻过去</h2>
+          <h2 class="sec-head__title">六个入口，从这一页翻过去</h2>
         </div>
-        <p class="sec-head__desc">想看别人推荐了什么，翻到星图；想让自己喜欢的书被点亮，翻到发射台；想让导读员帮你找书，翻到问书；想玩十五道猜书题，翻到趣味问答。</p>
+        <p class="sec-head__desc">想看别人推荐了什么，翻到星图；想让自己喜欢的书被点亮，翻到发射台；想让导读员帮你找书，翻到问书；想玩十五道猜书题，翻到趣味问答；想知道一本书的来历，翻到查书；想看看自己这一届留下了什么，翻到阅读报告。</p>
       </header>
       <nav class="toc toc--portal" aria-label="站内目录">
         <a class="toc__row portal portal--explore" href="explore.html" data-reveal>
@@ -266,6 +270,30 @@
           </span>
           <span class="toc__note">AI 导读员 · 不知道读什么、书评写不下去、想找一本对味的书，都可以问，回答由 AI 生成。</span>
         </a>
+        <a class="toc__row portal portal--book" href="book.html" data-reveal data-reveal-delay="320">
+          <span class="toc__no">06</span>
+          <span class="toc__ico" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10.6" cy="10.6" r="5.6"/><path d="M14.8 14.8 20 20"/><path d="M8.4 10.6h4.4M10.6 8.4v4.4"/></svg>
+          </span>
+          <span class="toc__title">查书</span>
+          <span class="toc__dots" aria-hidden="true"></span>
+          <span class="toc__page">第 06 页
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </span>
+          <span class="toc__note">查书区 · 输入书名、作者或 ISBN，先查百科；站里没收录也能查，查不到就交给导读员用 AI 找。</span>
+        </a>
+        <a class="toc__row portal portal--report" href="report.html" data-reveal data-reveal-delay="400">
+          <span class="toc__no">07</span>
+          <span class="toc__ico" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="9" r="4.6"/><path d="M9 13.4 7.6 21l4.4-2.4 4.4 2.4-1.4-7.6"/></svg>
+          </span>
+          <span class="toc__title">我的阅读报告</span>
+          <span class="toc__dots" aria-hidden="true"></span>
+          <span class="toc__page">第 07 页
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </span>
+          <span class="toc__note">阅读报告 · 总阅读时长、连续天数、荣耀勋章，一键生成分享图发朋友圈。</span>
+        </a>
       </nav>
     </div>
   </section>
@@ -305,6 +333,24 @@
           <div class="bookshelf__plank" aria-hidden="true"></div>
         </div>
         <div class="prize-detail sheet sheet--ruled" id="prizeDetail" role="region" aria-label="奖品说明" aria-live="polite" tabindex="0"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 第七章入口：读到这里，看看自己的那一页 ============ -->
+  <section class="section section--tight" id="report-cta" aria-labelledby="reportCtaTitle">
+    <div class="wrap">
+      <div class="report-cta" data-reveal>
+        <div class="report-cta__seal" aria-hidden="true"><span>七</span></div>
+        <div class="report-cta__main">
+          <p class="chap"><span class="chap__no">07</span>第七章 · 我的阅读报告</p>
+          <h2 class="report-cta__title" id="reportCtaTitle">读到这里，先看看自己的那一页</h2>
+          <p class="report-cta__text">右下角的小钟会记下你的阅读时长；连续天数、荣耀勋章和读过的书都收在第七章里，还能生成一张竖版分享图发朋友圈。</p>
+        </div>
+        <div class="report-cta__acts">
+          <a class="btn btn--primary" href="report.html">打开我的阅读报告</a>
+          <span class="report-cta__hint">先点右下角小钟开始记时</span>
+        </div>
       </div>
     </div>
   </section>
@@ -382,6 +428,8 @@
         <a href="submit.html">发射台 · 投稿区</a>
         <a href="ask.html">问书 · 导读员</a>
         <a href="quiz.html">趣味问答 · 翻一页</a>
+        <a href="book.html">查书 · 百科与导读员</a>
+        <a href="report.html">我的阅读报告 · 勋章</a>
       </div>
     </div>
     <div>
@@ -410,5 +458,7 @@
 <script src="js/home.js"></script>
 <script src="js/book3d.js" defer></script>
 <script src="js/music.js" defer></script>
+<script src="js/tour.js" defer></script>
+<script src="js/clock.js" defer></script>
 </body>
 </html>

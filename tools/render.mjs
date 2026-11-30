@@ -22,12 +22,20 @@ import path from 'node:path';
 const BASE = process.argv[2] || 'http://127.0.0.1:4173';
 const OUT = process.argv[3] || path.resolve('.render');
 
+/* 数据通道口径（2026-11-30）：不带 type 走真实后端，?type=test 才用站内 mock。
+ * 截图/事实采集必须看到完整内容，所以统一补 type=test（已有 query 就追加）。 */
+function demoUrl(url) {
+  return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'type=test';
+}
+
 const PAGES = [
   { name: 'home', url: 'index.html' },
   { name: 'explore', url: 'explore.html' },
   { name: 'submit', url: 'submit.html' },
   { name: 'quiz', url: 'quiz.html' },
   { name: 'ask', url: 'ask.html' },
+  { name: 'book', url: 'book.html' },
+  { name: 'report', url: 'report.html' },
   { name: 'post', url: 'post.html?id=1001' },
   { name: 'review', url: 'review.html' },
 ];
@@ -104,7 +112,7 @@ for (const vp of VIEWPORTS) {
     page.on('pageerror', (e) => errors.push('pageerror: ' + String(e.message).slice(0, 300)));
     page.on('requestfailed', (r) => failed.push(r.url().slice(0, 160) + ' :: ' + (r.failure() && r.failure().errorText)));
 
-    const url = BASE + '/' + p.url;
+    const url = BASE + '/' + demoUrl(p.url);
     try {
       await page.goto(url, { waitUntil: 'load', timeout: 20000 });
       await page.waitForTimeout(900);

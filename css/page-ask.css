@@ -323,8 +323,341 @@
 }
 
 /* --------------------------------------------------------------------------
- * 空状态 + 四个建议问题
+ * 思考链：回答上方的一张纸卡 + 左侧一条墨线时间轴
+ *
+ * 「先读懂问题 → 决定要不要查资料 → 检索「关键词」→ 拿到资料再想 → 开始回答」
+ *   .ask-chain               纸卡片（虚线边 + 很淡的纸底），运行中 data-state=run
+ *   .ask-chain__head         <button>：脉冲点 + 「思考过程」+ 一行摘要 + 折角
+ *   .ask-chain__list         <ol>：时间轴（左侧 1px 墨线由 __row::before 画）
+ *   .ask-chain__node         节点墨点；运行中 data-status=run 有脉冲
+ *   .ask-chain__label        步骤文案（读懂问题 / 决定查资料 / 检索「…」）
+ *   .ask-chain__detail       reason 之类的一句话（小字、淡）
+ *   .ask-chain__query        检索词（只在这一行显示）
+ *   .ask-chain__hits         资料标题 + 域名（域名小字外显，不做链接）
+ *   .ask-chain__ms           单步耗时（0.5s）
+ * 折叠态：data-state=done 且没有 .is-open → 只露一行摘要，点开回看。
+ * 硬要求：只用纸面/墨色变量，不发光、不纯黑阴影；360px 不横向溢出。
  * ------------------------------------------------------------------------ */
+.ask-chain {
+  min-width: 0;
+  margin-bottom: 6px;
+  border: 1px dashed var(--line-2);
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, hsl(var(--hue) 34% 46% / 0.05), transparent 58%),
+    var(--paper-2);
+  overflow: hidden;
+}
+
+.ask-chain__head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 40px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-align: left;
+  cursor: pointer;
+}
+.ask-chain__head:hover { color: var(--ink-2); }
+.ask-chain__head:focus { outline: none; }
+.ask-chain__head:focus-visible {
+  outline: 2px solid hsl(var(--hue) 55% 32%);
+  outline-offset: -2px;
+  border-radius: 3px;
+}
+
+/* 运行中的脉冲点：慢呼吸，不做发光（纸上的墨点） */
+.ask-chain__led {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: hsl(var(--hue) 44% 38%);
+  box-shadow: 0 0 0 2px hsl(var(--hue) 44% 42% / 0.14);
+}
+.ask-chain[data-state="done"] .ask-chain__led {
+  background: var(--line-3);
+  box-shadow: none;
+}
+.ask-chain[data-reason="error"] .ask-chain__led { background: var(--rose); }
+@media (prefers-reduced-motion: no-preference) {
+  .ask-chain[data-state="run"] .ask-chain__led { animation: ask-chain-pulse 1.5s ease-in-out infinite; }
+  @keyframes ask-chain-pulse {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 1; }
+  }
+}
+
+.ask-chain__kicker {
+  flex: 0 0 auto;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: 9px;
+  color: var(--ink-4);
+}
+.ask-chain__sum {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.ask-chain__caret {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  margin-left: 2px;
+  border-right: 1.4px solid currentColor;
+  border-bottom: 1.4px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.22s var(--ease);
+  opacity: 0.7;
+}
+.ask-chain.is-open .ask-chain__caret { transform: translateY(1px) rotate(-135deg); }
+
+/* 时间轴：只有展开时才有高度（折叠后是一行字，不占空间） */
+.ask-chain__list {
+  display: none;
+  gap: 0;
+  margin: 0;
+  padding: 0 10px 8px 9px;
+  list-style: none;
+  min-width: 0;
+}
+.ask-chain.is-open .ask-chain__list { display: block; }
+
+.ask-chain__row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 0 5px 14px;
+}
+/* 左侧那条墨线（最后一节淡出，避免线头悬空） */
+.ask-chain__row::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line-2);
+}
+.ask-chain__row:first-child::before { top: 11px; }
+.ask-chain__row:last-child::before { bottom: calc(100% - 12px); }
+
+.ask-chain__node {
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid hsl(var(--hue) 34% 44% / 0.75);
+  border-radius: 50%;
+  background: var(--paper-2);
+}
+.ask-chain__row[data-status="done"] .ask-chain__node {
+  background: hsl(var(--hue) 34% 44% / 0.55);
+}
+.ask-chain__row[data-status="fail"] .ask-chain__node {
+  border-color: var(--rose);
+  background: var(--rose);
+}
+.ask-chain__row[data-status="run"] .ask-chain__node {
+  background: hsl(var(--hue) 44% 40%);
+  border-color: hsl(var(--hue) 44% 34%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ask-chain__row[data-status="run"] .ask-chain__node {
+    animation: ask-chain-node 1.4s ease-in-out infinite;
+  }
+  @keyframes ask-chain-node {
+    0%, 100% { box-shadow: 0 0 0 0 hsl(var(--hue) 40% 40% / 0.28); }
+    60% { box-shadow: 0 0 0 5px hsl(var(--hue) 40% 40% / 0); }
+  }
+}
+
+.ask-chain__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ask-chain__label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.ask-chain__row[data-status="run"] .ask-chain__label { color: var(--ink); }
+.ask-chain__row[data-kind="decide"] .ask-chain__label,
+.ask-chain__row[data-kind="search"] .ask-chain__label {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 12.5px;
+}
+.ask-chain__detail {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+.ask-chain__query {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: hsl(var(--hue) 38% 34%);
+  overflow-wrap: anywhere;
+}
+.ask-chain__ms {
+  flex: 0 0 auto;
+  padding-top: 1px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  color: var(--ink-4);
+}
+
+/* 查到的资料：标题 + 域名（域名是小字，不是链接，点不走） */
+.ask-chain__hits {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 1px;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.ask-chain__hit {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  padding: 4px 7px;
+  border-left: 2px solid hsl(var(--hue) 34% 48% / 0.35);
+  background: var(--surface-2);
+  border-radius: 0 3px 3px 0;
+}
+.ask-chain__hit-title {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.ask-chain__hit-domain {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  color: var(--ink-4);
+  overflow-wrap: anywhere;
+}
+.ask-chain__hit-sum {
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+/* 折叠态：卡片更轻，摘要行加一条淡淡的虚线，像书页里夹的便签 */
+.ask-chain[data-state="done"] {
+  background: transparent;
+  border-style: dotted;
+}
+.ask-chain[data-state="done"] .ask-chain__head { padding-block: 6px; }
+.ask-chain[data-state="done"] .ask-chain__sum { font-size: 11px; color: var(--ink-3); }
+
+/* 360px：把「思考过程」的引题让出去，摘要优先 */
+@media (max-width: 420px) {
+  .ask-chain__kicker { display: none; }
+  .ask-chain__sum { font-size: 11px; }
+  .ask-chain__list { padding-inline: 8px; }
+  .ask-chain__row { padding-left: 12px; }
+  .ask-chain__hit { padding: 4px 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask-chain__led,
+  .ask-chain__node,
+  .ask-chain__caret { animation: none !important; transition: none; }
+}
+
+/* --------------------------------------------------------------------------
+ * 访客额度（需求 7）：输入条上方一行小字，与上面的服务端额度行区分
+ * 「你的问答次数：今天还剩 2 / 5 次 · 登录后不限」
+ * 用完时 → 输入框与发送键禁用 + 登录按钮
+ * ------------------------------------------------------------------------ */
+.ask-quota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
+}
+.ask-quota__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ask-quota.is-locked { color: var(--ink-2); }
+.ask-quota.is-locked .ask-quota__text {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.ask-quota__login {
+  flex: 0 0 auto;
+  min-height: 40px;
+  min-width: 72px;
+  padding: 7px 16px;
+  border: 1px solid hsl(var(--hue) 40% 38% / 0.55);
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: hsl(var(--hue) 42% 30%);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.ask-quota__login:hover,
+.ask-quota__login:focus-visible {
+  background: var(--surface-2);
+  border-color: hsl(var(--hue) 44% 34% / 0.75);
+}
+
+/* 额度用完：输入框看起来是「停用了」，但不清空草稿 */
+.ask-quota-out .ask-input { opacity: 0.6; }
+.ask-quota-out .ask-send.is-locked {
+  opacity: 0.55;
+  filter: none;
+}
+
+/* 空状态 + 四个建议问题 */
 .ask-empty {
   display: grid;
   gap: 8px;
@@ -816,9 +1149,13 @@
     background: var(--paper);
     box-shadow: 0 -16px 30px -26px rgb(72 52 24 / 0.55);
   }
-  /* 给固定的输入条留出高度，别把次要入口和页脚压在下面 */
-  .ask-has-chat .ask-shell { padding-bottom: 126px; }
-  .ask-has-chat .site-foot { padding-bottom: calc(126px + env(safe-area-inset-bottom)); }
+  /* 给固定的输入条留出高度，别把次要入口和页脚压在下面。
+     ask.js 把输入条的实时高度写进 --ask-composer-h（访客额度行 / 输入框长到 3 行 /
+     登录后收起，高度都会变），所以这里不再写死 126px；取不到时退回 126px。 */
+  .ask-has-chat .ask-shell { padding-bottom: calc(var(--ask-composer-h, 126px) + 10px); }
+  .ask-has-chat .site-foot {
+    padding-bottom: calc(var(--ask-composer-h, 126px) + env(safe-area-inset-bottom));
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -851,6 +1188,31 @@
   .ask-composer__foot { gap: 8px; }
   .ask-send { min-width: 68px; padding: 8px 12px; }
   .ask-count { font-size: 10px; }
+}
+
+/* --------------------------------------------------------------------------
+ * 对话区高度上限：跟着贴底输入条的实时高度收
+ *
+ * 访客额度行会让输入条高 ~22px（280px 宽还会再高，因为免责小字会多折一行），
+ * 只按 svh 定死 max-height 时，小屏（如 280×653）对话区底部会钻到固定输入条下面
+ * 96px，最后一条怎么滚都看不见。
+ * --ask-composer-h 由 ask.js / music.js 的 measureComposer() 写同一变量（贴底输入条高度）；
+ * --ask-log-max 由 ask.js 的 fitLogHeight() 实测「视口 − 输入条 − 顶栏 − 对话区偏移」后写入，
+ * 不能用「100svh − 常数」这类经验公式（280px 宽会算错，免责小字会多折一行）。
+ * ------------------------------------------------------------------------ */
+@media (max-width: 820px) {
+  .ask-has-chat .ask-log {
+    max-height: min(52svh, 460px, var(--ask-log-max, 460px));
+  }
+}
+@media (max-width: 420px) {
+  .ask-has-chat .ask-log {
+    max-height: min(50svh, 420px, var(--ask-log-max, 420px));
+  }
+}
+@media (max-width: 340px) {
+  /* 极窄屏：免责小字收小一点，把高度还给对话区 */
+  .page-ask .ask-fine { font-size: 10px; line-height: 1.5; }
 }
 
 /* --------------------------------------------------------------------------

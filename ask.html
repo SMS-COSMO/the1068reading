@@ -26,6 +26,10 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f8f3e7'/%3E%3Cpath d='M31 20c-5-2.6-10.5-2.6-15-1.6v26c4.5-1 10-1 15 1.6V20Z' fill='%23dccfb3' stroke='%23221d16' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M33 20c5-2.6 10.5-2.6 15-1.6v26c-4.5-1-10-1-15 1.6V20Z' fill='%23fffdf7' stroke='%23221d16' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M32 20v26' stroke='%23221d16' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/music.css">
 <script src="js/shell.js"></script>
+<script src="js/powered.js"></script>
+<link rel="stylesheet" href="css/fx-extra.css">
+<link rel="stylesheet" href="css/page-tour.css">
+<link rel="stylesheet" href="css/page-clock.css">
 </head>
 <body class="page-ask">
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -100,6 +104,8 @@
         <div class="ask-empty" id="askEmpty">
           <p class="ask-empty__title">还没有开始。先挑一个问题，或者自己写一句——</p>
           <p class="ask-empty__site" id="askSite" hidden></p>
+          <!-- 从查书页（book.html?q=）跳过来时的一句提示，由 ask.js 填文字 -->
+          <p class="ask-empty__site" id="askDeepHint" hidden></p>
           <div class="ask-suggests" id="askSuggests">
             <button type="button" class="ask-suggest" data-q="帮我找一本适合晚自习看的短篇小说">帮我找一本适合晚自习看的短篇小说</button>
             <button type="button" class="ask-suggest" data-q="《三体》该从哪一部读起？">《三体》该从哪一部读起？</button>
@@ -128,6 +134,12 @@
           <button type="button" class="btn btn--primary ask-send" id="askSend" aria-label="发送问题">发送</button>
         </div>
       </div>
+      <!-- 访客额度（需求 7）：不登录每浏览器每天 5 次。与上面的服务端额度行是两回事：
+           那条说「本站今日额度」，这条说「你的问答次数」。登录用户整行隐藏。 -->
+      <p class="ask-quota" id="askQuota" role="status" hidden>
+        <span class="ask-quota__text" id="askQuotaText"></span>
+        <button type="button" class="ask-quota__login" id="askQuotaLogin" hidden>登录</button>
+      </p>
       <p class="ask-fine">导读员也会看错书，结论请以原书为准；书卡与「站内 N 篇」来自站内数据。问答由 AI 生成，不代表活动主办方。</p>
     </form>
 
@@ -159,6 +171,8 @@
         <a href="submit.html">发射台 · 投稿区</a>
         <a href="ask.html">问书 · 导读员</a>
         <a href="quiz.html">趣味问答 · 翻一页</a>
+        <a href="book.html">查书 · 百科与导读员</a>
+        <a href="report.html">我的阅读报告 · 勋章</a>
       </div>
     </div>
     <div>
@@ -181,7 +195,13 @@
 
 <script src="js/config.js"></script>
 <script src="js/ui.js"></script>
+<!-- 登录状态：访客每日 5 次额度靠它判断是否已登录（顶栏身份按钮也依赖它） -->
+<script src="js/auth.js"></script>
+<!-- 本机网关（RM.aiLocal）：非示例模式下优先走它，失败静默回落 /api/chat -->
+<script src="js/ai-local.js"></script>
 <script src="js/ask.js"></script>
+<script src="js/tour.js" defer></script>
+<script src="js/clock.js" defer></script>
 <script src="js/music.js" defer></script>
 </body>
 </html>

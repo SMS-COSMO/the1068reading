@@ -544,12 +544,21 @@
     const msg = (err && err.message) || '星图数据暂时读不到';
     UI.toast(msg, 'error');
     if (grid) {
+      /* 数据通道由 URL 决定：remote 连不上就明确告诉用户怎么先看示例数据，
+       * 而不是留一个「稍后刷新」的空页面（用户口径：不带 type 走真后端，挂了就是空态）。 */
+      var demoHref = (function () {
+        try {
+          var u = new URL(location.href);
+          u.searchParams.set('type', 'test');
+          return u.pathname.split('/').pop() + u.search;
+        } catch (e) { return 'explore.html?type=test'; }
+      })();
       grid.setAttribute('aria-busy', 'false');
       grid.innerHTML = UI.empty({
         icon: 'alert',
         title: '星图信号中断',
-        desc: msg + '。稍后刷新，或先用演示数据浏览。',
-        action: { href: 'index.html', label: '回到首页' },
+        desc: msg + '。校园接口这会儿连不上；想先看完整效果，切到示例数据就行。',
+        action: { href: demoHref, label: '用示例数据看看' },
       });
     }
     const lm = document.getElementById('loadMoreWrap');

@@ -704,6 +704,8 @@
 .portal--submit { --hue: 266; }
 .portal--quiz { --hue: 334; }
 .portal--ask { --hue: 44; }
+.portal--book { --hue: 176; }
+.portal--report { --hue: 22; }
 
 .toc--portal {
   border-top: 1px solid var(--line-2);
@@ -1188,3 +1190,106 @@
 .book3d.is-open ~ .hero__stage-note,
 .book3d.is-flipping ~ .hero__stage-note { opacity: 0; }
 
+
+/* ==========================================================================
+ * 首页「第七章」入口条（polish 追加，2026-11-30 第 9 轮）
+ * 放在奖品书架与四步流程之间：读完奖品、还没决定投不投稿的人，
+ * 正好可以先去点右下角的小钟，再看自己的阅读报告。
+ * 只用 tokens.css 变量；纸面浅色；360px 单列、≥720px 三段式。
+ * ========================================================================== */
+.report-cta {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 16px;
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  box-shadow: inset 0 1px 0 rgb(255 253 246 / 0.9);
+  overflow: hidden;   /* 底部那条印泥线不能撑出圆角 */
+}
+/* 底部一道很淡的印泥线，暗示「这一章是盖上去的」 */
+.report-cta::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, hsl(22 56% 40% / 0.5), transparent);
+  pointer-events: none;
+}
+.report-cta__seal {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2px solid hsl(22 52% 40% / 0.8);
+  color: hsl(22 52% 34%);
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 22px;
+  line-height: 1;
+  transform: rotate(-8deg);
+  background-image: radial-gradient(circle at 34% 38%, rgb(166 56 52 / 0.12) 0 34%, transparent 40%);
+}
+.report-cta__main { min-width: 0; }
+.report-cta__title {
+  margin: 6px 0 0;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: clamp(18px, 3.4vw, 24px);
+  line-height: 1.32;
+  color: var(--ink);
+}
+.report-cta__text {
+  max-width: 46ch;
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--ink-3);
+}
+.report-cta__acts {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.report-cta__hint {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-4);
+}
+@media (min-width: 720px) {
+  .report-cta { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .report-cta__acts {
+    grid-column: auto;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+}
+@media (max-width: 360px) {
+  .report-cta { gap: 10px 12px; padding: 14px; }
+  .report-cta__seal { width: 46px; height: 46px; font-size: 19px; }
+  .report-cta__text { font-size: 12.5px; }
+}
+
+/* --------------------------------------------------------------------------
+ * 目录：极窄屏（≤340px）收敛
+ * 06 查书 / 07 我的阅读报告 这两行的标题与页码都是 nowrap，
+ * 280px 时五列网格会撑出 7px 横向溢出（会把 layout viewport 拉宽、
+ * 连 fixed 顶栏一起变宽）。这里只收紧字号与间距，不隐藏内容。
+ * ------------------------------------------------------------------------ */
+@media (max-width: 340px) {
+  .toc--portal .toc__row { gap: 7px; padding-inline: 4px; }
+  .toc--portal .toc__title { font-size: 15px; }
+  .toc--portal .toc__page { font-size: 10px; }
+  .toc--portal .toc__page .ico { display: none; }
+  .toc--portal .toc__no { font-size: 10px; }
+  .toc__ico { width: 22px; height: 22px; }
+  .toc__ico .ico { width: 17px; height: 17px; }
+}

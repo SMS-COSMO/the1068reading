@@ -20,7 +20,13 @@
 (function () {
   'use strict';
   const CFG = window.RM;
-  const isDemo = function () { return CFG.SOURCE === 'demo'; };
+  /* 数据通道只在 config.js 里判定：?type=test → demo，其它 → remote。
+   * 页面/脚本一律用 RM.dataMode()，不要直接看 CFG.SOURCE。 */
+  const dataMode = function () {
+    if (typeof CFG.dataMode === 'function') return CFG.dataMode();
+    return CFG.SOURCE === 'demo' ? 'demo' : 'remote';
+  };
+  const isDemo = function () { return dataMode() === 'demo'; };
   const messageHandlers = [];
   const MINE_KEY = 'rm-mine';
 
@@ -61,7 +67,10 @@
    * ==================================================================== */
   async function request(path, opts) {
     opts = opts || {};
-    const base = String(CFG.API_BASE).replace(/\/$/, '');
+    /* RM.apiBase() 支持 ?api= 本地联调覆盖；默认就是 config.API_BASE */
+    const base = typeof CFG.apiBase === 'function'
+      ? CFG.apiBase()
+      : String(CFG.API_BASE).replace(/\/$/, '');
     let url = /^https?:/.test(path) ? path : base + path;
     const headers = { Accept: 'application/json' };
     const token = window.RM.auth ? window.RM.auth.token() : '';
@@ -107,6 +116,11 @@
         const network = aborted || (err instanceof TypeError);
         lastError = aborted ? new ApiError('请求超时，请检查网络', 0) : err;
         if ((network || (err.status >= 500)) && attempt < retries) continue;
+        if (network) {
+          /* 真实接口连不上时说清下一步怎么办，别只留一个空页面 */
+          emitMessage('校园接口暂时连不上（' + (typeof CFG.apiBase === 'function' ? CFG.apiBase() : String(CFG.API_BASE)).replace(/^https?:\/\//, '') +
+            '）。在地址后加 ?type=test 可以先用站内示例数据看完整效果。', 'error');
+        }
         throw lastError;
       }
     }
@@ -752,7 +766,8 @@
    * ==================================================================== */
   const API = {
     isDemo: isDemo,
-    source: function () { return CFG.SOURCE; },
+    source: function () { return dataMode(); },
+    mode: dataMode,
     feed: feed,
     getPost: getPost,
     rankAll: rankAll,

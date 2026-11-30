@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f3e7">
+<meta name="description" content="COSMO 读书月 · 第七章：我的阅读报告。总阅读时长、连续阅读天数、荣耀勋章与读过的书，一键生成朋友圈分享图。">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://reading-month.pages.dev/report.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="COSMO 读书月">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="第七章 · 我的阅读报告 · COSMO 读书月">
+<meta property="og:description" content="这一届读书月，你在纸上留下了什么：阅读时长、连续天数、荣耀勋章，一键生成分享图。">
+<meta property="og:url" content="https://reading-month.pages.dev/report.html">
+<meta name="twitter:card" content="summary">
+<title>第七章 · 我的阅读报告 · COSMO 读书月</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f8f3e7'/%3E%3Cpath d='M31 20c-5-2.6-10.5-2.6-15-1.6v26c4.5-1 10-1 15 1.6V20Z' fill='%23dccfb3' stroke='%23221d16' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M33 20c5-2.6 10.5-2.6 15-1.6v26c-4.5-1-10-1-15 1.6V20Z' fill='%23fffdf7' stroke='%23221d16' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M32 20v26' stroke='%23221d16' stroke-width='1.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/books.css">
+<link rel="stylesheet" href="css/page-report.css">
+<link rel="stylesheet" href="css/fx-extra.css">
+<link rel="stylesheet" href="css/page-tour.css">
+<link rel="stylesheet" href="css/page-clock.css">
+<link rel="stylesheet" href="css/music.css">
+<script src="js/shell.js"></script>
+<script src="js/powered.js"></script>
+</head>
+<body class="page-report">
+<a class="skip-link" href="#main">跳到主要内容</a>
+<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+<header class="hud-bar" id="hud">
+  <a class="brand" href="index.html" aria-label="COSMO 读书月 首页">
+    <span class="brand__mark">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <path d="M11.5 6.5C9.4 5.3 6.9 5.3 4.6 5.9v12.4c2.3-.6 4.8-.6 6.9.6V6.5Z"/>
+        <path d="M12.5 6.5c2.1-1.2 4.6-1.2 6.9-.6v12.4c-2.3-.6-4.8-.6-6.9.6V6.5Z"/>
+        <path d="M12 6.5v12.4"/>
+      </svg>
+    </span>
+    <span class="brand__text">
+      <span class="brand__name"><span class="brand__full">COSMO </span>读书月</span>
+      <span class="brand__sub">reading month · 2026</span>
+    </span>
+  </a>
+  <nav class="nav" aria-label="主导航">
+    <a href="explore.html">星图</a>
+    <a href="ask.html">问书</a>
+    <a href="submit.html">投稿</a>
+  </nav>
+  <button type="button" class="auth-btn js-auth js-auth-state">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+    <span class="js-auth-label">登录</span>
+  </button>
+</header>
+
+<main id="main" class="rp">
+
+  <!-- ============ 页头：第七章 ============ -->
+  <section class="rp-head">
+    <canvas class="sky" data-sky data-sky-density="0.00010" data-sky-max="90" data-sky-parallax="0.18" aria-hidden="true"></canvas>
+    <div class="lamp-pool rp-head__lamp" aria-hidden="true"></div>
+    <div class="wrap rp-head__inner">
+      <p class="chap"><span class="chap__no">07</span>第七章 · 我的阅读报告</p>
+      <h1 class="rp-head__title display">我的阅读报告</h1>
+      <p class="rp-head__desc">这一届读书月，你在这些纸上留下了什么。数字全部来自这台设备，不上传、不联网。</p>
+      <p class="rp-head__meta">
+        <span data-rp-date>—</span>
+        <span data-rp-range>—</span>
+      </p>
+      <div class="rp-head__acts">
+        <a class="btn btn--primary btn--sm" href="#share">生成分享图</a>
+        <a class="btn btn--ghost btn--sm" href="#badges">先看勋章</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 三个数字 ============ -->
+  <section class="wrap rp-stats" aria-label="阅读概况">
+    <div class="rp-stat">
+      <p class="rp-stat__k">总阅读时长</p>
+      <p class="rp-stat__v" data-stat="total">—</p>
+      <p class="rp-stat__n" data-stat-note="total">用右下角小钟记时</p>
+    </div>
+    <div class="rp-stat">
+      <p class="rp-stat__k">连续阅读</p>
+      <p class="rp-stat__v"><span data-stat="streak">0</span><span class="rp-stat__unit">天</span></p>
+      <p class="rp-stat__n" data-stat-note="streak">最长连续 <b data-stat="maxstreak">0</b> 天</p>
+    </div>
+    <div class="rp-stat">
+      <p class="rp-stat__k">荣耀勋章</p>
+      <p class="rp-stat__v"><span data-stat="badges">0</span><span class="rp-stat__unit">/ 8</span></p>
+      <p class="rp-stat__n" data-stat-note="badges">亮着的是已经拿到的</p>
+    </div>
+  </section>
+
+  <!-- ============ 勋章 ============ -->
+  <section class="wrap rp-sec" id="badges" aria-labelledby="badgesTitle">
+    <header class="rp-sec__head">
+      <div>
+        <p class="chap"><span class="chap__no">章</span>荣耀勋章 · HONOURS</p>
+        <h2 class="rp-sec__title" id="badgesTitle">八枚印章，盖在这一页上</h2>
+      </div>
+      <p class="rp-sec__desc">条件都写在各枚章下面。灰的是还没拿到，把进度条走完就会亮。</p>
+    </header>
+    <div class="rp-badges" data-badges role="list"></div>
+  </section>
+
+  <!-- ============ 读过的书 ============ -->
+  <section class="wrap rp-sec" id="books" aria-labelledby="booksTitle">
+    <header class="rp-sec__head">
+      <div>
+        <p class="chap"><span class="chap__no">册</span>读过的书 · SHELF</p>
+        <h2 class="rp-sec__title" id="booksTitle">你点过亮的那些书</h2>
+      </div>
+      <p class="rp-sec__desc" data-books-note>在星图里点过共鸣的书评会记在这里。</p>
+    </header>
+    <ol class="rp-shelf" data-shelf role="list"></ol>
+    <p class="rp-empty" data-shelf-empty hidden>还没有共鸣过任何一条推荐语。<a href="explore.html">去星图看看 →</a></p>
+  </section>
+
+  <!-- ============ 分享图 ============ -->
+  <section class="wrap rp-sec" id="share" aria-labelledby="shareTitle">
+    <header class="rp-sec__head">
+      <div>
+        <p class="chap"><span class="chap__no">图</span>分享 · POSTER</p>
+        <h2 class="rp-sec__title" id="shareTitle">生成一张朋友圈分享图</h2>
+      </div>
+      <p class="rp-sec__desc">750 × 1334 的竖版纸页：勋章、时长、一句 tagline，都在上面。</p>
+    </header>
+
+    <div class="rp-share">
+      <div class="rp-share__acts">
+        <button type="button" class="btn btn--primary" data-act="make">生成分享图</button>
+        <button type="button" class="btn" data-act="save" disabled>保存图片</button>
+        <button type="button" class="btn" data-act="copy">复制文案</button>
+        <button type="button" class="btn btn--ghost" data-act="share" hidden>分享到朋友圈</button>
+      </div>
+      <p class="rp-share__hint" data-share-hint role="status">生成后可以保存图片，发到朋友圈。</p>
+
+      <figure class="rp-shot" data-shot hidden>
+        <img class="rp-shot__img" data-shot-img alt="我的阅读报告分享图：包含阅读时长、连续天数与获得的荣耀勋章" decoding="async">
+        <figcaption class="rp-shot__cap">长按图片也能保存</figcaption>
+      </figure>
+      <canvas data-sheet width="750" height="1334" hidden aria-hidden="true"></canvas>
+    </div>
+  </section>
+
+  <!-- ============ 下一步 ============ -->
+  <section class="wrap rp-next">
+    <div class="rp-next__card">
+      <p class="chap"><span class="chap__no">续</span>还没读完，接着来</p>
+      <p class="rp-next__text">时长和勋章都是从这台设备上算出来的。换台设备、换个浏览器，就要重新开始记——所以，慢慢读就好。</p>
+      <div class="rp-next__acts">
+        <a class="btn btn--primary" href="explore.html">去星图</a>
+        <a class="btn" href="submit.html">写一条推荐语</a>
+        <a class="btn btn--ghost" href="quiz.html">玩一轮问答</a>
+        <a class="btn btn--ghost" href="index.html">回目录</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="rule-orn site-foot__orn" aria-hidden="true"><span class="rule-orn__mark">书 · 与 · 星</span></div>
+  <div class="site-foot__grid">
+    <div>
+      <p class="site-foot__brand">COSMO 读书月</p>
+      <p class="site-foot__desc">把读书月做成一片星空：一本书是一颗行星，推荐语是它的轨道。校图书馆 · 学生会学习部。</p>
+    </div>
+    <div>
+      <p class="site-foot__title">SITEMAP</p>
+      <div class="site-foot__links">
+        <a href="index.html">首页</a>
+        <a href="explore.html">星图 · 展示区</a>
+        <a href="submit.html">发射台 · 投稿区</a>
+        <a href="ask.html">问书 · 导读员</a>
+        <a href="quiz.html">趣味问答 · 翻一页</a>
+        <a href="book.html">查书 · 百科与导读员</a>
+        <a href="report.html" aria-current="page">我的阅读报告 · 勋章</a>
+      </div>
+    </div>
+    <div>
+      <p class="site-foot__title">SYSTEM</p>
+      <div class="site-foot__links">
+        <span class="muted tiny">数据来源：本机记录（localStorage）</span>
+        <span class="muted tiny">不上传、不联网、零后端</span>
+        <span class="muted tiny">© <span data-year>2026</span> 校图书馆</span>
+      </div>
+    </div>
+  </div>
+  <div class="site-foot__bottom">
+    <span>MADE FOR READERS · NOT FOR ALGORITHMS</span>
+    <span>第 07 页 · 卷末</span>
+  </div>
+  <p class="pagenum site-foot__pagenum" aria-hidden="true">第 07 页 · 卷末</p>
+</footer>
+
+<noscript><div class="noscript">这一页要读本机记录，需要开启 JavaScript。开完刷新即可。</div></noscript>
+
+<script src="js/config.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/api.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/report.js"></script>
+<script src="js/music.js" defer></script>
+<script src="js/tour.js" defer></script>
+<script src="js/clock.js" defer></script>
+</body>
+</html>
