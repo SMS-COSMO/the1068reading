@@ -23,15 +23,19 @@ export async function onRequest(context) {
 
   /* 运维探针：GET /api/chat?probe=1 转给 Worker 的 /probe（要带 x-rm-probe 密钥）。
    * 只用来在自己机器上核对「免费车道 / Workers AI / 公共池」谁在通，页面不会调用。 */
+  let query = u.search;
   if (u.searchParams.get('probe') === '1') {
     const got = request.headers.get('x-rm-probe') || u.searchParams.get('k') || '';
-    if (!env.INTERNAL_KEY || got !== env.INTERNAL_KEY) {
-      return reply({ error: 'forbidden', hasEnv: !!env.INTERNAL_KEY, gotLen: got.length }, 403);
-    }
+    if (!env.INTERNAL_KEY || got !== env.INTERNAL_KEY) return reply({ error: 'forbidden' }, 403);
     path = '/probe';
+    // Worker 的 /probe 要 ?probe=<INTERNAL_KEY>；把客户端的 k 换成服务端密钥
+    const rest = new URLSearchParams(u.searchParams);
+    rest.delete('k');
+    rest.set('probe', env.INTERNAL_KEY);
+    query = '?' + rest.toString();
   }
 
-  const target = `https://ai.internal${path}${u.search}`;
+  const target = `https://ai.internal${path}${query}`;
   const headers = new Headers();
   headers.set('x-rm-key', env.INTERNAL_KEY || '');
   headers.set('x-rm-ip', request.headers.get('cf-connecting-ip') || '');

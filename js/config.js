@@ -59,22 +59,22 @@ window.RM = {
   REMOTE: { timeout: 9000, retries: 1 },
 
   /* ---------------- AI 导读员（问书页） ----------------
-   * 取流优先级（用户 2026-11-30 要求）：
-   *   1) 本机反代网关（浏览器直连）：OpenCode Zen free → kiro free
-   *      —— 本地跑 magpie（`magpie provider add opencode-zen`）或 kiro2api 时，
-   *         它们暴露 OpenAI 兼容的 {base}/v1/models 与 {base}/v1/chat/completions；
-   *         本机地址只在用户自己的浏览器里可达，所以这一段由 js/ai-local.js 在前端跑。
-   *   2) 本机没额度 / 没开网关 → 同源 /api/chat（Pages Function → 私有 Worker → Workers AI）
-   * 用户在问书页设置里手填的地址存在 localStorage['rm-ai-local']，优先级高于下面的默认列表。 */
+   * 取流优先级（用户 2026-11-30 / 12-01 要求）：
+   *   1) OpenCode Zen 免费车道（服务端反代）：Worker 自己带着官方 CLI 指纹去
+   *      opencode.ai 拿免费模型，全程不需要任何 Key，也不依赖访问者设备装东西；
+   *   2) 这条车道没额度（429）→ 自动落 Workers AI；
+   *   3) 再不行 → 公共免密钥池（Kilo / Pollinations / OVH / KeylessAI）。
+   * 上面三档全部在 Worker 里（worker-ai/src/providers.js），页面只认同源 /api/chat。
+   * 想看「谁在答」：/api/chat 的 GET 返回 models（ocfree:* / cf:* / 公共池），
+   * done 事件里的 modelKey 就是这一轮真正出字的上游。
+   *
+   * 浏览器直连的「本机反代」（js/ai-local.js）保留成可选功能：
+   * **默认一个地址都不探测**（用户已明确「本机啥也没有」），只有访客自己在
+   * 问书页设置里填了地址（localStorage['rm-ai-local']）才会启用。 */
   AI: {
-    /* 默认探测顺序（只探本机回环地址，不探任何公网域名） */
-    localGateways: [
-      'http://127.0.0.1:8090/v1',
-      'http://localhost:8090/v1',
-      'http://127.0.0.1:8787/v1',
-      'http://127.0.0.1:3000/v1',
-    ],
-    /* 单次探测超时 / 本地网关冷却时长（毫秒） */
+    /* 默认不探测任何本机地址；要启用须由访客自己手填（存 localStorage） */
+    localGateways: [],
+    /* 单次探测超时 / 本地网关冷却时长（毫秒，只对访客手填的地址生效） */
     probeTimeout: 1500,
     coolMs: 60000,
     /* 访客（未登录）每个浏览器每天可发起的问书次数 */
