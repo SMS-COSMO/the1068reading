@@ -3,8 +3,8 @@
  *
  * 现状（2026-12-01）：**可选功能，默认关闭**。
  *   用户明确说过「不是本机 magpie，本机啥也没有」，所以 `config.AI.localGateways`
- *   已经是空数组：页面不探测 127.0.0.1，只有访客自己在问书页设置里填了地址
- *   （localStorage['rm-ai-local']）才会走到这个文件。线上真正的主力是
+ *   已经是空数组：页面不探测 127.0.0.1，只有手动写了 localStorage['rm-ai-local']
+ *   （形如 ["http://127.0.0.1:8899/v1"]，页面暂时没有 UI）才会走到这个文件。线上真正的主力是
  *   + 同源 /api/chat（Pages Function → 私有 Worker：OpenCode Zen 免费车道服务端反代
  *   → 自建反代 → Workers AI → 公共免密钥池）。
  *

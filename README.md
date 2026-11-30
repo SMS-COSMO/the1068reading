@@ -108,7 +108,7 @@ node tools/render.mjs http://127.0.0.1:4173 .render
 │   ├── fx.js             视效（墨点星野 / 进场揭示 / 轨迹 / 数字滚动）
 │   ├── shell.js        常驻播放器外壳（跨页连播不中断）
 │   ├── music.js        全站底栏播放条 + 播放详情（自注入 DOM，20 支曲子）
-│   ├── ai-local.js     浏览器侧 AI 引擎（本机反代优先 + 客户端 agent 循环 + 冷却）
+│   ├── ai-local.js     浏览器侧 AI 引擎（本机反代可选、默认关闭 + 客户端 agent 循环 + 冷却）
 │   ├── book.js         查书页（百科代理 + 站内书目匹配 + AI 查询入口）
 │   ├── report.js       阅读报告页（勋章判定 + canvas 750×1334 分享图）
 │   ├── tour.js         游客导览（首次进站纸签 + 4 步纸卡）
@@ -133,7 +133,7 @@ node tools/render.mjs http://127.0.0.1:4173 .render
    2. **自建反代（可选）**：`OPENCODE_FREE_PROXY`（免费车道）或 `OPENCODE_ZEN_*` / `KIRO_*`（自建反代）指向**公网可达**的 OpenAI 兼容地址；仓库里附了 `worker-ai/tools/local-proxy.mjs`（零依赖 Node，跑在本机或 VPS）。
    3. **Workers AI**：`@cf/meta/llama-3.3-70b-instruct-fp8-fast` → `@cf/meta/llama-4-scout-17b-16e-instruct` → `@cf/qwen/qwen3.8-27b`。
    4. **公共免密钥池**：Kilo / OVH / Pollinations / KeylessAI。
-2. **浏览器直连本机反代（可选，默认关闭）**——`js/ai-local.js`。访客自己在问书页设置里填了地址（`localStorage['rm-ai-local']`）才会启用；`js/config.js` 的 `AI.localGateways` 默认是空数组（用户明确说过「本机啥也没有」，所以不探测 `127.0.0.1`）。
+2. **浏览器直连本机反代（可选，默认关闭）**——`js/ai-local.js`。`js/config.js` 的 `AI.localGateways` 默认是空数组（用户明确说过「本机啥也没有」，所以不探测 `127.0.0.1`）；要启用得手动写 `localStorage['rm-ai-local'] = '["http://127.0.0.1:8899/v1"]'`（页面暂时没有设置 UI）。
 3. **演示模式**——连 Worker 也不通（GitHub Pages / 本地静态服务器）：用站内书目做匹配回答并明确标注，思考链也照样演。
 
 > 实测记录（2026-12-01）：`opencode.ai` 免费车道从 **Cloudflare 出口** 调 `/models` 是 200，但 `/chat/completions` 全是 `429 FreeUsageLimitError`（住宅 IP 同时段也被限流，`Retry-After: 5101`）。免费额度按出口 IP 算，数据中心 IP 基本常年被限，所以线上真正出字的通常是 Workers AI / Kilo / OVH。这不是代码问题，是上游策略；自建反代 / 浏览器直连才有机会吃到免费额度。

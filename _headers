@@ -10,3 +10,12 @@
 
 /review.html
   X-Robots-Tag: noindex, nofollow
+
+# 音频是内容固定的静态资源（整首 mp3 与 6 s 分段都不会变），
+# 让浏览器和边缘长期缓存：回拖已听过的段落、重复访问都不再回源。
+# 分段格式见 assets/music/README.md；如果重新切段/换歌，改文件名或加版本号目录。
+/assets/music/seg/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/music/*.mp3
+  Cache-Control: public, max-age=31536000, immutable

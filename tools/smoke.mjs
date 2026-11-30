@@ -720,15 +720,24 @@ async function main() {
     PAGES11.filter((n) => pageHtml11[n].indexOf('js/tour.js') < 0).join('、'));
 
   /* 需求 5：AI 上游三档（oczen → workers ai → 公共池） */
+  const cfgRaw13 = read('js/config.js');
   const prov = fs.readFileSync(path.join(MAIN, '..', 'worker-ai', 'src', 'providers.js'), 'utf8');
   const agentSrc = fs.readFileSync(path.join(MAIN, '..', 'worker-ai', 'src', 'agent.js'), 'utf8');
-  assert('Worker 上游含 opencode zen / kiro / Workers AI 三组',
-    /OPENCODE_ZEN_BASE/.test(prov) && /KIRO_BASE/.test(prov) && /env\.AI\.run/.test(prov));
+  assert('Worker 上游含 免费车道 / opencode zen / kiro / Workers AI 四组',
+    /OPENCODE_ZEN_BASE/.test(prov) && /KIRO_BASE/.test(prov) && /env\.AI\.run/.test(prov) && /provider: 'ocfree'/.test(prov));
+  assert('免费车道在 Worker 里自己反代（Bearer public + ses_ 会话 + 官方 UA）',
+    /Bearer public/.test(prov) && /opencode\/latest/.test(prov) && /x-opencode-session/.test(prov));
+  assert('免费车道 429 长冷却（10 分钟–6 小时）+ 8s 超时',
+    /provider === 'ocfree'/.test(prov) && /6 \* 3600/.test(prov) && /8000/.test(prov));
   assert('Worker 有 agent 循环（判定 → 检索 → 再思考）',
     /decide|shouldSearch/.test(agentSrc) && /maxRounds|roundsFor/.test(agentSrc));
   assert('Worker 侧没有写死任何密钥', !/sk-[A-Za-z0-9]{20,}/.test(prov) && !/cfut_/.test(prov));
-  assert('浏览器侧本地网关引擎存在（本地优先、失败静默回落）',
+  assert('浏览器侧本地网关引擎存在（可选、失败静默回落）',
     /RM\.aiLocal/.test(readJs('ai-local.js')) && /code: 'rate'|code:'rate'/.test(readJs('ai-local.js')));
+  assert('本机网关默认关闭（config.AI.localGateways 是空数组）',
+    /localGateways:\s*\[\s*\]/.test(cfgRaw13));
+  assert('Pages Function 支持运维探针转发（?probe=1 + x-rm-probe）',
+    /x-rm-probe/.test(read('functions/api/chat.js')) && /\/probe/.test(read('functions/api/chat.js')));
 
   /* 需求 6：URL 的 type=test 决定数据通道 */
   const cfgSrc = read('js/config.js');
