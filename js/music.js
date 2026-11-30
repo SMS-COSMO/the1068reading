@@ -57,7 +57,7 @@
     { id: 'fuzhou', kind: 'file', name: '浮舟', en: 'FLOATING BOAT', src: 'assets/music/fuzhou.mp3', dur: 255, note: '收录曲 · 明日方舟：终末地', hue: 196 },
     { id: 'bianzhi', kind: 'file', name: '编织光流', en: 'FOR YOUR NAME', src: 'assets/music/bianzhi.mp3', dur: 275, note: '收录曲 · 明日方舟：终末地', hue: 168 },
     { id: 'yuanye', kind: 'file', name: '原野追逐', en: 'CORNFIELD CHASE', src: 'assets/music/yuanye.mp3', dur: 272, note: '收录曲 · 星际穿越', hue: 44 },
-    { id: 'qinxian', kind: 'file', name: '琴弦呀，琴弦', en: 'O STRINGS, MY STRINGS', src: 'assets/music/qinxian.mp3', dur: 180, note: '收录曲 · HOYO-MiX', hue: 12 },
+    { id: 'qinxian', kind: 'file', name: '琴弦啊，琴弦', en: 'O STRINGS, MY STRINGS', src: 'assets/music/qinxian.mp3', dur: 180, note: '收录曲 · HOYO-MiX', hue: 12 },
     { id: 'fannao', kind: 'file', name: '连烦恼也融入天空', en: 'EVEN SORROWS MELT INTO SKY', src: 'assets/music/fannao.mp3', dur: 169, note: '收录曲 · 塞壬唱片 MSR', hue: 226 },
     { id: 'first-page', kind: 'synth', name: '台灯下的第一页', en: 'FIRST PAGE', root: 60, mode: 'major', prog: [0, 4, 5, 3], bpm: 72, bars: 24, seed: 1201, bell: 0.30, hue: 32, note: '台灯亮着，第一行还没读完。' },
     { id: 'rain-spine', kind: 'synth', name: '雨落书脊', en: 'RAIN ON SPINE', root: 57, mode: 'minor', prog: [0, 5, 2, 6], bpm: 64, bars: 24, seed: 2307, bell: 0.22, hue: 190, note: '雨落在书脊上，像有人替你翻页。' },
