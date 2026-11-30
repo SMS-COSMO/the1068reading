@@ -24,8 +24,9 @@ export async function onRequest(context) {
   /* 运维探针：GET /api/chat?probe=1 转给 Worker 的 /probe（要带 x-rm-probe 密钥）。
    * 只用来在自己机器上核对「免费车道 / Workers AI / 公共池」谁在通，页面不会调用。 */
   if (u.searchParams.get('probe') === '1') {
-    if (!env.INTERNAL_KEY || request.headers.get('x-rm-probe') !== env.INTERNAL_KEY) {
-      return reply({ error: 'forbidden' }, 403);
+    const got = request.headers.get('x-rm-probe') || u.searchParams.get('k') || '';
+    if (!env.INTERNAL_KEY || got !== env.INTERNAL_KEY) {
+      return reply({ error: 'forbidden', hasEnv: !!env.INTERNAL_KEY, gotLen: got.length }, 403);
     }
     path = '/probe';
   }
