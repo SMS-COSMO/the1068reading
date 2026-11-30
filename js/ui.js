@@ -218,8 +218,17 @@
     document.body.appendChild(toastHost);
     return toastHost;
   }
+  /* 同一句话在短时间重复弹（真后端连不上时首页要同时取 4 个接口，
+   * 每条都失败就会叠 4 张一样的提示）——按文案去重，2.4 秒内只留一张。 */
+  let lastToastText = '';
+  let lastToastAt = 0;
+
   function toast(message, kind) {
     if (!message) return;
+    const now = Date.now();
+    if (message === lastToastText && now - lastToastAt < 2400) return;
+    lastToastText = message;
+    lastToastAt = now;
     const host = ensureToastHost();
     const el = document.createElement('div');
     el.className = 'toast toast--' + (kind || 'info');
