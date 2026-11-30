@@ -548,7 +548,11 @@
   function askHref(word) {
     const w = cleanQ(word);
     if (!w) return 'ask.html';
-    return 'ask.html?q=' + encodeURIComponent(w) + '&from=book';
+    /* 带一句完整的问题过去（而不是光一个书名）：
+     * 问书页的导读员拿到「《沙丘》这本书讲什么？作者是谁？」才会真的去查资料，
+     * 光一个书名它只会当成关键词。 */
+    const question = /[《》]/.test(w) ? w + ' 这本书讲什么？作者是谁？' : '《' + w + '》这本书讲什么？作者是谁？';
+    return 'ask.html?q=' + encodeURIComponent(question) + '&from=book';
   }
 
   function paintAi(word) {
