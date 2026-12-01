@@ -6,8 +6,9 @@
 
 纯静态站点——没有构建步骤、没有运行时依赖、没有打包，把整个目录丢到任意静态服务器（或 Cloudflare Pages / GitHub Pages / OSS / CDN）就能跑。
 
-> 线上（主）：https://reading-month.pages.dev —— Cloudflare Pages，push 到 `main` 自动部署
-> 线上（备）：https://yykkxx.github.io/reading-month/ —— GitHub Pages，同一份代码
+> **归档说明（2026-12-01）**：本仓库已归档为只读存档——Cloudflare Pages 项目与 Workers AI 后端实例已删除，
+> `reading-month.pages.dev` / `/api/chat` 不再提供服务；下文「部署」「档案」两节保留为当时的记录。
+> 备份站：https://yykkxx.github.io/reading-month/ —— GitHub Pages，同一份代码（问书页为演示模式）
 
 ---
 
