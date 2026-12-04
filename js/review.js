@@ -41,23 +41,17 @@
     el.gate.hidden = false;
 
     const user = RM.auth.user();
-    const demo = RM.auth.isDemo();
     if (!user) {
       el.gateTitle.textContent = '先登录审核账号';
       el.gateText.textContent = '这一页是内部审核台，只有审核账号能进。登录入口只在这里，公开站点上没有任何指向它的链接。';
-      el.gateTip.textContent = demo
-        ? '演示模式：输入代号就能进，不联网、也不校验密码。'
-        : '用审核账号登录后会自动回到这一页。';
+      el.gateTip.textContent = '用审核账号登录后会自动回到这一页。';
     } else {
       el.gateTitle.textContent = '当前账号没有审核权限';
-      el.gateText.textContent = '你现在是「' + user.name + '」（投稿人），看不到待审队列。' +
-        (demo ? '输入审核代号，可以在这台设备上换成审核身份。' : '请换审核账号重新登录。');
-      el.gateTip.textContent = demo
-        ? '演示模式：换成审核身份会覆盖本机的投稿人身份，退出登录即可还原。'
-        : '同一个账号不会同时是投稿人和审核人。';
+      el.gateText.textContent = '你现在是「' + user.name + '」（投稿人），看不到待审队列。请换审核账号重新登录。';
+      el.gateTip.textContent = '同一个账号不会同时是投稿人和审核人。';
     }
-    el.gateLogin.textContent = user ? (demo ? '以审核身份进入' : '换审核账号登录') : '进入审核台';
-    el.gateField.hidden = !demo;
+    el.gateLogin.textContent = user ? '换审核账号登录' : '进入审核台';
+    if (el.gateField) el.gateField.hidden = true;
   }
 
   /* ======================================================================
@@ -346,11 +340,9 @@
 
     bindQueue();
 
-    /* 审核账号登录只在这一页发生：演示模式写本机身份，线上模式走后端登录。 */
+    /* 审核账号登录只在这一页发生：统一走后端登录，登录完成后回跳本页。 */
     function enterConsole() {
-      if (!RM.auth.isDemo()) { location.href = RM.auth.loginUrl(); return; }
-      const name = (el.gateUser && el.gateUser.value ? el.gateUser.value.trim() : '') || '值班审核员';
-      RM.auth.demoLogin('reviewer', name, '审核人');
+      RM.auth.login();
     }
     if (el.gateLogin) el.gateLogin.addEventListener('click', enterConsole);
     if (el.gateUser) {

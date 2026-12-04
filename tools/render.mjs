@@ -6,6 +6,12 @@
  *   node tools/render.mjs [baseUrl] [outDir]
  *   默认 baseUrl=http://127.0.0.1:4173  outDir=./.render
  *
+ * 可选环境变量：
+ *   SHOT_QUERY / API_BASE_QUERY  给每个页面 URL 追加的 query（默认不追加）。
+ *   本机起参考后端时最常用的是让页面把 API_BASE 指到本机：
+ *     export SHOT_QUERY='?api=http://127.0.0.1:4180'
+ *     node tools/render.mjs
+ *
  * 依赖 playwright-core（不是站点运行时依赖，只用于本地验收）：
  *   npm i -D playwright-core
  *   npx playwright-core install chromium-headless-shell
@@ -22,10 +28,14 @@ import path from 'node:path';
 const BASE = process.argv[2] || 'http://127.0.0.1:4173';
 const OUT = process.argv[3] || path.resolve('.render');
 
-/* 数据通道口径（2026-11-30）：不带 type 走真实后端，?type=test 才用站内 mock。
- * 截图/事实采集必须看到完整内容，所以统一补 type=test（已有 query 就追加）。 */
-function demoUrl(url) {
-  return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'type=test';
+/* 数据通道只有一条：js/config.js 的 API_BASE（契约见 api_from_backend.md）。
+ * 截图默认不追加任何 query；要指向本机参考后端时用 SHOT_QUERY / API_BASE_QUERY。 */
+const EXTRA_QUERY = String(process.env.SHOT_QUERY || process.env.API_BASE_QUERY || '').trim();
+
+function pageUrl(url) {
+  if (!EXTRA_QUERY) return url;
+  const query = EXTRA_QUERY.replace(/^\?/, '');
+  return url + (url.indexOf('?') >= 0 ? '&' : '?') + query;
 }
 
 const PAGES = [
@@ -33,10 +43,9 @@ const PAGES = [
   { name: 'explore', url: 'explore.html' },
   { name: 'submit', url: 'submit.html' },
   { name: 'quiz', url: 'quiz.html' },
-  { name: 'ask', url: 'ask.html' },
   { name: 'book', url: 'book.html' },
   { name: 'report', url: 'report.html' },
-  { name: 'post', url: 'post.html?id=1001' },
+  { name: 'post', url: 'post.html?id=' + (process.env.POST_ID || '1001') },
   { name: 'review', url: 'review.html' },
 ];
 
@@ -112,7 +121,7 @@ for (const vp of VIEWPORTS) {
     page.on('pageerror', (e) => errors.push('pageerror: ' + String(e.message).slice(0, 300)));
     page.on('requestfailed', (r) => failed.push(r.url().slice(0, 160) + ' :: ' + (r.failure() && r.failure().errorText)));
 
-    const url = BASE + '/' + demoUrl(p.url);
+    const url = BASE + '/' + pageUrl(p.url);
     try {
       await page.goto(url, { waitUntil: 'load', timeout: 20000 });
       await page.waitForTimeout(900);

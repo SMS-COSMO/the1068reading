@@ -1851,27 +1851,6 @@
     var h = Math.round(dock.getBoundingClientRect().height);
     if (h > 0) document.documentElement.style.setProperty('--music-dock-h', h + 'px');
     document.documentElement.classList.add('has-music-dock');
-    measureComposer();
-  }
-
-  /* 问书页的输入条是 fixed 贴底的，高度随内容/宽度变化（思考链卡片、
-   * 字数提示、安全区都会改它）。以前在 css/music.css 里写死三档 148/165/192，
-   * 输入条一改就压住悬浮球。这里改成实测：把输入条高度写进
-   * --ask-composer-h，css 用 calc() 跟着走，两边永远不会再对不上。 */
-  function measureComposer() {
-    var composer = document.querySelector('.ask-composer');
-    var root = document.documentElement;
-    if (!composer || !document.body.classList.contains('ask-has-chat')) {
-      root.style.removeProperty('--ask-composer-h');
-      return;
-    }
-    var cs = window.getComputedStyle(composer);
-    if (cs.position !== 'fixed') {
-      root.style.removeProperty('--ask-composer-h');
-      return;
-    }
-    var h = Math.round(composer.getBoundingClientRect().height);
-    if (h > 0) root.style.setProperty('--ask-composer-h', h + 'px');
   }
 
   /* ---------------- 绑定 ---------------- */
@@ -1946,16 +1925,6 @@
     });
 
     window.addEventListener('resize', measureDock);
-    /* 输入条高度会随思考链/字数/安全区变化：观察它，别只在 resize 时算 */
-    if (window.ResizeObserver) {
-      try {
-        var composerEl = document.querySelector('.ask-composer');
-        if (composerEl) {
-          var ro = new ResizeObserver(function () { measureComposer(); });
-          ro.observe(composerEl);
-        }
-      } catch (e) { /* 老 WebView 没有 ResizeObserver：resize 兜底 */ }
-    }
     if (window.ResizeObserver && dock) {
       try { new ResizeObserver(measureDock).observe(dock); } catch (e) { /* 老浏览器 */ }
     }
@@ -2049,7 +2018,6 @@
 
   RM.music = {
     init: init,
-    measureComposer: measureComposer,
     play: play,
     pause: pause,
     toggle: toggle,

@@ -4,16 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f8f3e7">
-<meta name="description" content="COSMO 读书月「查书」：书名、作者、ISBN 都能查。先看百度百科的词条摘要，站里收录过的书会同时列出同学写的书评；没收录的也能交给 AI 导读员去查。">
+<meta name="description" content="COSMO 读书月「查书」：书名、作者、ISBN 都能查。先看百度百科的词条摘要，站里收录过的书会同时列出同学写的书评。">
 <meta name="format-detection" content="telephone=no">
-<link rel="canonical" href="https://reading-month.pages.dev/book.html">
+<link rel="canonical" href="https://yykkxx.github.io/reading-month/book.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="COSMO 读书月">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="查书 · COSMO 读书月">
-<meta property="og:description" content="书名、作者、ISBN 都能查：先看百科词条摘要，站里收录过的同时列出同学的书评，没收录的交给 AI 导读员。">
-<meta property="og:url" content="https://reading-month.pages.dev/book.html">
-<meta property="og:image" content="https://reading-month.pages.dev/assets/og-cover.png">
+<meta property="og:description" content="书名、作者、ISBN 都能查：先看百科词条摘要，站里收录过的同时列出同学写的书评。">
+<meta property="og:url" content="https://yykkxx.github.io/reading-month/book.html">
+<meta property="og:image" content="https://yykkxx.github.io/reading-month/assets/og-cover.png">
 <meta property="og:image:alt" content="COSMO 读书月星图封面">
 <meta name="twitter:card" content="summary_large_image">
 <title>查书 · COSMO 读书月</title>
@@ -52,7 +52,6 @@
   </a>
   <nav class="nav" aria-label="主导航">
     <a href="explore.html">星图</a>
-    <a href="ask.html">问书</a>
     <a href="submit.html">投稿</a>
   </nav>
   <button type="button" class="auth-btn js-auth js-auth-state">
@@ -67,10 +66,10 @@
   <section class="bk-head" id="top">
     <div class="bk-head__lamp" aria-hidden="true"></div>
     <div class="wrap bk-head__inner">
-      <p class="chap"><span class="chap__no">06</span>第六章 · 查书</p>
+      <p class="chap"><span class="chap__no">05</span>第五章 · 查书</p>
       <h1 class="bk-head__title display">查一本书</h1>
       <p class="bk-head__lede">
-        书名、作者、ISBN 都能搜。站里收录过的书，会把同学写的书评一起列出来；站里还没收录的，也能看到百科摘要，还能直接交给导读员去查。
+        书名、作者、ISBN 都能搜。站里收录过的书，会把同学写的书评一起列出来；站里还没收录的，也能看到百度百科的词条摘要。
       </p>
       <div class="bk-head__aside">
         <a class="btn btn--sm bk-head__back" href="index.html">
@@ -78,7 +77,7 @@
           回首页
         </a>
         <a class="btn btn--sm" href="explore.html">去星图翻翻</a>
-        <span class="tiny muted">百科摘要 · 站内书评 · AI 查询</span>
+        <span class="tiny muted">百科摘要 · 站内书评</span>
       </div>
     </div>
   </section>
@@ -107,7 +106,7 @@
       </form>
 
       <p class="bk-find__hint" id="bkHint">
-        先查百度百科的公开词条摘要；站里收录过的书会标出「站内已有 N 篇书评」。没收录也没关系，下面有 AI 查询。
+        先查百度百科的公开词条摘要；站里收录过的书会标出「站内已有 N 篇书评」。
       </p>
 
       <div class="bk-hist" id="bkHist" hidden>
@@ -121,9 +120,9 @@
   </section>
 
   <!-- ============ 结果区 ============ -->
-  <section class="wrap bk-results" aria-labelledby="bkResultsTitle">
+  <section class="wrap bk-results" aria-labelledby="bkHead">
     <div class="bk-results__head">
-      <h2 class="bk-results__title" id="bkResultsTitle">百科结果</h2>
+      <h2 class="bk-results__title" id="bkHead">百科结果</h2>
       <p class="bk-results__meta" id="bkMeta" role="status" aria-live="polite"></p>
     </div>
 
@@ -136,38 +135,6 @@
     <ol class="bk-list" id="bkList"></ol>
   </section>
 
-  <!-- ============ 页面下方：AI 查询 ============ -->
-  <section class="wrap" aria-labelledby="bkAiTitle">
-    <div class="bk-ai">
-      <div class="bk-ai__top">
-        <p class="bk-ai__badge">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/></svg>
-          AI 查询
-        </p>
-        <p class="tiny muted">接第五章的星图导读员</p>
-      </div>
-
-      <h2 class="bk-ai__title" id="bkAiTitle">
-        百科只有摘要？让导读员查 <span class="bk-ai__word" id="bkAiWord">这本书</span>
-      </h2>
-      <p class="bk-ai__lede">
-        点下面的按钮，会把这本书带到问书页：导读员先翻站内 60 本书，需要时再联网找资料，回答它讲什么、值不值得读、该从哪一本读起。
-      </p>
-      <p class="bk-ai__hint" id="bkAiHint">先在上面搜一本书，这里就能把它交给导读员。</p>
-
-      <div class="bk-ai__act">
-        <a class="btn btn--primary bk-ai__go" id="bkAiGo" href="ask.html" aria-disabled="true" tabindex="-1">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-8-8-4Z"/></svg>
-          <span data-ai-label>用 AI 查这本书</span>
-        </a>
-        <a class="btn btn--ghost bk-ai__go2" href="ask.html">直接去问书</a>
-      </div>
-
-      <p class="bk-ai__fine">
-        AI 回答由模型生成，仅供参考：书的版本、译者和评价请以原书与百科为准。问答内容不代表活动主办方。
-      </p>
-    </div>
-  </section>
 </main>
 
 <footer class="site-foot">
@@ -183,9 +150,8 @@
         <a href="index.html">首页</a>
         <a href="explore.html">星图 · 展示区</a>
         <a href="submit.html">发射台 · 投稿区</a>
-        <a href="ask.html">问书 · 导读员</a>
         <a href="quiz.html">趣味问答 · 翻一页</a>
-        <a href="book.html">查书 · 百科与导读员</a>
+        <a href="book.html">查书 · 百科词条</a>
         <a href="report.html">我的阅读报告 · 勋章</a>
       </div>
     </div>
@@ -202,7 +168,7 @@
     <span>MADE FOR READERS · NOT FOR ALGORITHMS</span>
     <span>星图坐标 31°14′N 121°28′E</span>
   </div>
-  <p class="pagenum site-foot__pagenum" aria-hidden="true">第 06 页 · 查书</p>
+  <p class="pagenum site-foot__pagenum" aria-hidden="true">第 05 页 · 查书</p>
 </footer>
 
 <noscript><div class="noscript">这个站点需要 JavaScript 才能查书。请开启后刷新。</div></noscript>

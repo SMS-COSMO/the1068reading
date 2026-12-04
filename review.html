@@ -7,14 +7,14 @@
 <meta name="description" content="COSMO 读书月 · 指挥舱：审核人在这里处理待审推荐语、写明驳回原因，并查看审核统计。">
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<link rel="canonical" href="https://reading-month.pages.dev/review">
+<link rel="canonical" href="https://yykkxx.github.io/reading-month/review.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="COSMO 读书月">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="指挥舱 · 审核区 · COSMO 读书月">
 <meta property="og:description" content="审核人处理待审推荐语：通过即入轨，驳回要写清原因。">
-<meta property="og:url" content="https://reading-month.pages.dev/review">
-<meta property="og:image" content="https://reading-month.pages.dev/assets/og-cover.png">
+<meta property="og:url" content="https://yykkxx.github.io/reading-month/review.html">
+<meta property="og:image" content="https://yykkxx.github.io/reading-month/assets/og-cover.png">
 <meta property="og:image:alt" content="COSMO 读书月星图封面">
 <meta name="twitter:card" content="summary_large_image">
 <title>指挥舱 · 审核区 · COSMO 读书月</title>
@@ -90,16 +90,11 @@
       <p class="pf-gate__text" id="gateText">
         这一页是内部审核台，只有审核账号能进。登录入口只在这里，公开站点上没有任何指向它的链接。
       </p>
-      <div class="pf-gate__field" id="gateField">
-        <label class="pf-gate__label" for="gateUser">值班代号</label>
-        <input class="input" id="gateUser" type="text" maxlength="16"
-               placeholder="留空用「值班审核员」" autocomplete="off" spellcheck="false">
-      </div>
       <div class="pf-gate__acts">
         <button type="button" class="btn btn--primary" id="gateLogin">进入审核台</button>
         <a class="btn btn--ghost" href="explore.html">返回星图</a>
       </div>
-      <p class="pf-gate__tip" id="gateTip">演示模式：输入代号就能进，不联网、也不校验密码。</p>
+      <p class="pf-gate__tip" id="gateTip">用审核账号登录后会自动回到这一页。</p>
     </div>
   </section>
 
@@ -185,7 +180,7 @@
       <p class="chap"><span class="chap__no">附</span>接口未接入 · 一页说明</p>
       <h2 class="pf-unsupported__title" id="unsupportedTitle">线上审核接口还没接入</h2>
       <p class="pf-unsupported__text">
-        后端契约（api_from_backend.md）目前没有审核端点。需要在下面这段 <span class="mono">REVIEW_API</span>（只写在 review.html 里，公开页面加载的 config.js 不含任何审核配置）里填好路径并 <span class="mono">enabled=true</span> 才能在线审核；在此之前，可以用演示模式体验完整流程。
+        后端契约（api_from_backend.md）目前没有审核端点。需要在下面这段 <span class="mono">REVIEW_API</span>（只写在 review.html 里，公开页面加载的 config.js 不含任何审核配置）里填好路径并 <span class="mono">enabled=true</span> 才能在线审核。
       </p>
       <p class="marginalia pf-unsupported__code-line">数据层返回：HTTP 501 · REVIEW_UNSUPPORTED —— 这是「功能尚未开放」的说明，不是错误。</p>
       <p class="pf-unsupported__text">
@@ -198,7 +193,7 @@
   stats:  '/api/review/stats'
 }</code>
       <p class="pf-unsupported__text">
-        演示模式（<span class="mono">SOURCE = 'demo'</span>）下不需要后端：审核台读的是本地演示快照加本机存储，通过 / 驳回会记在这台设备上，刷新后仍然生效，但不会写到线上。
+        接口未接入前，审核台只显示这一页说明：不显示队列，也不会报错。后端补上三个端点后，把上面的 <span class="mono">enabled</span> 改成 <span class="mono">true</span> 即可。
       </p>
       <div class="pf-unsupported__acts">
         <a class="btn btn--primary" href="explore.html">返回星图</a>
@@ -227,7 +222,7 @@
       <p class="site-foot__title">SYSTEM</p>
       <div class="site-foot__links">
         <span class="muted tiny">数据来源：COSMO 读书月内容接口</span>
-        <span class="muted tiny">演示模式：静态快照 + 本机存储</span>
+        <span class="muted tiny">纯静态页面 · 无构建</span>
         <span class="muted tiny">© <span data-year>2026</span> 校图书馆</span>
       </div>
     </div>

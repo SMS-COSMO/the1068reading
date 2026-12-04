@@ -7,7 +7,7 @@
  *   1) 首次进站（localStorage['rm-tour-v1'] 不是 'done'）且没登录：
  *      等页面稳定 0.7s，在音乐条上方浮出一条纸签：
  *      「第一次来？30 秒看懂这里」+ 「开始」+ 关闭键。它只有一行高，不盖正文。
- *   2) 点「开始」才展开导览：4 步纸卡（当前这一页是哪一章 → 三条主路 →
+ *   2) 点「开始」才展开导览：4 步纸卡（当前这一页是哪一章 → 两条主路 →
  *      音乐在下面 → 阅读时钟和我的阅读报告），每步都有「下一步 / 上一步」，
  *      底部固定「跳过 / 不再显示」。
  *   3) 走完 4 步 = 完成，写 rm-tour-v1='done'，从此不再自动弹；
@@ -121,12 +121,8 @@
       if (RM.auth && typeof RM.auth.isLoggedIn === 'function' && RM.auth.isLoggedIn()) return true;
       if (RM.auth && typeof RM.auth.user === 'function' && RM.auth.user()) return true;
     } catch (e) { /* 忽略 */ }
-    /* 兜底：直接看本机存的两个登录痕迹（有些页不加载 auth.js） */
+    /* 兜底：直接看本机存的登录 token（有些页不加载 auth.js） */
     if (storeGet('rm-token')) return true;
-    var demo = storeGet('rm-demo-user');
-    if (demo) {
-      try { if (JSON.parse(demo)) return true; } catch (e) { return true; }
-    }
     return false;
   }
 
@@ -186,35 +182,23 @@
         '成绩卡能一键复制，发给同学比一比',
         '刷新页面最高分还在'
       ],
-      go: { href: 'ask.html', text: '去问书试试' }
-    },
-    ask: {
-      no: '05',
-      chapter: '第五章 · 问书',
-      title: '把问题直接问导读员',
-      lead: '这是 AI 导读员：它会先想一遍、需要时去查资料，再逐字回答，还会引用站内的书评。',
-      bullets: [
-        '下面的建议问题可以直接点，不用自己想',
-        '输入条贴在底部，发完会自动长高',
-        '演示模式下也能跑完整个流程'
-      ],
-      go: { href: 'report.html', text: '看看我的阅读报告' }
+      go: { href: 'book.html', text: '去查书看看' }
     },
     book: {
-      no: '06',
-      chapter: '第六章 · 查书',
+      no: '05',
+      chapter: '第五章 · 查书',
       title: '没收录的书也能查',
-      lead: '搜书名或关键词：站内收了的直接看书评，没收的可以交给导读员去查。',
+      lead: '搜书名或关键词：站内收了的直接看书评，没收的看百度百科的词条摘要。',
       bullets: [
         '站内命中会显示「已有 N 篇书评」，点进去就是详情',
-        '百科暂时查不了时，用下面的 AI 查询',
+        '百科查不到时，换个书名、作者或 ISBN 再试',
         '搜索框在页面最上面'
       ],
       go: { href: 'explore.html', text: '回星图看看' }
     },
     report: {
-      no: '07',
-      chapter: '第七章 · 我的阅读报告',
+      no: '06',
+      chapter: '第六章 · 我的阅读报告',
       title: '这是你这一届的成绩单',
       lead: '阅读时长、连续天数、勋章和读过的书都在这页，可以生成一张竖版分享图发朋友圈。',
       bullets: [
@@ -244,8 +228,8 @@
       no: '·',
       chapter: '这一页',
       title: '先认一下路',
-      lead: '这个站一共七章：首页是书桌，星图能逛，发射台能投稿，问答能玩，问书能问，查书能搜，最后是阅读报告。',
-      bullets: ['顶栏三个入口：星图 / 问书 / 投稿', '底部的音乐条点开就是播放详情', '右下角的小钟能记阅读时长'],
+      lead: '这个站一共六章：首页是书桌，星图能逛，发射台能投稿，问答能玩，查书能搜，最后是阅读报告。',
+      bullets: ['顶栏两个入口：星图 / 投稿', '底部的音乐条点开就是播放详情', '右下角的小钟能记阅读时长'],
       go: { href: 'index.html', text: '回目录' }
     };
 
@@ -260,13 +244,14 @@
       },
       {
         eyebrow: '导览 · 第 2 步',
-        chapter: '三条主路',
-        title: '想逛 / 想写 / 想问，各走一条',
-        lead: '顶栏只有三个入口，其余都在页脚，不用记。',
+        chapter: '两条主路',
+        title: '想逛 / 想写，各走一条',
+        lead: '顶栏只有两个入口，其余都在页脚，不用记。',
         bullets: [
           '星图：看所有人的推荐语、点赞、看星榜',
           '投稿：写下你的推荐语，审核通过就点亮行星',
-          '问书：不确定读什么，就直接问导读员'
+          '查书：搜书名、作者或 ISBN，看百科词条与站内书评',
+          '问答与阅读报告：玩十五道猜书题，看自己的记录'
         ],
         go: { href: 'explore.html', text: '从星图开始' }
       },
@@ -285,11 +270,11 @@
         eyebrow: '导览 · 第 4 步',
         chapter: '把读过的记下来',
         title: '阅读时钟 + 我的阅读报告',
-        lead: '右下角那枚小钟可以给阅读记时；记录会累成你的第七章。',
+        lead: '右下角那枚小钟可以给阅读记时；记录会累成你的第六章。',
         bullets: [
           '点小钟 → 开始 / 暂停 / 结束，可选 25 / 45 / 60 分钟番茄',
           '面板里能看到今天读了多久、最近 7 天的小柱子',
-          '第七章把时长、连续天数和勋章摊成一张报告，能生成分享图'
+          '第六章把时长、连续天数和勋章摊成一张报告，能生成分享图'
         ],
         go: { href: 'report.html', text: '看看我的阅读报告' }
       }
@@ -422,7 +407,7 @@
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', onViewport, { passive: true });
     }
-    /* 音乐条高度会变（问书页贴底输入条会把它收成小圆球）：盯着 body 的类名与尺寸 */
+    /* 音乐条高度会变：盯着 body 的类名与尺寸 */
     try {
       if (window.MutationObserver) {
         new MutationObserver(onViewport).observe(document.body, { attributes: true, attributeFilter: ['class'] });

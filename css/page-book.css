@@ -1,12 +1,11 @@
 /* ==========================================================================
- * page-book.css —— 第六章 · 查书（book.html）
+ * page-book.css —— 第五章 · 查书（book.html）
  *
  * 主题：纸上星光（paper & lamplight）
  *   整页像一张摊开的「借书台」：
  *   - 上面一张检索卡（.bk-find）：横格稿纸 + 目录式搜索行 + 搜索历史纸签；
  *   - 中间是百科词条卡（.bk-hit）：像从百科抄下来的一张索引卡，
  *     词条名 + 摘要 + 「去百科看」外链 + 站内书评数；
- *   - 页面下方一张「问书台」（.bk-ai）：把当前词条交给导读员的显眼入口。
  *
  * 规矩（agent.md 7 / 8 / 12）：
  *   - 颜色只走 tokens.css 变量；纸面浅色，没有发光 / 霓虹 / 纯黑阴影；
@@ -18,7 +17,7 @@
  *   - 装饰层一律裁剪，不许撑宽页面。
  * ========================================================================== */
 
-/* 页面强调色：靛青墨（浅底上的深彩，和 05 问书的青瓷、04 的紫檀区分开） */
+/* 页面强调色：靛青墨（浅底上的深彩，和 04 的紫檀区分开） */
 .page-book { --hue: 214; }
 
 /* 页面主体纵向节奏 */
@@ -120,9 +119,6 @@
   color: var(--ink-4);
   white-space: nowrap;
 }
-/* 示例模式：这行要看得见（用户必须知道现在不是真数据） */
-.bk-find__mode[data-mode="demo"] { color: var(--amber); }
-
 /* 搜索行：输入框 + 按钮。手机上按钮换到下一行，不挤成一团 */
 .bk-form {
   margin-top: 12px;
@@ -442,99 +438,6 @@
 }
 
 /* --------------------------------------------------------------------------
- * 四、页面下方「AI 查询」区块
- * ------------------------------------------------------------------------ */
-.bk-ai {
-  position: relative;
-  z-index: 2;
-  margin-top: clamp(26px, 4.4vw, 46px);
-  padding: clamp(18px, 3.2vw, 30px);
-  border: 1px solid hsl(var(--hue) 44% 40% / 0.34);
-  border-radius: var(--r-lg);
-  background:
-    radial-gradient(70% 120% at 12% 0%, hsl(var(--hue) 54% 44% / 0.1), transparent 68%),
-    linear-gradient(168deg, var(--surface-1), var(--surface-3));
-  box-shadow: var(--shadow-1);
-  overflow: hidden;
-}
-/* 角上的书签丝带 */
-.bk-ai::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: clamp(16px, 5vw, 34px);
-  width: 16px;
-  height: 44px;
-  background: hsl(var(--hue) 46% 40% / 0.5);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
-  pointer-events: none;
-}
-.bk-ai__top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.bk-ai__badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid hsl(var(--hue) 44% 40% / 0.4);
-  border-radius: 999px;
-  background: hsl(var(--hue) 50% 46% / 0.1);
-  color: hsl(var(--hue) 44% 30%);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-}
-.bk-ai__badge .ico { width: 12px; height: 12px; }
-.bk-ai__title {
-  margin: 12px 0 0;
-  font-family: var(--font-serif);
-  font-size: clamp(19px, 3vw, 25px);
-  line-height: 1.45;
-  color: var(--ink);
-}
-.bk-ai__lede {
-  max-width: 58ch;
-  margin-top: 10px;
-  font-size: 13.5px;
-  line-height: 1.85;
-  color: var(--ink-3);
-}
-.bk-ai__hint {
-  margin-top: 8px;
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--ink-4);
-}
-.bk-ai__word {
-  font-family: var(--font-serif);
-  font-weight: 700;
-  color: hsl(var(--hue) 44% 30%);
-}
-.bk-ai__act {
-  margin-top: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-.bk-ai__go {
-  min-height: 48px;
-  padding: 13px 26px;
-  font-size: 15px;
-}
-.bk-ai__go:disabled { opacity: 0.42; }
-.bk-ai__fine {
-  margin-top: 14px;
-  font-size: 11.5px;
-  line-height: 1.75;
-  color: var(--ink-4);
-}
-
-/* --------------------------------------------------------------------------
  * 五、状态：骨架 / 空态 / 提示条（复用 components.css 的 .empty/.notice/.skel-card）
  * ------------------------------------------------------------------------ */
 .bk-state { margin-top: 4px; }
@@ -575,7 +478,6 @@
 
 @media (min-width: 900px) {
   .bk-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bk-ai__act { gap: 14px; }
   .bk-head__title { letter-spacing: -0.01em; }
 }
 
@@ -583,7 +485,6 @@
 @media (max-width: 360px) {
   .bk-hit__title { font-size: 16.5px; }
   .bk-hit__summary { font-size: 13px; }
-  .bk-ai__go { width: 100%; }
   .bk-find { padding: 14px 13px; }
 }
 

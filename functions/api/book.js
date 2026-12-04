@@ -6,7 +6,7 @@
  * 归一化成站内统一的 JSON 给页面用。
  *
  * 只做这一件事：
- *   - 不碰任何 AI 密钥、不调用 Worker、不新增其它路由（/api/chat 是另一条链路）。
+ *   - 不碰任何模型密钥、不调用 Worker、不新增其它路由。
  *   - 不代理登录态、不需要任何私有凭据：都是公开页面。
  *   - 只允许 GET；CORS 不开（站点与 Function 同源，前端用相对路径请求）。
  *
@@ -223,63 +223,6 @@ function normalizeItems(raw, q) {
   return out.slice(0, MAX_ITEMS);
 }
 
-/* ------------------------------------------------------------ 本地假数据 */
-/* type=test（或本地没有 Functions 时前端自带的 mock 用同一套口径） */
-
-const MOCK_BOOKS = [
-  {
-    title: '沙丘',
-    summary: '《沙丘》（Dune）是美国作家弗兰克·赫伯特创作的系列长篇科幻小说，1965 年起陆续出版。故事发生在荒漠星球厄拉科斯，围绕香料资源、家族复仇与救世主预言展开，是科幻史上影响最广的作品之一。',
-  },
-  {
-    title: '三体',
-    summary: '《三体》是刘慈欣创作的系列长篇科幻小说，由《三体》《黑暗森林》《死神永生》三部组成。作品以文革为起点，讲述人类文明与三体文明的接触与博弈，2015 年获雨果奖最佳长篇。',
-  },
-  {
-    title: '活着',
-    summary: '《活着》是余华的长篇小说，讲述农民福贵一生的苦难与坚韧。小说以极简的叙述写尽普通人在时代里的挣扎，是当代中文小说中被阅读最广的作品之一。',
-  },
-  {
-    title: '百年孤独',
-    summary: '《百年孤独》是哥伦比亚作家加西亚·马尔克斯的代表作，魔幻现实主义的巅峰之作。小说讲述布恩迪亚家族七代人在马孔多镇的兴衰，1982 年作者因此获诺贝尔文学奖。',
-  },
-  {
-    title: '小王子',
-    summary: '《小王子》是法国作家安托万·德·圣埃克苏佩里的童话小说，1943 年出版。以飞行员与小王子在沙漠中的相遇为线索，写孤独、驯养与责任，被译成数百种语言。',
-  },
-  {
-    title: '人类简史',
-    summary: '《人类简史》是以色列历史学家尤瓦尔·赫拉利的著作，从认知革命、农业革命讲到科学革命，用大尺度视角解释智人如何成为地球主宰。',
-  },
-];
-
-function mockLookup(q) {
-  const key = String(q || '').trim().toLowerCase();
-  const hit = MOCK_BOOKS.filter(function (b) {
-    return b.title.toLowerCase() === key;
-  });
-  if (hit.length) {
-    return hit.map(function (b) {
-      return { title: b.title, summary: b.summary, url: itemUrl(b.title), hasEntry: true };
-    });
-  }
-  const like = MOCK_BOOKS.filter(function (b) {
-    return key && (b.title.toLowerCase().indexOf(key) >= 0 || key.indexOf(b.title.toLowerCase()) >= 0 || b.summary.indexOf(key) >= 0);
-  });
-  if (like.length) {
-    return like.map(function (b) {
-      return { title: b.title, summary: b.summary, url: itemUrl(b.title), hasEntry: true };
-    });
-  }
-  // 示例模式下任何关键词都给一条，让页面在断网/本地也能演示完整链路
-  return [{
-    title: String(q).trim(),
-    summary: '示例模式：这里本应是百度百科对该词条的摘要。线上由 /api/book 代理百科检索；本地静态服务没有 Functions，所以用这条假数据演示。',
-    url: itemUrl(q),
-    hasEntry: true,
-  }];
-}
-
 /* ------------------------------------------------------------- 主流程 */
 
 async function lookup(q, deadline) {
@@ -370,15 +313,15 @@ async function lookup(q, deadline) {
   }
 
   if (timeouts.hit) {
-    return fail('timeout', '百科那边一直没回应，可能是网络慢。再试一次，或者直接用 AI 查询。', q);
+    return fail('timeout', '百科那边一直没回应，可能是网络慢。再试一次。', q);
   }
   if (confirmed.empty) {
-    return fail('empty', '百科里没找到这个词条。换个书名、作者或 ISBN 试试，也可以直接让 AI 查。', q);
+    return fail('empty', '百科里没找到这个词条。换个书名、作者或 ISBN 试试。', q);
   }
   if (blocked.hit) {
-    return fail('blocked', '百科暂时查不了（对方要求人机验证）。先用 AI 查询试试，它会自己去网上找资料。', q);
+    return fail('blocked', '百科暂时查不了（对方要求人机验证）。过一会儿再试一次。', q);
   }
-  return fail('empty', '百科里没找到这个词条。换个书名、作者或 ISBN 试试，也可以直接让 AI 查。', q);
+  return fail('empty', '百科里没找到这个词条。换个书名、作者或 ISBN 试试。', q);
 }
 
 /* ------------------------------------------------------------------ 入口 */
@@ -388,16 +331,10 @@ export async function onRequestGet(context) {
   const url = new URL(request.url);
 
   const q = cleanQ(url.searchParams.get('q'));
-  const type = String(url.searchParams.get('type') || '').toLowerCase();
 
   /* 参数为空：直接告诉前端「先输入点什么」，不算错误 */
   if (!q) {
     return reply(fail('empty', '先输入书名、作者或 ISBN 再查。', ''), 400);
-  }
-
-  /* type=test：本地假数据，让页面在断网 / 本地静态服务下也能演示 */
-  if (type === 'test') {
-    return reply({ ok: true, q: q, items: mockLookup(q), source: 'baike', via: 'mock', test: true });
   }
 
   const cacheKey = q.toLowerCase();
@@ -414,7 +351,7 @@ export async function onRequestGet(context) {
     result = await lookup(q, deadline);
   } catch (err) {
     result = fail(String(err && err.code) === 'timeout' ? 'timeout' : 'blocked',
-      '百科暂时查不了。先用 AI 查询试试，它会自己去网上找资料。', q);
+      '百科暂时查不了。过一会儿再试一次。', q);
   }
 
   /* 只缓存成功结果；失败（尤其 blocked）不缓存，免得一次被拦 10 分钟都查不了 */

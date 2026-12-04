@@ -449,11 +449,10 @@
       await API.likePost(pid);
       paintLike(pid);
     } catch (err) {
-      if (err && err.status === 401) {
-        const ok = await RM.auth.requireLogin({ reason: '登录后才能点亮行星' });
-        if (ok) {
-          try { await API.likePost(pid); paintLike(pid); } catch (e) { UI.toast(e.message, 'error'); }
-        }
+      if (err && Number(err.status) === 401) {
+        /* 本地有 token 但后端不认：说明登录已过期，重新走一次登录 */
+        UI.toast('登录已过期，请重新登录', 'warn');
+        RM.auth.login();
       } else {
         UI.toast((err && err.message) || '点赞失败，稍后再试', 'error');
       }
@@ -539,30 +538,60 @@
   /* ====================================================================
    * 错误
    * ================================================================== */
+  async function loadAll() {
+    await loadSort('hot');
+    if (state.sort === 'new') await loadSort('new');
+    state.ranked = ranked();
+    buildMeteorPool();
+    renderChips();
+    renderNebula();
+    renderPlanets('reset');
+    renderRank();
+    paintHeadStats();
+    renderMine();
+    startMeteors();
+  }
+
   function showError(err) {
     const grid = document.getElementById('planetGrid');
     const msg = (err && err.message) || '星图数据暂时读不到';
+    const needLogin = !!err && Number(err.status) === 401;
     UI.toast(msg, 'error');
     if (grid) {
-      /* 数据通道由 URL 决定：remote 连不上就明确告诉用户怎么先看示例数据，
-       * 而不是留一个「稍后刷新」的空页面（用户口径：不带 type 走真后端，挂了就是空态）。 */
-      var demoHref = (function () {
-        try {
-          var u = new URL(location.href);
-          u.searchParams.set('type', 'test');
-          return u.pathname.split('/').pop() + u.search;
-        } catch (e) { return 'explore.html?type=test'; }
-      })();
       grid.setAttribute('aria-busy', 'false');
       grid.innerHTML = UI.empty({
-        icon: 'alert',
-        title: '星图信号中断',
-        desc: msg + '。校园接口这会儿连不上；想先看完整效果，切到示例数据就行。',
-        action: { href: demoHref, label: '用示例数据看看' },
+        icon: needLogin ? 'lock' : 'alert',
+        title: needLogin ? '登录后再看星图' : '星图信号中断',
+        desc: needLogin ? '星图接口要求先登录，登录后会自动回到这一页。' : msg + '。检查网络后再试一次。',
+        action: { href: '#', label: needLogin ? '去登录' : '重试' },
       });
+      const btn = grid.querySelector('.empty .btn');
+      if (btn) {
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          if (needLogin) RM.auth.login();
+          else retryLoad();
+        });
+      }
     }
     const lm = document.getElementById('loadMoreWrap');
     if (lm) lm.hidden = true;
+  }
+
+  async function retryLoad() {
+    state.cache = {};
+    state.byId = {};
+    state.ranked = [];
+    const grid = document.getElementById('planetGrid');
+    if (grid) {
+      grid.setAttribute('aria-busy', 'true');
+      grid.innerHTML = UI.skeleton(4);
+    }
+    try {
+      await loadAll();
+    } catch (err) {
+      showError(err);
+    }
   }
 
   /* ====================================================================
@@ -574,7 +603,7 @@
     const params = new URLSearchParams(location.search);
     if (params.get('g')) state.galaxy = params.get('g');
     if (params.get('sort') === 'new') state.sort = 'new';
-    // 从导读员的书卡 / 站内搜索入口过来：把 q 填进搜索框并直接筛
+    // 从站内搜索入口过来：把 q 填进搜索框并直接筛
     const q = params.get('q');
     if (q) {
       state.q = q;
@@ -583,7 +612,7 @@
     }
 
     const sourceChip = document.getElementById('sourceChip');
-    if (sourceChip) sourceChip.textContent = API.isDemo() ? '演示数据' : '线上接口';
+    if (sourceChip) sourceChip.textContent = '线上接口';
 
     document.querySelectorAll('#sortSeg button').forEach(function (b) {
       b.setAttribute('aria-selected', String(b.getAttribute('data-sort') === state.sort));
@@ -594,17 +623,7 @@
     if (grid) grid.innerHTML = UI.skeleton(4);
 
     try {
-      await loadSort('hot');
-      if (state.sort === 'new') await loadSort('new');
-      state.ranked = ranked();
-      buildMeteorPool();
-      renderChips();
-      renderNebula();
-      renderPlanets('reset');
-      renderRank();
-      paintHeadStats();
-      renderMine();
-      startMeteors();
+      await loadAll();
     } catch (err) {
       showError(err);
     }

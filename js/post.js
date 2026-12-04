@@ -57,6 +57,16 @@
     UI.toast(text, kind);
   }
 
+  /* 本地点赞/留言时如果 token 已失效，后端会回 401：这时直接引导重新登录。 */
+  function handleAuthFailure(err) {
+    if (err && Number(err.status) === 401) {
+      UI.toast('登录已过期，请重新登录', 'warn');
+      RM.auth.login();
+      return true;
+    }
+    return false;
+  }
+
   function setMeta(p) {
     const book = bookName(p);
     const desc = '《' + book + '》的推荐语：' + (p.title || '') +
@@ -153,15 +163,21 @@
 
   /* 空状态：一摞书 + 页码 + 说明（不再是一个空图标） */
   function emptyBookHtml(opts) {
+    let action = '';
+    if (opts.retry) {
+      action = '<button type="button" class="btn btn--ghost post-empty__act js-retry">' + esc(opts.label || '重试') + '</button>';
+    } else if (opts.login) {
+      action = '<button type="button" class="btn btn--ghost post-empty__act js-login">' + esc(opts.label || '去登录') + '</button>';
+    } else if (opts.href) {
+      action = '<a class="btn btn--ghost post-empty__act" href="' + esc(opts.href) + '">' + esc(opts.label) + '</a>';
+    }
     return '<div class="post-empty">' +
         '<div class="sheet post-empty__card">' +
           bookStackHtml() +
           '<p class="pagenum">第 ' + esc(opts.page) + ' 页</p>' +
           '<h1 class="post-empty__title">' + esc(opts.title) + '</h1>' +
           '<p class="post-empty__desc">' + esc(opts.desc) + '</p>' +
-          (opts.href
-            ? '<a class="btn btn--ghost post-empty__act" href="' + esc(opts.href) + '">' + esc(opts.label) + '</a>'
-            : '') +
+          action +
         '</div>' +
       '</div>';
   }
@@ -183,33 +199,41 @@
     RM.fx.reveal(document);
   }
 
-  /* 当前页切到示例数据的链接（保留 id 等参数） */
-  function demoHref() {
-    try {
-      var u = new URL(location.href);
-      u.searchParams.set('type', 'test');
-      return u.pathname.split('/').pop() + u.search;
-    } catch (e) { return 'post.html?type=test'; }
-  }
-
   function renderError(err) {
     document.title = '信号中断 | COSMO 读书月';
+    const needLogin = !!err && Number(err.status) === 401;
+    const opts = needLogin
+      ? {
+          page: '—',
+          title: '先登录再翻开',
+          desc: '这本册子要登录后才能读，登录完成后会自动回到这一页。',
+          login: true,
+          label: '去登录',
+        }
+      : {
+          page: '—',
+          title: '这本册子暂时翻不开',
+          desc: ((err && err.message) ? err.message : '稍后重试') + '。检查网络后再试一次。',
+          retry: true,
+          label: '重试',
+        };
     root.setAttribute('aria-busy', 'false');
     root.innerHTML = pageHeadHtml('PLANET / SIGNAL LOST') +
       '<div class="wrap">' +
-        emptyBookHtml({
-          page: '—',
-          title: '这本册子暂时翻不开',
-          /* 数据通道由 URL 决定：remote 挂了就给「切到示例数据」的路，而不是只说稍后重试 */
-          desc: ((err && err.message) ? err.message : '稍后重试') +
-            '。校园接口这会儿连不上；想先看完整效果，切到示例数据就行。',
-          href: demoHref(),
-          label: '用示例数据看看',
-        }) +
+        emptyBookHtml(opts) +
         '<p class="wrap muted tiny" style="margin-top:-8px">' +
           '<a href="' + PATHS.explore + '">或者先回星图</a></p>' +
       '</div>';
+    const retry = root.querySelector('.js-retry');
+    if (retry) retry.addEventListener('click', function () { retryLoad(); });
+    const login = root.querySelector('.js-login');
+    if (login) login.addEventListener('click', function () { RM.auth.login(); });
     RM.fx.reveal(document);
+  }
+
+  function retryLoad() {
+    renderSkeleton();
+    load(postId);
   }
 
   /* ======================================================================
@@ -520,6 +544,7 @@
       const host = document.getElementById('cmtListHost');
       if (host) RM.fx.reveal(host);
     } catch (err) {
+      if (handleAuthFailure(err)) return;
       UI.toast((err && err.message) || '留言没发出去，稍后再试', 'error');
     } finally {
       btn.disabled = false;
@@ -552,6 +577,7 @@
       if (statEl) statEl.textContent = UI.num(post.likeCount);
       toastOnce('已点亮，这颗行星亮了一点', 'ok');
     } catch (err) {
+      if (handleAuthFailure(err)) return;
       UI.toast((err && err.message) || '点亮失败，稍后再试', 'error');
     } finally {
       likeBusy = false;
@@ -580,6 +606,7 @@
       if (numEl && target) numEl.textContent = UI.num(target.likeCount);
       toastOnce('已点亮这条观测记录', 'ok');
     } catch (err) {
+      if (handleAuthFailure(err)) return;
       UI.toast((err && err.message) || '点赞没成功，稍后再试', 'error');
     } finally {
       btn.disabled = false;

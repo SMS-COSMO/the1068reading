@@ -1,21 +1,18 @@
 /* ==========================================================================
- * report.js —— 第七章 · 我的阅读报告（需求 8：生成导出分享图到朋友圈）
+ * report.js —— 第六章 · 我的阅读报告（需求 8：生成导出分享图到朋友圈）
  *
  * 这页只做三件事：
  *   1) 把本机真实记录汇总出来（不联网、不读别人的数据、失败了也不空屏）；
- *   2) 按真实数据算 8 枚勋章（已获得亮 / 未获得灰 + 进度提示）；
+ *   2) 按真实数据算 7 枚勋章（已获得亮 / 未获得灰 + 进度提示）；
  *   3) 用 <canvas> 画一张 750×1334 的竖版分享图，能保存、能复制文案、
  *      能用 navigator.share 直接分享；微信内置浏览器里提示「长按图片保存」。
  *
- * 数据来源（全部 localStorage / sessionStorage，取不到就当 0，不报错）：
+ * 数据来源（全部 localStorage，取不到就当 0，不报错）：
  *   rm-reading-time  { days:{'YYYY-MM-DD':秒}, total:秒, sessions:n }  ← js/clock.js 写
  *   rm-footprint-v1  { galaxies:[星系 id…], late:0|1 }                 ← js/clock.js 写
  *   rm-quiz-v2       { emoji:{best…}, fill:{best…} }                   ← js/quiz.js 写
- *   rm-ask-1         问书对话（user 条数 = 问过几次）                    ← js/ask.js 写
- *   rm-demo-v1       demo 通道的写入层（posts / decisions / likes）      ← js/api.js 写
  *   rm-mine          我投稿过的 id 列表                                 ← js/api.js 写
- *   本站书名：只在 demo 通道读 mock/api/feed.json（本地文件，不出网）；
- *            URL 不带 type 走真后端时不去请求——后端不通也不能让这页报错。
+ *   「读过的书」目前没有可用的接口数据来源，统一展示空态，不编造任何书目。
  *
  * 没有第三方库、没有外链图片；图案全部是 canvas 画的。
  * 外壳（js/shell.js）的 iframe 里跑，所以开头照页面脚本的约定 early-return。
@@ -38,7 +35,7 @@
   var AMBER = '#94650f';
   var MINT = '#2b7157';
   var SITE = 'COSMO 读书月';
-  var DOMAIN = 'reading-month.pages.dev';
+  var DOMAIN = 'yykkxx.github.io/reading-month';
   var POWERED = 'Powered by yykkxx/DeepSeek v4.1 flash 1017';
   var TAGLINE = '把书读成一片星空';
 
@@ -93,11 +90,7 @@
       late: 0,
       quizBest: 0,
       quizRounds: 0,
-      askCount: 0,
-      likes: [],
-      minePosts: 0,
-      mineApproved: 0,
-      extraPosts: []
+      minePosts: 0
     };
 
     /* 阅读时长 */
@@ -135,37 +128,11 @@
     out.quizBest = Math.max(Number(e.best) || 0, Number(f.best) || 0);
     out.quizRounds = (Number(e.rounds) || 0) + (Number(f.rounds) || 0);
 
-    /* 问过几次（rm-ask-1 存在 sessionStorage；老版本可能有 localStorage） */
-    out.askCount = askCount();
-
-    /* demo 写入层：我的投稿 + 点过共鸣的书评 */
-    var state = readJson(window.localStorage, 'rm-demo-v1') || {};
-    out.likes = Array.isArray(state.likes) ? state.likes.slice(0, 40) : [];
-    var posts = Array.isArray(state.posts) ? state.posts : [];
+    /* 我的投稿：api.js 在发布成功后把 id 记进 rm-mine，只统计本机真实记录 */
     var mineIds = readJson(window.localStorage, 'rm-mine');
     if (!Array.isArray(mineIds)) mineIds = [];
-    var ids = {};
-    posts.forEach(function (p) { if (p && p.id) ids[String(p.id)] = p; });
-    mineIds.forEach(function (id) { if (id != null) ids[String(id)] = ids[String(id)] || null; });
-    out.minePosts = Object.keys(ids).length;
-    var decisions = state.decisions && typeof state.decisions === 'object' ? state.decisions : {};
-    Object.keys(ids).forEach(function (id) {
-      var d = decisions[id];
-      if (d && d.approved) out.mineApproved += 1;
-    });
-    /* 只统计「我自己的」，别人投的稿子不算 */
-    out.mineOwn = posts.length;
+    out.minePosts = mineIds.filter(function (id) { return id != null; }).length;
     return out;
-  }
-
-  function askCount() {
-    var list = readJson(window.sessionStorage, 'rm-ask-1') || readJson(window.localStorage, 'rm-ask-1');
-    if (!Array.isArray(list)) return 0;
-    var n = 0;
-    list.forEach(function (m) {
-      if (m && m.role === 'user' && typeof m.content === 'string' && m.content) n += 1;
-    });
-    return n;
   }
 
   /* 连续天数：current = 从今天（今天没读就从昨天）往前数；max = 历史最长 */
@@ -193,7 +160,7 @@
   }
 
   /* --------------------------------------------------------------- 勋章 */
-  /* 8 枚，条件写死在下面，全部用「本机真实数据」判断 */
+  /* 7 枚，条件写死在下面，全部用「本机真实数据」判断 */
   var BADGES = [
     {
       id: 'first', mark: '初', name: '初次翻开',
@@ -229,7 +196,7 @@
       earned: function (d) { return d.minePosts >= 1; },
       prog: function (d) {
         if (!d.minePosts) return '还没投过稿';
-        return '已投 ' + d.minePosts + ' 条' + (d.mineApproved ? '（上线 ' + d.mineApproved + '）' : '（等待审核）');
+        return '已投 ' + d.minePosts + ' 条';
       },
       pct: function (d) { return d.minePosts >= 1 ? 1 : 0; }
     },
@@ -246,18 +213,10 @@
       earned: function (d) { return d.galaxies.length >= 3; },
       prog: function (d) { return '逛过 ' + d.galaxies.length + ' / 3 个星系'; },
       pct: function (d) { return Math.min(1, d.galaxies.length / 3); }
-    },
-    {
-      id: 'asker', mark: '问', name: '问道者',
-      cond: '向导读员问过 3 个以上问题',
-      earned: function (d) { return d.askCount >= 3; },
-      prog: function (d) { return '问过 ' + Math.min(d.askCount, 99) + ' / 3 次'; },
-      pct: function (d) { return Math.min(1, d.askCount / 3); }
     }
   ];
 
   var data = null;      /* collect() 的结果 */
-  var feed = null;      /* demo 通道的 feed（可能为 null） */
   var sheetBlob = null; /* 生成好的分享图 blob */
   var sheetUrl = '';
 
@@ -300,7 +259,7 @@
     var bEl = $('[data-stat="badges"]');
     if (bEl) bEl.textContent = String(earned);
     var bNote = $('[data-stat-note="badges"]');
-    if (bNote) bNote.textContent = earned === 8 ? '八枚都亮了，了不起' : '亮着的是已经拿到的';
+    if (bNote) bNote.textContent = earned === BADGES.length ? '七枚都亮了，了不起' : '亮着的是已经拿到的';
     data.earnedCount = earned;
   }
 
@@ -358,62 +317,9 @@
     var host = $('[data-shelf]');
     var empty = $('[data-shelf-empty]');
     var note = $('[data-books-note]');
-    if (!host) return;
-    host.textContent = '';
-
-    var liked = data.likes || [];
-    var items = [];
-    if (feed && Array.isArray(feed.posts)) {
-      var byId = {};
-      feed.posts.forEach(function (p) { if (p && p.id != null) byId[String(p.id)] = p; });
-      liked.forEach(function (id) {
-        var p = byId[String(id)];
-        if (!p) return;
-        var book = (p.book && p.book[0] && p.book[0].name) || p.bookName || p.title || '未命名';
-        var galaxy = (p.category && p.category[0]) || (p.galaxy && p.galaxy.name) || '';
-        items.push({ book: book, title: p.title || '', galaxy: galaxy, id: p.id });
-      });
-    }
-
-    if (!items.length) {
-      if (empty) empty.hidden = false;
-      if (note) {
-        note.textContent = liked.length
-          ? '这本书的详情暂时读不到，只统计了本机记录。'
-          : '在星图里点过共鸣的书评会记在这里。';
-      }
-      return;
-    }
-    if (empty) empty.hidden = true;
-    if (note) note.textContent = '点过共鸣的 ' + items.length + ' 本书（最多列 8 本）。';
-
-    items.slice(0, 8).forEach(function (it, i) {
-      var li = document.createElement('li');
-      var a = document.createElement('a');
-      a.className = 'rp-shelf__item';
-      a.href = 'post.html?id=' + encodeURIComponent(it.id);
-      var spine = document.createElement('span');
-      spine.className = 'rp-shelf__spine';
-      spine.setAttribute('aria-hidden', 'true');
-      a.appendChild(spine);
-      var main = document.createElement('span');
-      main.className = 'rp-shelf__main';
-      var h = document.createElement('p');
-      h.className = 'rp-shelf__title';
-      h.textContent = it.book;
-      main.appendChild(h);
-      var meta = document.createElement('p');
-      meta.className = 'rp-shelf__meta';
-      meta.textContent = [it.galaxy, it.title].filter(Boolean).join(' · ') || '书评';
-      main.appendChild(meta);
-      a.appendChild(main);
-      var no = document.createElement('span');
-      no.className = 'rp-shelf__no';
-      no.textContent = pad2(i + 1);
-      a.appendChild(no);
-      li.appendChild(a);
-      host.appendChild(li);
-    });
+    if (host) host.textContent = '';
+    if (empty) empty.hidden = false;
+    if (note) note.textContent = '翻过的书会记在这台设备上。';
   }
 
   /* ======================================================================
@@ -509,7 +415,7 @@
 
     ctx.fillStyle = AMBER;
     ctx.font = '700 21px ' + SERIF;
-    ctx.fillText('第七章 · 我的阅读报告', M, 142);
+    ctx.fillText('第六章 · 我的阅读报告', M, 142);
 
     /* 日期（右上） */
     var now = new Date();
@@ -548,7 +454,7 @@
     var stats = [
       { v: bigTimeText(data.totalSec), k: '总阅读时长' },
       { v: data.currentStreak + ' 天', k: '连续阅读' },
-      { v: data.earnedCount + ' / 8', k: '荣耀勋章' }
+      { v: data.earnedCount + ' / ' + BADGES.length, k: '荣耀勋章' }
     ];
     var colW = (W - M * 2) / 3;
     stats.forEach(function (s, idx) {
@@ -643,32 +549,12 @@
     var shelfY = rowTop + rowH * 2 + 18;
     ctx.fillStyle = INK;
     ctx.font = '700 27px ' + SERIF;
-    ctx.fillText('你点过亮的书', M, shelfY);
+    ctx.fillText('读过的书', M, shelfY);
 
-    var shelfItems = collectedShelfTitles();
     var lineY = shelfY + 34;
-    if (!shelfItems.length) {
-      ctx.fillStyle = INK_4;
-      ctx.font = '400 17px ' + SANS;
-      ctx.fillText('还没有在星图里点过共鸣——回头去点几颗行星。', M, lineY + 8);
-      lineY += 30;
-    } else {
-      shelfItems.slice(0, 3).forEach(function (t, idx) {
-        ctx.fillStyle = AMBER;
-        ctx.font = '400 16px ' + MONO;
-        ctx.fillText('0' + (idx + 1), M, lineY + 8);
-        ctx.fillStyle = INK_2;
-        ctx.font = '700 20px ' + SERIF;
-        ctx.fillText(t.book, M + 40, lineY + 8);
-        if (t.galaxy) {
-          ctx.fillStyle = INK_4;
-          ctx.font = '400 15px ' + SANS;
-          var w = ctx.measureText(t.book).width;
-          ctx.fillText('· ' + t.galaxy, M + 40 + w + 12, lineY + 8);
-        }
-        lineY += 34;
-      });
-    }
+    ctx.fillStyle = INK_4;
+    ctx.font = '400 17px ' + SANS;
+    ctx.fillText('翻过的书会记在这台设备上。', M, lineY + 8);
 
     /* ---- 一行足迹（把书和 tagline 之间的空当填上，不留大白） ---- */
     var footY = 1032;
@@ -680,7 +566,7 @@
     ctx.fillStyle = INK_4;
     ctx.font = '400 15px ' + MONO;
     spaced(ctx,
-      '记时 ' + data.sessions + ' 次 · ' + data.dayCount + ' 天有记录 · 点亮 ' + data.likes.length + ' 本书',
+      '记时 ' + data.sessions + ' 次 · ' + data.dayCount + ' 天有记录',
       M, footY + 2, 0.4);
 
     /* ---- 一句 tagline ---- */
@@ -713,23 +599,6 @@
     ctx.fillStyle = INK_4;
     ctx.font = '400 14px ' + MONO;
     spaced(ctx, POWERED, M, 1252, 0.2);
-  }
-
-  /* 分享图上的书目（复用一个精简版的列表函数） */
-  function collectedShelfTitles() {
-    var out = [];
-    if (!feed || !Array.isArray(feed.posts)) return out;
-    var byId = {};
-    feed.posts.forEach(function (p) { if (p && p.id != null) byId[String(p.id)] = p; });
-    (data.likes || []).forEach(function (id) {
-      var p = byId[String(id)];
-      if (!p) return;
-      out.push({
-        book: (p.book && p.book[0] && p.book[0].name) || p.title || '未命名',
-        galaxy: (p.category && p.category[0]) || ''
-      });
-    });
-    return out;
   }
 
   /* ---------------------------------------------------------- 生成与下载 */
@@ -810,7 +679,7 @@
 
   function shareText() {
     return '我在 COSMO 读书月读了 ' + bigTimeText(data.totalSec) +
-      '，连续 ' + data.currentStreak + ' 天，点亮了 ' + data.earnedCount + ' / 8 枚勋章。' + TAGLINE + ' · ' + DOMAIN;
+      '，连续 ' + data.currentStreak + ' 天，点亮了 ' + data.earnedCount + ' / ' + BADGES.length + ' 枚勋章。' + TAGLINE + ' · ' + DOMAIN;
   }
 
   function copyText() {
@@ -912,17 +781,6 @@
   }
 
   /* ---------------------------------------------------------------- 启动 */
-  function demoFeed() {
-    var RM = window.RM || {};
-    var mode = typeof RM.dataMode === 'function' ? RM.dataMode() : (RM.SOURCE === 'demo' ? 'demo' : 'remote');
-    if (mode !== 'demo') return Promise.resolve(null);
-    if (!RM.api || typeof RM.api.loadFeed !== 'function') return Promise.resolve(null);
-    return Promise.race([
-      RM.api.loadFeed().catch(function () { return null; }),
-      new Promise(function (r) { setTimeout(function () { r(null); }, 3000); })
-    ]).catch(function () { return null; });
-  }
-
   function start() {
     if (window.RM && window.RM.ui && window.RM.ui.bindChrome) {
       try { window.RM.ui.bindChrome(); } catch (e) { /* 忽略 */ }
@@ -930,15 +788,8 @@
     if (window.RM && window.RM.fx && window.RM.fx.reveal) {
       try { window.RM.fx.reveal(document); } catch (e) { /* 忽略 */ }
     }
-    demoFeed().then(function (f) {
-      feed = f;
-      renderAll();
-      bind();
-    }).catch(function () {
-      feed = null;
-      renderAll();
-      bind();
-    });
+    renderAll();
+    bind();
   }
 
   if (document.readyState === 'loading') {

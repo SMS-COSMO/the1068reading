@@ -7,7 +7,6 @@
   "scripts": {
     "serve": "node tools/serve.mjs",
     "render": "node tools/render.mjs",
-    "mock": "node tools/mock-server.mjs",
     "test": "node tools/smoke.mjs"
   },
   "devDependencies": {

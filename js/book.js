@@ -1,21 +1,18 @@
 /* ==========================================================================
- * book.js —— 第六章 · 查书（book.html）
+ * book.js —— 第五章 · 查书（book.html）
  *
- * 一件事：让游客能查一本书，**站里没收录也能查**。
+ * 一件事：让游客能查一本书，站里没收录也能看到百科摘要。
  *
- * 三条腿：
+ * 两条腿：
  *   1) 百科检索：fetch('/api/book?q=…')（同源 Pages Function 代理百度百科，
- *      浏览器直连会被 CORS 与人机验证挡住，所以走后端）。
- *      示例模式（?type=test / RM.dataMode()==='demo' / 本地没有 Functions）→
- *      直接用本文件里的 MOCK，完全不发请求，页面也能完整演示。
- *   2) 站内匹配：通过 RM.API.feed({sort:'new',page:1..5}) 拉站内 60 本书，
+ *      浏览器直连会被 CORS 与人机验证挡住，所以走后端）。代理没接上或返回失败时，
+ *      页面给明确的说明和「重试」按钮，不降级成本地兜底数据。
+ *   2) 站内匹配：通过 RM.api.feed({sort:'new',page:1..5}) 拉站内书评，
  *      命中书名 / 作者就给「站内已有 N 篇书评」+ 可点的书评列表。
- *      真后端连不上时（reader.the1068.pictures 目前 DNS 不通）不报错、不空屏，
- *      退化成「站内书目暂时取不到」，并给一个保留 query 的 ?type=test 提示链接。
- *   3) AI 查询：把当前词条带到 ask.html?q=<词条名>&from=book，由问书页的导读员回答。
+ *      接口连不上时只提示「站内书目暂时取不到」，不影响百科结果本身。
  *
  * 约定（agent.md 7 / 8 / 11 / 12）：
- *   - 只用 RM.API 取站内数据，不自己 fetch feed.json；
+ *   - 只用 RM.api 取站内数据，不自己 fetch feed.json；
  *   - 插进 DOM 的文字一律 textContent / createElement，不用 innerHTML 拼用户内容；
  *   - 不写死任何域名，接口只用同源相对路径；
  *   - 空态 / 骨架 / 提示条复用 components.css 的 .empty / .skel-card / .notice / .toast。
@@ -32,44 +29,13 @@
   const SITE_MAX = 3;          // 每张词条卡最多列 3 篇站内书评
   const FEED_PAGES = [1, 2, 3, 4, 5];
 
-  /* 示例模式的假数据：口径与 functions/api/book.js 的 mockLookup 一致，
-   * 保证「线上 type=test」和「本地静态服务」看到的是同一份演示内容。 */
-  const MOCK = [
-    {
-      title: '沙丘',
-      summary: '《沙丘》（Dune）是美国作家弗兰克·赫伯特创作的系列长篇科幻小说，1965 年起陆续出版。故事发生在荒漠星球厄拉科斯，围绕香料资源、家族复仇与救世主预言展开，是科幻史上影响最广的作品之一。',
-    },
-    {
-      title: '三体',
-      summary: '《三体》是刘慈欣创作的系列长篇科幻小说，由《三体》《黑暗森林》《死神永生》三部组成。作品以文革为起点，讲述人类文明与三体文明的接触与博弈，2015 年获雨果奖最佳长篇。',
-    },
-    {
-      title: '活着',
-      summary: '《活着》是余华的长篇小说，讲述农民福贵一生的苦难与坚韧。小说以极简的叙述写尽普通人在时代里的挣扎，是当代中文小说中被阅读最广的作品之一。',
-    },
-    {
-      title: '百年孤独',
-      summary: '《百年孤独》是哥伦比亚作家加西亚·马尔克斯的代表作，魔幻现实主义的巅峰之作。小说讲述布恩迪亚家族七代人在马孔多镇的兴衰，1982 年作者因此获诺贝尔文学奖。',
-    },
-    {
-      title: '小王子',
-      summary: '《小王子》是法国作家安托万·德·圣埃克苏佩里的童话小说，1943 年出版。以飞行员与小王子在沙漠中的相遇为线索，写孤独、驯养与责任，被译成数百种语言。',
-    },
-    {
-      title: '人类简史',
-      summary: '《人类简史》是以色列历史学家尤瓦尔·赫拉利的著作，从认知革命、农业革命讲到科学革命，用大尺度视角解释智人如何成为地球主宰。',
-    },
-  ];
-
   /* 搜索建议：第一次进页面时的空态里给几个能立刻点开的例子 */
   const SUGGESTS = ['沙丘', '三体', '活着', '人类简史'];
 
   const el = {};
   const state = {
     q: '',                 // 当前输入框里的词
-    word: '',              // 当前用于 AI 查询的词（优先用第一条词条名）
     searching: false,
-    demo: false,
     siteReady: false,      // 站内书目是否已经取到（失败为 true 且 site=null）
     site: null,            // Map: 归一化书名 → [{id,title,book,author}]
     siteError: '',
@@ -126,26 +92,6 @@
         return String.fromCharCode(c.charCodeAt(0) - 0xfee0);
       })
       .toLowerCase();
-  }
-
-  function isDemo() {
-    try {
-      if (window.RM && typeof window.RM.dataMode === 'function') {
-        return String(window.RM.dataMode()) === 'demo';
-      }
-    } catch (e) { /* 配置函数抛错时退回下面的 URL 判断 */ }
-    try {
-      return String(new URLSearchParams(location.search).get('type') || '').toLowerCase() === 'test';
-    } catch (e) { return false; }
-  }
-
-  function testHintHref() {
-    /* 保留当前 query，只补/改 type=test，方便从「真后端不通」一键切到示例数据 */
-    let params;
-    try { params = new URLSearchParams(location.search); } catch (e) { params = null; }
-    if (!params) return 'book.html?type=test';
-    params.set('type', 'test');
-    return 'book.html?' + params.toString();
   }
 
   /* ======================================================================
@@ -283,42 +229,13 @@
   }
 
   /* ======================================================================
-   * 三、示例模式（本地 mock）
+   * 三、取数据：只走真实的 /api/book 代理
    * ==================================================================== */
-  function localMock(q) {
-    const key = String(q).trim().toLowerCase();
-    const exact = MOCK.filter(function (b) { return b.title.toLowerCase() === key; });
-    const pool = exact.length ? exact : MOCK.filter(function (b) {
-      return key && (b.title.toLowerCase().indexOf(key) >= 0 || b.summary.indexOf(key) >= 0);
-    });
-    if (pool.length) {
-      return pool.map(function (b) {
-        return {
-          title: b.title,
-          summary: b.summary,
-          url: 'https://baike.baidu.com/item/' + encodeURIComponent(b.title),
-          hasEntry: true,
-        };
-      });
-    }
-    // 任何词都给一条，保证示例模式下链路完整（文案里明确说这是示例）
-    return [{
-      title: String(q).trim(),
-      summary: '示例模式：这里本应是百度百科对该词条的摘要。线上由 /api/book 代理百科检索；本地静态服务没有 Pages Functions，所以用这条假数据把页面跑通。',
-      url: 'https://baike.baidu.com/item/' + encodeURIComponent(String(q).trim()),
-      hasEntry: true,
-    }];
-  }
-
-  /* ======================================================================
-   * 四、取数据：真接口 → 失败/示例模式 → 本地 mock
-   * ==================================================================== */
-  /* 返回三种：
+  /* 返回两种：
    *   {ok:true, items}                     —— 代理成功
    *   {ok:false, reason:'blocked'|'timeout'|'empty'} —— 代理活着，但百科那边没给结果
-   *   null                                 —— 代理本身不存在 / 连不上（GitHub Pages 没有
-   *                                           Functions、本地静态服务、网络断了）→ 走示例数据
-   * 之所以要区分：前两种要按 reason 给不同引导，第三种是「这个站根本没有代理」。 */
+   *   null                                 —— 代理本身不存在 / 连不上（静态服务、网络断了）
+   * 后两种都显示说明和「重试」，不生成任何占位内容。 */
   async function fetchBook(q) {
     const url = API_URL + '?q=' + encodeURIComponent(q);
     const ctrl = new AbortController();
@@ -348,7 +265,7 @@
   }
 
   /* ======================================================================
-   * 五、渲染
+   * 四、渲染
    * ==================================================================== */
   function clearResults() {
     if (el.list) el.list.textContent = '';
@@ -395,7 +312,12 @@
       });
       box.appendChild(row);
     }
-    if (opts.href && opts.label) {
+    if (opts.act && opts.label) {
+      const btn = make('button', 'btn btn--ghost', opts.label);
+      btn.type = 'button';
+      btn.setAttribute('data-act', opts.act);
+      box.appendChild(btn);
+    } else if (opts.href && opts.label) {
       const a = make('a', 'btn btn--ghost', opts.label);
       a.href = opts.href;
       box.appendChild(a);
@@ -500,9 +422,8 @@
   /* 站内书目取不到时的提示（真后端连不上，不报错、不空屏） */
   function siteDownNotice() {
     return noticeNode('warn', '站内书目暂时取不到',
-      '校园接口连不上，所以「站内已有 N 篇书评」这一块先空着；百科结果和 AI 查询都照常能用。',
+      '校园接口连不上，所以「站内已有 N 篇书评」这一块先空着；百科结果本身照常能查。',
       [
-        { href: testHintHref(), label: '用示例数据看看（?type=test）' },
         { href: 'explore.html', label: '去星图翻翻' },
       ]);
   }
@@ -521,9 +442,7 @@
       el.meta.textContent = '';
       return;
     }
-    const parts = [count + ' 条百科结果'];
-    if (state.demo) parts.push('示例模式');
-    el.meta.textContent = parts.join(' · ');
+    el.meta.textContent = count + ' 条百科结果';
   }
 
   function renderItems(items, q) {
@@ -533,51 +452,16 @@
     if (!list) return;
     items.forEach(function (item, i) { list.appendChild(hitCard(item, i)); });
     paintMeta(items.length);
-    paintAi(items[0] && items[0].title ? items[0].title : q);
   }
 
   function paintMode() {
     if (!el.mode) return;
-    el.mode.textContent = state.demo ? '示例模式 · 本地假数据' : '真实检索 · 百度百科';
-    el.mode.setAttribute('data-mode', state.demo ? 'demo' : 'live');
+    el.mode.textContent = '真实检索 · 百度百科';
+    el.mode.setAttribute('data-mode', 'live');
   }
 
   /* ======================================================================
-   * 六、AI 查询区块：把当前词条带到问书页
-   * ==================================================================== */
-  function askHref(word) {
-    const w = cleanQ(word);
-    if (!w) return 'ask.html';
-    /* 带一句完整的问题过去（而不是光一个书名）：
-     * 问书页的导读员拿到「《沙丘》这本书讲什么？作者是谁？」才会真的去查资料，
-     * 光一个书名它只会当成关键词。 */
-    const question = /[《》]/.test(w) ? w + ' 这本书讲什么？作者是谁？' : '《' + w + '》这本书讲什么？作者是谁？';
-    return 'ask.html?q=' + encodeURIComponent(question) + '&from=book';
-  }
-
-  function paintAi(word) {
-    const w = cleanQ(word);
-    state.word = w;
-    if (el.aiWord) {
-      el.aiWord.textContent = w ? '『' + w + '』' : '这本书';
-    }
-    if (el.aiGo) {
-      el.aiGo.href = askHref(w);
-      el.aiGo.setAttribute('aria-disabled', w ? 'false' : 'true');
-      el.aiGo.tabIndex = w ? 0 : -1;
-      el.aiGo.classList.toggle('is-off', !w);
-      const label = el.aiGo.querySelector('[data-ai-label]');
-      if (label) label.textContent = w ? '用 AI 查『' + w + '』' : '用 AI 查这本书';
-    }
-    if (el.aiHint) {
-      el.aiHint.textContent = w
-        ? '当前词条：『' + w + '』。点按钮会带上这个词跳到问书页。'
-        : '还没有搜过书：先在上面查一本，这里就能把它交给导读员。';
-    }
-  }
-
-  /* ======================================================================
-   * 七、搜索主流程
+   * 五、搜索主流程
    * ==================================================================== */
   function setBusy(busy) {
     state.searching = busy;
@@ -600,7 +484,6 @@
     state.q = q;
     if (el.input && el.input.value !== q) el.input.value = q;
     pushHist(q);
-    paintAi(q);
     setBusy(true);
     showState(skeleton());
     paintMeta(0);
@@ -608,78 +491,56 @@
     if (el.head) el.head.textContent = '正在查「' + q + '」…';
 
     let payload = null;
-    let fellBack = false;
-
-    if (state.demo) {
-      /* 示例模式：不 fetch（本地没有 Functions，404 会在控制台留一条错误），直接本地假数据 */
-      payload = { ok: true, items: localMock(q), source: 'mock' };
-    } else {
-      try {
-        payload = await fetchBook(q);
-      } catch (err) {
-        payload = null;
-      }
-      if (!payload) {
-        /* 接口彻底不通（本地静态服务 / 后端挂）：降级成示例数据并明确标注 */
-        fellBack = true;
-        payload = { ok: true, items: localMock(q), source: 'mock' };
-      }
-    }
-
+    try { payload = await fetchBook(q); } catch (err) { payload = null; }
     setBusy(false);
 
     if (payload && payload.ok && Array.isArray(payload.items) && payload.items.length) {
-      const items = payload.items.slice(0, 6);
       showState(null);
-      if (fellBack) {
-        state.demo = true;
-        paintMode();
-        /* 降级说明要说清「为什么现在是示例数据」，两种场景文案不同 */
-        const local = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(String(location.hostname || '')) ||
-          location.protocol === 'file:';
-        showState(noticeNode('warn', '百科代理没接上，先看示例数据',
-          local
-            ? '本地静态服务没有 Pages Functions，所以 /api/book 走不通。部署到 Cloudflare Pages 后就会走真代理；下面的词条是示例内容。'
-            : '这个部署环境没有 /api/book（GitHub Pages 没有 Functions）。下面的词条是示例内容，线上主站会走真代理。',
-          [{ href: askHref(q), label: '直接用 AI 查', primary: true }]));
-      }
       if (el.head) el.head.textContent = '「' + q + '」的百科结果';
-      renderItems(items, q);
+      renderItems(payload.items.slice(0, 6), q);
       paintSiteDown();
       return;
     }
 
-    /* 失败：按 reason 分开引导（blocked / timeout / empty） */
+    /* 失败：按 reason 分开引导（blocked / timeout / empty），都只给重试，不编造内容 */
     const reason = (payload && payload.reason) || 'blocked';
     const msg = (payload && payload.message) || '';
     state.lastItems = [];
     paintMeta(0);
     if (el.head) el.head.textContent = '「' + q + '」没查到';
 
+    if (!payload) {
+      showState(noticeNode('warn', '百科代理没接上',
+        '这个部署环境没有可用的 /api/book 代理（静态托管没有 Pages Functions），或者网络暂时不通。部署到有 Functions 的环境后就能查百科；也可以先回星图翻翻站内书评。',
+        [
+          { label: '重试', act: 'retry', primary: true },
+          { href: 'explore.html', label: '去星图翻翻' },
+        ]));
+      return;
+    }
+
     if (reason === 'empty') {
       showState(emptyNode({
         icon: 'orbit',
         title: '百科里没找到「' + q + '」',
-        desc: msg || '换个书名、作者或 ISBN 试试；也可以直接把这本书交给 AI 查询，它会自己去找资料。',
+        desc: msg || '换个书名、作者或 ISBN 试试。',
         suggests: SUGGESTS,
-        href: askHref(q),
-        label: '用 AI 查『' + q + '』',
+        act: 'retry',
+        label: '重试',
       }));
     } else if (reason === 'timeout') {
-      showState(noticeNode('warn', '百科那边有点慢', msg || '等了一会儿没等到回应。再试一次，或者直接用 AI 查询。', [
-        { label: '再查一次', act: 'retry', primary: true },
-        { href: askHref(q), label: '用 AI 查『' + q + '』' },
+      showState(noticeNode('warn', '百科那边有点慢', msg || '等了一会儿没等到回应，再试一次。', [
+        { label: '重试', act: 'retry', primary: true },
       ]));
     } else {
-      showState(noticeNode('warn', '百科暂时查不了', msg || '对方要求人机验证，代理也过不去。先用 AI 查询，它会自己去网上找资料。', [
-        { href: askHref(q), label: '用 AI 查『' + q + '』', primary: true },
-        { label: '再试一次', act: 'retry' },
+      showState(noticeNode('warn', '百科暂时查不了', msg || '对方要求人机验证，代理也过不去。稍后再试一次。', [
+        { label: '重试', act: 'retry', primary: true },
       ]));
     }
   }
 
   /* ======================================================================
-   * 八、事件绑定
+   * 六、事件绑定
    * ==================================================================== */
   function bind() {
     if (el.form) {
@@ -710,17 +571,10 @@
       }
     });
 
-    /* 输入框清空时把 AI 按钮退回禁用态 */
-    if (el.input) {
-      el.input.addEventListener('input', function () {
-        const v = cleanQ(el.input.value);
-        if (!v) paintAi('');
-      });
-    }
   }
 
   /* ======================================================================
-   * 九、启动
+   * 七、启动
    * ==================================================================== */
   function boot() {
     el.form = $('bkForm');
@@ -734,13 +588,8 @@
     el.head = $('bkHead');
     el.meta = $('bkMeta');
     el.mode = $('bkMode');
-    el.aiGo = $('bkAiGo');
-    el.aiWord = $('bkAiWord');
-    el.aiHint = $('bkAiHint');
 
-    state.demo = isDemo();
     paintMode();
-    paintAi('');
 
     if (window.RM && window.RM.ui && window.RM.ui.bindChrome) window.RM.ui.bindChrome();
 
@@ -751,7 +600,7 @@
     showState(emptyNode({
       icon: 'search',
       title: '先搜一本书',
-      desc: '书名、作者、ISBN 都能查。站里收录过的会同时列出同学写的书评；没收录的也能看百科摘要，还能交给 AI 查询。',
+      desc: '书名、作者、ISBN 都能查。站里收录过的会同时列出同学写的书评；没收录的也能看百科摘要。',
       suggests: SUGGESTS,
     }));
 
@@ -780,11 +629,10 @@
   window.RM = window.RM || {};
   window.RM.book = {
     histKey: HIST_KEY,
-    mode: function () { return state.demo ? 'demo' : 'live'; },
+    mode: function () { return 'live'; },
     siteCount: function () { return state.site ? state.site.size : 0; },
     find: findSitePosts,
     search: search,
-    word: function () { return state.word; },
   };
 
   if (document.readyState === 'loading') {
