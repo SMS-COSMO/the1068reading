@@ -784,7 +784,7 @@ group('F', '前端约定（脚本顺序 / 无写死数据 / 无外链 / 题库 /
 
 for (const p of Object.keys(PAGE_SCRIPT)) {
   const html = pageHtml[p];
-  const configAt = html.indexOf('<script src="js/config.js"');
+  const configAt = html.search(/<script src="js\/config\.js(?:\?[^"]*)?"/);
   const uiAt = html.indexOf('<script src="js/ui.js"');
   const scriptAt = html.indexOf('<script src="' + PAGE_SCRIPT[p] + '"');
   const orderOk = configAt >= 0 && uiAt >= 0 && scriptAt >= 0 && configAt < uiAt && uiAt < scriptAt;
