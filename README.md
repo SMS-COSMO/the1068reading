@@ -5,7 +5,7 @@
 纯静态站点——没有构建步骤、没有运行时依赖、没有打包，把整个目录丢到任意静态服务器（GitHub Pages / OSS / CDN）就能跑。
 
 > **归档说明（2026-12）**：本仓库为读书月结束后归档的只读存档。线上为 GitHub Pages 备份站
-> <https://yykkxx.github.io/reading-month/>；数据依赖校园后端 `reader.the1068.pictures`，
+> <https://yykkxx.github.io/reading-month/>；数据依赖校园后端 `readers.the1068.pictures`，
 > 后端当前不可达时页面会显示明确的错误空态与「重试」，不会回退到任何本地兜底数据。
 
 ---
@@ -43,7 +43,7 @@ npm run serve
 ## 数据
 
 **只有一条数据通道**：`api_from_backend.md`（仓库上一级目录）记录的校园后端。
-接口地址在 `js/config.js` 的 `API_BASE`（默认 `https://reader.the1068.pictures`），
+接口地址在 `js/config.js` 的 `API_BASE`（默认 `https://readers.the1068.pictures`），
 所有请求都从 `js/api.js` 这一个出口走（页面脚本不允许自己 `fetch`）：
 
 - `GET /api/post/latest?page=N`、`GET /api/post/trending?page=N`：列表，每页 10 条，`page` 上限 5（`config.js` 的 `MAX_PAGE` / `PAGE_SIZE`）
@@ -56,6 +56,11 @@ npm run serve
 **登录与令牌**：未登录时页面引导到 `{API_BASE}/login?redirect=<当前页>`；登录完成后后端回跳
 `<当前页>?token=<token>`，前端把 token 存进 `localStorage`（`rm-token`）、清掉地址栏里的 token，
 同源部署时顺手写一份 `client_token` Cookie；后续请求按 `config.js` 的 `AUTH.mode` 带凭证。
+
+**跨域前提**：站点在 GitHub Pages 上，后端必须允许站点来源跨域，否则浏览器会拦掉请求、页面进入错误空态。
+需要 `Access-Control-Allow-Origin`（带凭证时回显站点 Origin，不能是 `*`）、`Access-Control-Allow-Credentials: true`、
+`Access-Control-Allow-Methods: GET, POST, OPTIONS`、`Access-Control-Allow-Headers: Content-Type`，并正确响应 `OPTIONS` 预检；
+继续用 `AUTH.mode: 'cookie'` 时跨站 Cookie 还需 `SameSite=None; Secure`，也可以把 `AUTH.mode` 改成 `'bearer'` 或 `'query'`（由后端支持情况决定）。
 
 **错误处理**：后端返回的 `message` 字段会完整展示给用户；HTTP 400 / 401 / 403 / 404 / 5xx 有对应的中文文案；
 401 引导登录，网络失败 / 超时给「重试」，页面进入错误空态而不是空白页。

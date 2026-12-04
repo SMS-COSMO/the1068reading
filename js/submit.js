@@ -17,6 +17,9 @@
   const MAX_TITLE = 40;
   const MIN_BODY = 20;
   const MAX_BODY = 800;
+  /* 登录回跳会把整个页面重新加载一次：草稿存 sessionStorage（同标签页有效），
+   * 回跳后回填，页面文案承诺的「刚写的内容不会丢」才成立。 */
+  const DRAFT_KEY = 'rm-submit-draft';
 
   const TABS = [
     { id: 'all', label: '全部' },
@@ -149,6 +152,7 @@
       return;
     }
 
+    if (!RM.auth.isLoggedIn()) saveDraft();
     const logged = await RM.auth.requireLogin({ reason: '登录后才能把推荐语发射出去' });
     if (!logged) return;
 
@@ -177,6 +181,7 @@
     const name = (post && post.book && post.book.name) || bookName || '这本书';
     el.successBook.textContent = '《' + name + '》 · ' + g.name + '星系 · 等待审核';
 
+    clearDraft();
     el.form.hidden = true;
     el.success.hidden = false;
     if (el.success.scrollIntoView) el.success.scrollIntoView({ block: 'start' });
@@ -439,6 +444,57 @@
     });
   }
 
+  /* ======================================================================
+   * 草稿：登录跳转前保存，回跳后回填
+   * ==================================================================== */
+  function saveDraft() {
+    try {
+      const draft = {
+        book: el.book.value,
+        author: el.author.value,
+        publisher: el.publisher.value,
+        isbn: el.isbn.value,
+        title: el.title.value,
+        body: el.body.value,
+        galaxy: state.galaxy,
+      };
+      if (!draft.book && !draft.author && !draft.publisher && !draft.isbn &&
+          !draft.title && !draft.body && !draft.galaxy) {
+        sessionStorage.removeItem(DRAFT_KEY);
+        return;
+      }
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    } catch (e) { /* 隐私模式 / 存储满：忽略，不影响提交 */ }
+  }
+
+  function readDraft() {
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function clearDraft() {
+    try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {}
+  }
+
+  function restoreDraft() {
+    const draft = readDraft();
+    if (!draft) return;
+    clearDraft();
+    el.book.value = draft.book || '';
+    el.author.value = draft.author || '';
+    el.publisher.value = draft.publisher || '';
+    el.isbn.value = draft.isbn || '';
+    el.title.value = draft.title || '';
+    el.body.value = draft.body || '';
+    selectGalaxy(draft.galaxy || '');
+    paintCounters();
+    el.success.hidden = true;
+    el.form.hidden = false;
+    UI.toast('登录回来了，刚才写的内容已经填回表单', 'info');
+  }
+
   function refillFrom(post) {
     if (!post) return;
     const book = post.book || {};
@@ -512,6 +568,7 @@
     bindTabs();
     bindMine();
     paintCounters();
+    restoreDraft();
     paintGate();
     refreshMine();
 
