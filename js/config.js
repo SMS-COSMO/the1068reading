@@ -31,8 +31,10 @@ window.RM = {
      *   'cookie' → fetch 带 credentials:'include'，依赖后端 Set-Cookie（契约默认）
      *   'bearer' → Authorization: Bearer <token>
      *   'query'  → 每个请求追加 ?token=<token>
-     * 线上跨域部署时到底哪种可行，由后端决定；见 agent.md「登录与令牌」。 */
-    mode: 'cookie',
+     * 展示站部署在 GitHub Pages，后端在另一个域，跨站 Cookie 会被部分浏览器
+     * 按第三方 Cookie 拦掉；后端 getApiViewer 明确支持 Authorization，所以
+     * 这里用 bearer（登录回跳时拿到的 token 存本机，随后请求头带上）。 */
+    mode: 'bearer',
     /* 公开页面只提供「投稿人」一种身份；审核台是另一个入口，不在公开配置里。 */
   },
 
@@ -58,16 +60,18 @@ window.RM = {
 
   /* ---------------- 星系预设 ----------------
    * 书籍分类 = 星系，name 必须与后端预设分类一致（后端只允许从预设里选一个）。
+   * 后端 constants/index.ts 的 postCategories 是唯一来源：
+   *   小说 / 散文 / 传记 / 历史 / 科普 / 哲学 / 社科 / 其他
    * hue 决定这个星系在整站的配色；改这里等于改主题色。 */
   GALAXIES: [
-    { id: 'scifi',    name: '科幻', en: 'SCI-FI',      hue: 188, blurb: '光年之外，人类还在问同一个问题。' },
-    { id: 'humanity', name: '人文', en: 'HUMANITIES',  hue: 38,  blurb: '所有关于人的证据，都在这里沉积。' },
-    { id: 'fiction',  name: '小说', en: 'FICTION',     hue: 334, blurb: '借别人的一生，活一遍自己没走过的路。' },
-    { id: 'biology',  name: '生化', en: 'BIO·CHEM',    hue: 152, blurb: '生命是一段被写进碳里的代码。' },
-    { id: 'history',  name: '历史', en: 'HISTORY',     hue: 26,  blurb: '时间把一切压成薄薄的地层。' },
-    { id: 'social',   name: '社科', en: 'SOCIAL SCI',  hue: 264, blurb: '看见那只推着所有人走的手。' },
-    { id: 'growth',   name: '成长', en: 'GROWTH',      hue: 12,  blurb: '成为自己，是一件需要练习的事。' },
-    { id: 'poetry',   name: '诗歌', en: 'POETRY',      hue: 206, blurb: '语言最亮的那一小块。' },
+    { id: 'fiction',    name: '小说', en: 'FICTION',         hue: 334, blurb: '借别人的一生，活一遍自己没走过的路。' },
+    { id: 'prose',      name: '散文', en: 'PROSE',           hue: 38,  blurb: '把日子摊平，让光落在字缝里。' },
+    { id: 'biography',  name: '传记', en: 'BIOGRAPHY',       hue: 12,  blurb: '一个人的一生，也是一个时代的注脚。' },
+    { id: 'history',    name: '历史', en: 'HISTORY',         hue: 26,  blurb: '时间把一切压成薄薄的地层。' },
+    { id: 'science',    name: '科普', en: 'POPULAR SCIENCE', hue: 188, blurb: '把宇宙的说明书翻成人类语言。' },
+    { id: 'philosophy', name: '哲学', en: 'PHILOSOPHY',      hue: 264, blurb: '在追问里，重新丈量自己。' },
+    { id: 'social',     name: '社科', en: 'SOCIAL SCIENCE',  hue: 152, blurb: '看见那只推着所有人走的手。' },
+    { id: 'other',      name: '其他', en: 'OTHERS',          hue: 220, blurb: '还没被归类的星尘，也有自己的光。' },
   ],
 
   /* 排序方式（展示区） */

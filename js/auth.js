@@ -110,26 +110,45 @@
   }
 
   /* ---------- 契约外扩展：尽力拿一次「我是谁」，拿不到就静默忽略 ---------- */
-  async function refreshMe() {
+  /* 后端 /api/me 返回 { id, uid, name, permissions, role }；展示站用它显示昵称、
+   * 读「我的投稿」，审核台再用 role / permissions 判断有没有 review 权限。 */
+  let mePromise = null;
+
+  async function refreshMe(force) {
     if (!token()) return null;
+    if (user && !force) return user;
+    if (mePromise) return mePromise;
+
+    mePromise = (async function () {
+      try {
+        const headers = { Accept: 'application/json' };
+        if (A.mode === 'bearer') headers.Authorization = 'Bearer ' + token();
+        const res = await fetch(apiBase() + '/api/me', { credentials: 'include', headers: headers, cache: 'no-store' });
+        if (!res.ok) return null;
+        const json = await res.json();
+        /* 兼容两种返回：{ ok:true, data:{...} } 或直接 {...} */
+        const payload = json && json.data ? json.data : (json && json.ok === false ? null : json);
+        if (!payload || typeof payload !== 'object') return null;
+        const id = Number(payload.id != null ? payload.id : payload.uid);
+        const permissions = Array.isArray(payload.permissions)
+          ? payload.permissions.filter(function (x) { return typeof x === 'string'; })
+          : [];
+        user = {
+          id: id > 0 ? id : 0,
+          name: typeof payload.name === 'string' && payload.name ? payload.name : '已登录同学',
+          role: (payload.role === 'reviewer' || permissions.indexOf('review') >= 0) ? 'reviewer' : 'reader',
+          permissions: permissions,
+        };
+        emit();
+        return user;
+      } catch (e) { return null; }
+    })();
+
     try {
-      const headers = { Accept: 'application/json' };
-      if (A.mode === 'bearer') headers.Authorization = 'Bearer ' + token();
-      const res = await fetch(apiBase() + '/api/me', { credentials: 'include', headers: headers });
-      if (!res.ok) return null;
-      const json = await res.json();
-      /* 兼容两种返回：{ ok:true, data:{...} } 或直接 {...} */
-      const payload = json && json.data ? json.data : (json && json.ok === false ? null : json);
-      if (!payload || typeof payload !== 'object') return null;
-      const id = Number(payload.id);
-      user = {
-        id: id > 0 ? id : 0,
-        name: typeof payload.name === 'string' && payload.name ? payload.name : '已登录同学',
-        role: payload.role === 'reviewer' ? 'reviewer' : 'reader',
-      };
-      emit();
-      return user;
-    } catch (e) { return null; }
+      return await mePromise;
+    } finally {
+      mePromise = null;
+    }
   }
 
   /* ---------- 登录 ---------- */
@@ -179,6 +198,7 @@
   window.RM.auth = {
     token: token,
     user: current,
+    me: refreshMe,
     isLoggedIn: isLoggedIn,
     isReviewer: isReviewer,
     login: login,

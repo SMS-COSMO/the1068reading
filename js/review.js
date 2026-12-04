@@ -308,7 +308,11 @@
     RM.fx.reveal(document);
   }
 
-  function render() {
+  async function render() {
+    /* 登录后先向 /api/me 确认身份（role / permissions），拿不到就按投稿人处理 */
+    if (RM.auth.isLoggedIn() && typeof RM.auth.me === 'function') {
+      await RM.auth.me().catch(function () { return null; });
+    }
     if (!RM.auth.isReviewer()) { showGate(); return; }
     loadConsole();
   }

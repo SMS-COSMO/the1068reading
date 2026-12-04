@@ -22,6 +22,7 @@
   if (window.__RM_SHELL_TOP__) return;
 
   /* ---------------- 常量 ---------------- */
+  /* 后端百科代理的路径（相对 API_BASE，由 js/api.js 的 bookSearch 统一发请求） */
   const API_URL = '/api/book';
   const HIST_KEY = 'rm-book-hist';
   const HIST_MAX = 8;
@@ -229,39 +230,25 @@
   }
 
   /* ======================================================================
-   * 三、取数据：只走真实的 /api/book 代理
+   * 三、取数据：走后端 /api/book（百度百科代理）
    * ==================================================================== */
-  /* 返回两种：
+  /* 返回三种：
    *   {ok:true, items}                     —— 代理成功
    *   {ok:false, reason:'blocked'|'timeout'|'empty'} —— 代理活着，但百科那边没给结果
-   *   null                                 —— 代理本身不存在 / 连不上（静态服务、网络断了）
+   *   null                                 —— 代理本身不存在 / 连不上（后端没部署、网络断了）
    * 后两种都显示说明和「重试」，不生成任何占位内容。 */
   async function fetchBook(q) {
-    const url = API_URL + '?q=' + encodeURIComponent(q);
-    const ctrl = new AbortController();
-    const timer = setTimeout(function () { ctrl.abort(); }, 9000);
-    try {
-      const res = await fetch(url, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        credentials: 'same-origin',
-        cache: 'no-store',
-        signal: ctrl.signal,
-      });
-      /* 404 / 405 / 5xx：这个站没有可用的代理（静态托管没有 Pages Functions） */
-      if (res.status === 404 || res.status === 405 || res.status >= 500) return null;
-      const type = String(res.headers.get('content-type') || '');
-      if (type && type.indexOf('json') < 0) return null;   // 返回了 HTML（错误页 / 首页）
-      const text = await res.text();
-      let json = null;
-      try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
-      if (!json || typeof json.ok !== 'boolean') return null;
-      return json;
-    } catch (err) {
-      return null;   // 断网 / 超时 / CORS：同样按「没有代理」处理
-    } finally {
-      clearTimeout(timer);
+    if (window.RM && RM.api && typeof RM.api.bookSearch === 'function') {
+      return RM.api.bookSearch(q);
     }
+    /* 兜底：api.js 没加载时仍按契约请求一次（正常情况下不会走到） */
+    const url = API_URL + '?q=' + encodeURIComponent(q);
+    try {
+      const res = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      if (!res.ok && res.status !== 400) return null;
+      const json = await res.json();
+      return json && typeof json.ok === 'boolean' ? json : null;
+    } catch (err) { return null; }
   }
 
   /* ======================================================================
@@ -511,7 +498,7 @@
 
     if (!payload) {
       showState(noticeNode('warn', '百科代理没接上',
-        '这个部署环境没有可用的 /api/book 代理（静态托管没有 Pages Functions），或者网络暂时不通。部署到有 Functions 的环境后就能查百科；也可以先回星图翻翻站内书评。',
+        '后端没有响应百科代理（/api/book），或者网络暂时不通。稍后再试；也可以先回星图翻翻站内书评。',
         [
           { label: '重试', act: 'retry', primary: true },
           { href: 'explore.html', label: '去星图翻翻' },

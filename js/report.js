@@ -35,7 +35,7 @@
   var AMBER = '#94650f';
   var MINT = '#2b7157';
   var SITE = 'COSMO 读书月';
-  var DOMAIN = 'yykkxx.github.io/reading-month';
+  var DOMAIN = 'sms-cosmo.github.io/the1068reading';
   var POWERED = 'Powered by yykkxx/DeepSeek v4.1 flash 1017';
   var TAGLINE = '把书读成一片星空';
 

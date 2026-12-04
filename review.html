@@ -7,14 +7,14 @@
 <meta name="description" content="COSMO 读书月 · 指挥舱：审核人在这里处理待审推荐语、写明驳回原因，并查看审核统计。">
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<link rel="canonical" href="https://yykkxx.github.io/reading-month/review.html">
+<link rel="canonical" href="https://sms-cosmo.github.io/the1068reading/review.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="COSMO 读书月">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="指挥舱 · 审核区 · COSMO 读书月">
 <meta property="og:description" content="审核人处理待审推荐语：通过即入轨，驳回要写清原因。">
-<meta property="og:url" content="https://yykkxx.github.io/reading-month/review.html">
-<meta property="og:image" content="https://yykkxx.github.io/reading-month/assets/og-cover.png">
+<meta property="og:url" content="https://sms-cosmo.github.io/the1068reading/review.html">
+<meta property="og:image" content="https://sms-cosmo.github.io/the1068reading/assets/og-cover.png">
 <meta property="og:image:alt" content="COSMO 读书月星图封面">
 <meta name="twitter:card" content="summary_large_image">
 <title>指挥舱 · 审核区 · COSMO 读书月</title>
@@ -235,13 +235,16 @@
 
 <noscript><div class="noscript">这个站点需要 JavaScript 才能读取星图数据。请开启后刷新。</div></noscript>
 
-<script src="js/config.js?v=20261204b"></script>
+<script src="js/config.js?v=20261204c"></script>
 <script>
 /* 审核接口配置只在这一页。公开页面加载的 config.js 里没有任何审核相关内容，
  * 所以从公开页面看不到审核台的地址、接口和身份。
- * 后端补上三个端点之后，把 enabled 改成 true 即可（其余不用动）。 */
+ * 三个端点由后端 server/api/review/* 提供（需要 review 权限）：
+ *   GET  /api/review/queue?page={page}
+ *   POST /api/review/{id}   body {approve:true} / {approve:false, reason}
+ *   GET  /api/review/stats  → {pending, approved, rejected, reviewed, total} */
 window.RM.REVIEW_API = {
-  enabled: false,
+  enabled: true,
   queue: '/api/review/queue?page={page}',
   decide: '/api/review/{id}',
   stats: '/api/review/stats',

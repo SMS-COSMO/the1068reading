@@ -11,10 +11,10 @@
  *   - 站点只有一条数据通道：api_from_backend.md 记录的真实后端（js/config.js 的 API_BASE）
  *   - 没有 ask 页 / 本机 AI 网关 / functions/api/chat.js / mock 快照 / ?type=test 演示模式
  *   - 章节号 index 01 / explore 02 / submit 03 / quiz 04 / book 05 / report 06
- *   - 线上只剩 GitHub Pages：https://yykkxx.github.io/reading-month/
+ *   - 线上只剩 GitHub Pages：https://sms-cosmo.github.io/the1068reading/
  *
  * 断言分组：
- *   A 文件完整性：该有的 9 个 HTML 与 functions/api/book.js 在；该删的 AI/mock 文件不在
+ *   A 文件完整性：该有的 9 个 HTML 在；该删的 AI/mock 文件不在
  *   B 无 AI 残留：html / css / js / xml / md / functions 里 AI 词表命中数为 0
  *   C 无 Mock 残留：html / js / css / package.json 里演示模式词表命中数为 0
  *   D 契约一致：解析 api_from_backend.md；js/api.js 覆盖全部端点、方法、请求体、分页上限
@@ -38,7 +38,7 @@ const ROOT = path.resolve(MAIN, '..');
 const CONTRACT = path.join(ROOT, 'api_from_backend.md');
 const RUNTIME = process.argv.includes('--runtime') || process.env.SMOKE_RUNTIME === '1';
 
-const GH = 'https://yykkxx.github.io/reading-month/';
+const GH = 'https://sms-cosmo.github.io/the1068reading/';
 const PAGES = ['index', 'explore', 'submit', 'quiz', 'book', 'report', 'post', 'review', '404'];
 const CHAPTERS = { index: 1, explore: 2, submit: 3, quiz: 4, book: 5, report: 6 };
 const MAIN_PAGES = ['index', 'explore', 'submit', 'quiz', 'book', 'report'];
@@ -174,9 +174,9 @@ for (const [rel, label] of MUST_GONE) {
   ok(!has(rel), label + ' 已删除', rel + ' 仍然存在');
 }
 
-ok(has('functions/api/book.js') && sizeOf('functions/api/book.js') > 1000,
-  'functions/api/book.js 存在（查书百科代理，保留）',
-  has('functions/api/book.js') ? '体积 ' + sizeOf('functions/api/book.js') + ' 字节' : '不存在');
+ok(!has('functions/api/book.js'),
+  'functions/api/book.js 已删除（查书改走后端 /api/book，GitHub Pages 没有 Functions）',
+  'functions/api/book.js 仍然存在');
 
 /* ==========================================================================
  * B. 无 AI 残留
@@ -325,9 +325,14 @@ const missingContract = EXPECTED_CONTRACT.filter((p) => {
     !contract.some((e) => shapeOf(e.path) === shape);
 });
 const loginEntry = contract.find((e) => e.path.startsWith('/login'));
-ok(contractSrc.length > 0 && missingContract.length === 0 && !!loginEntry && contractApi.length === 9,
-  '契约文档解析出 9 个 API 端点 + 登录跳转',
-  '缺：' + fmtList(missingContract) + '；解析到 API ' + contractApi.length + ' 个；login=' + (loginEntry ? loginEntry.method : '无'));
+/* 契约 9 个核心端点 + 展示站扩展 5 个（/api/me、/api/book、审核 queue/stats/{pid}） */
+const EXTRA_CONTRACT = ['/api/me', '/api/book', '/api/review/queue', '/api/review/stats', '/api/review/{}'];
+const barePath = (p) => shapeOf(String(p).split('?')[0]);
+const missingExtra = EXTRA_CONTRACT.filter((p) => !contract.some((e) => barePath(e.path) === barePath(p)));
+ok(contractSrc.length > 0 && missingContract.length === 0 && missingExtra.length === 0 && !!loginEntry
+  && contractApi.length === 9 + EXTRA_CONTRACT.length,
+  '契约文档解析出 14 个 API 端点（9 核心 + 5 扩展）+ 登录跳转',
+  '缺：' + fmtList([...missingContract, ...missingExtra]) + '；解析到 API ' + contractApi.length + ' 个；login=' + (loginEntry ? loginEntry.method : '无'));
 
 /* --- 用 node:vm 把 config.js + api.js 放进无网络沙箱，演练请求并记录 URL/方法/请求体 --- */
 function makeStorage() {
@@ -428,10 +433,10 @@ const vmRun = loadApiInSandbox();
 const API = vmRun.API;
 const vmError = vmRun.error;
 
-const API_METHODS = ['feed', 'getPost', 'user', 'userContents', 'publishPost', 'publishComment', 'likePost', 'likeComment'];
+const API_METHODS = ['feed', 'getPost', 'user', 'userContents', 'publishPost', 'publishComment', 'likePost', 'likeComment', 'bookSearch'];
 const missingMethods = API ? API_METHODS.filter((m) => typeof API[m] !== 'function') : API_METHODS;
 ok(!vmError && missingMethods.length === 0 && !!API,
-  'js/api.js 在沙箱里可加载，导出 8 个契约客户端方法',
+  'js/api.js 在沙箱里可加载，导出 9 个客户端方法（含 bookSearch）',
   vmError || ('缺方法：' + fmtList(missingMethods)));
 
 async function callQuiet(fn, label) {
@@ -573,9 +578,9 @@ for (const literal of apiLiterals) {
 }
 ok(badLiterals.length === 0, 'api.js 里出现的 /api/ 路径字面量都在契约里',
   badLiterals.length ? badLiterals.join('、') : '');
-ok(!/\/api\/book/.test(apiCode),
-  'api.js 不含 /api/book（查书代理只属于 book.js）',
-  'api.js 里出现了 /api/book');
+ok(/\/api\/book/.test(apiCode) && typeof API.bookSearch === 'function',
+  'api.js 提供 bookSearch（查书走后端 /api/book）',
+  'api.js 没有 /api/book 或没有 bookSearch');
 
 /* --- 登录跳转：契约的 /login?redirect= + token —— 配置与 auth.js 都要对上 --- */
 const authCfg = vmRun.RM && vmRun.RM.AUTH;

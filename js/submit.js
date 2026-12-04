@@ -126,6 +126,18 @@
       focusField(el.book);
       return;
     }
+    /* 后端 publishPostSchema 要求书名 / 作者 / 出版社都非空，这里先拦一次，
+     * 免得填完正文才被后端 400 打回来。 */
+    if (!author) {
+      UI.toast('请填写作者，后端要求每本书都有作者', 'error');
+      focusField(el.author);
+      return;
+    }
+    if (!publisher) {
+      UI.toast('请填写出版社，后端要求每本书都有出版社', 'error');
+      focusField(el.publisher);
+      return;
+    }
     if (isbn && !/^(\d{10}|\d{13})$/.test(isbn)) {
       UI.toast('ISBN 要填 10 位或 13 位数字，不填也可以', 'error');
       focusField(el.isbn);

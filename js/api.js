@@ -390,8 +390,9 @@
   /* ======================================================================
    * 我的投稿
    *
-   * 契约里没有「我的列表」端点，也不新增：本机只记从这台设备发布成功的 pid
-   * （不含任何内容数据），再按 /api/post/{pid} 回读，所以审核状态永远是后端的最新值。
+   * 优先用 /api/me 拿到自己的数字 UID，再用 /api/user/{uid}/contents 读回
+   * 自己的全部内容（本人可见 pending / rejected），这样换设备也能看到；
+   * /api/me 或用户内容接口不可用时，退回本机记录过的 pid（只存编号、不含内容）。
    * ==================================================================== */
   function mineIds() {
     try {
@@ -408,7 +409,7 @@
     }
   }
 
-  async function myPosts() {
+  async function localPosts() {
     const ids = mineIds();
     if (!ids.length) return [];
     const results = await Promise.all(ids.map(function (id) {
@@ -429,8 +430,82 @@
     return posts.sort(function (a, b) { return b.time - a.time; });
   }
 
+  async function myPosts() {
+    const me = window.RM.auth && typeof window.RM.auth.me === 'function'
+      ? await window.RM.auth.me().catch(function () { return null; })
+      : null;
+
+    if (me && me.id) {
+      try {
+        /* 逐页读到不满一页为止（最多 MAX_PAGE 页），避免每次都固定打 5 个请求 */
+        const seen = {};
+        const list = [];
+        for (let p = 1; p <= CFG.MAX_PAGE; p++) {
+          const data = await request('/api/user/' + encodeURIComponent(me.id) + '/contents?page=' + p);
+          const rows = Array.isArray(data) ? data : [];
+          rows.forEach(function (raw) {
+            const item = normalizeContent(raw);
+            if (!item || item.type !== 'post' || seen[item.id]) return;
+            seen[item.id] = true;
+            list.push(item);
+          });
+          if (rows.length < CFG.PAGE_SIZE) break;
+        }
+        /* 本机记录里可能有没落在前 5 页里的旧 pid，逐条补读 */
+        const missing = mineIds().filter(function (id) { return !seen[id]; });
+        if (missing.length) {
+          const extra = await Promise.all(missing.map(function (id) {
+            return getPost(id).catch(function () { return null; });
+          }));
+          extra.forEach(function (post) { if (post) list.push(post); });
+        }
+        return list.sort(function (a, b) { return b.time - a.time; });
+      } catch (e) {
+        /* 用户内容接口暂时读不到，回退本机记录 */
+      }
+    }
+
+    return localPosts();
+  }
+
   /* ======================================================================
-   * 审核（契约里还没有这些端点：只认 review.html 注入的 RM.REVIEW_API）
+   * 查书：百度百科代理（后端 /api/book，只读公开页面）
+   * 返回原样 payload：{ok:true, items} 或 {ok:false, reason, message}；
+   * 代理不存在 / 网络失败时返回 null，由页面显示「百科代理没接上」。
+   * ==================================================================== */
+  async function bookSearch(q) {
+    const text = String(q == null ? '' : q).trim();
+    if (!text) throw new ApiError('先输入书名、作者或 ISBN', 400, 'VALIDATION');
+
+    const url = baseUrl() + '/api/book?q=' + encodeURIComponent(text);
+    const ctrl = new AbortController();
+    const timer = setTimeout(function () { ctrl.abort(); }, 9000);
+    try {
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: ctrl.signal,
+      });
+      /* 404 / 405 / 5xx：后端没有这个代理，或代理挂了 */
+      if (res.status === 404 || res.status === 405 || res.status >= 500) return null;
+      const type = String(res.headers.get('content-type') || '');
+      if (type && type.indexOf('json') < 0) return null;
+      const raw = await res.text();
+      let json = null;
+      try { json = raw ? JSON.parse(raw) : null; } catch (e) { json = null; }
+      if (!json || typeof json.ok !== 'boolean') return null;
+      return json;
+    } catch (err) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /* ======================================================================
+   * 审核（端点由后端 server/api/review/* 提供；只认 review.html 注入的
+   * RM.REVIEW_API，公开页面的配置里没有这些路径）
    * ==================================================================== */
   function reviewApi() {
     const cfg = CFG.REVIEW_API;
@@ -486,6 +561,7 @@
     likePost: likePost,
     likeComment: likeComment,
     myPosts: myPosts,
+    bookSearch: bookSearch,
     review: review,
     onMessage: onMessage,
     normalizePost: normalizePost,

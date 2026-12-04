@@ -4,9 +4,10 @@
 
 纯静态站点——没有构建步骤、没有运行时依赖、没有打包，把整个目录丢到任意静态服务器（GitHub Pages / OSS / CDN）就能跑。
 
-> **归档说明（2026-12）**：本仓库为读书月结束后归档的只读存档。线上为 GitHub Pages 备份站
-> <https://yykkxx.github.io/reading-month/>；数据依赖校园后端 `readers.the1068.pictures`，
-> 后端当前不可达时页面会显示明确的错误空态与「重试」，不会回退到任何本地兜底数据。
+> **仓库与线上**：仓库已转到组织 <https://github.com/SMS-COSMO/the1068reading>（原 `yykkxx/reading-month`），
+> 线上是 GitHub Pages <https://sms-cosmo.github.io/the1068reading/>。数据依赖校园后端
+> `readers.the1068.pictures`（<https://github.com/SMS-COSMO/the1068readers>），后端不可达时页面会显示
+> 明确的错误空态与「重试」，不会回退到任何本地兜底数据。
 
 ---
 
@@ -18,7 +19,7 @@
 | `explore.html` | 第二章 · 星图：流星信息流（摊开的观察本）、星系（书架上的一格）、行星带（搜索 / 排序 / 筛选 / 加载更多）、星榜（藏书票） |
 | `submit.html` | 第三章 · 发射台：稿纸表单、借阅卡式的「我的投稿」、审核状态印章、星榜名次 |
 | `quiz.html` | 第四章 · 趣味问答：Emoji 猜书名 + 金句填空两种玩法，**每轮 15 题、题库 84 + 84 随机抽**，纯前端，成绩存本机 |
-| `book.html` | 第五章 · 查书：书名 / 作者 / ISBN 都能查。先看**百度百科**词条摘要（经同源 `/api/book` 代理，三级兜底），站里收录过的同时列出同学的书评 |
+| `book.html` | 第五章 · 查书：书名 / 作者 / ISBN 都能查。先看**百度百科**词条摘要（经后端 `GET /api/book?q=` 代理，三级兜底），站里收录过的同时列出同学的书评 |
 | `report.html` | 第六章 · 我的阅读报告：总阅读时长、连续天数、**7 枚荣耀勋章**（本机真实数据判定）、读过的书；一键生成 750×1334 朋友圈分享图 |
 | `post.html` | 行星详情：一整页书（首字下沉、大引号、图书卡、页边批注、评论）。动态详情页，链接形如 `post.html?id=<pid>`，不进 sitemap |
 | `404.html` | 「这一页被撕掉了」 |
@@ -52,15 +53,21 @@ npm run serve
 - `POST /api/post/publish`：发布书评，请求体 `{ title, category, book, content }`
 - `POST /api/post/{pid}/comment`：发布评论，请求体 `{ content }`
 - `GET /api/post/{pid}/like`、`GET /api/comment/{cid}/like`：点赞
+- `GET /api/me`：当前账号的数字 UID、昵称与权限（展示站用来读「我的投稿」、判定审核身份）
+- `GET /api/book?q=关键词`：百度百科只读检索代理（书名 / 作者 / ISBN 都走这里）
+- `GET /api/review/queue`、`GET /api/review/stats`、`POST /api/review/{pid}`：审核台的待审队列、统计与通过 / 驳回（需要 `review` 权限）
 
 **登录与令牌**：未登录时页面引导到 `{API_BASE}/login?redirect=<当前页>`；登录完成后后端回跳
 `<当前页>?token=<token>`，前端把 token 存进 `localStorage`（`rm-token`）、清掉地址栏里的 token，
-同源部署时顺手写一份 `client_token` Cookie；后续请求按 `config.js` 的 `AUTH.mode` 带凭证。
+后续请求按 `config.js` 的 `AUTH.mode` 带凭证。展示站与后端跨站部署，跨站 Cookie 会被部分浏览器
+按第三方 Cookie 拦掉，所以默认走 `AUTH.mode: 'bearer'`（`Authorization: Bearer <token>`）——
+后端 `getApiViewer` 同时接受 Cookie 与 Bearer，两种都通。
 
-**跨域前提**：站点在 GitHub Pages 上，后端必须允许站点来源跨域，否则浏览器会拦掉请求、页面进入错误空态。
-需要 `Access-Control-Allow-Origin`（带凭证时回显站点 Origin，不能是 `*`）、`Access-Control-Allow-Credentials: true`、
-`Access-Control-Allow-Methods: GET, POST, OPTIONS`、`Access-Control-Allow-Headers: Content-Type`，并正确响应 `OPTIONS` 预检；
-继续用 `AUTH.mode: 'cookie'` 时跨站 Cookie 还需 `SameSite=None; Secure`，也可以把 `AUTH.mode` 改成 `'bearer'` 或 `'query'`（由后端支持情况决定）。
+**跨域前提**：站点在 GitHub Pages（`https://sms-cosmo.github.io`），后端必须允许这个来源跨域，否则浏览器会拦掉请求、
+页面进入错误空态。后端 `server/middleware/cors.ts` 会按 `constants/index.ts` 的 `apiAllowedOrigins` 回显
+`Access-Control-Allow-Origin`（带凭证时不能是 `*`）、`Access-Control-Allow-Credentials: true`、
+`Access-Control-Allow-Methods: GET, POST, OPTIONS`、`Access-Control-Allow-Headers: Content-Type, Authorization`，
+并对所有 `/api/` 响应加 `Vary: Origin`、正确响应 `OPTIONS` 预检。
 
 **错误处理**：后端返回的 `message` 字段会完整展示给用户；HTTP 400 / 401 / 403 / 404 / 5xx 有对应的中文文案；
 401 引导登录，网络失败 / 超时给「重试」，页面进入错误空态而不是空白页。
@@ -92,7 +99,7 @@ npm run render    # 截图 + facts.json：8 个页面 × 360/768/1440，横向�
 
 `npm run test`（`tools/smoke.mjs`）覆盖：
 
-- **A 文件完整性**：9 个页面与 `functions/api/book.js` 在；已删除的页面 / 脚本 / 目录不再出现
+- **A 文件完整性**：9 个页面都在；已删除的页面 / 脚本 / 目录不再出现
 - **B 禁用词表清零**：全站 html / css / js / xml / md / functions 中旧功能相关词表命中数为 0（注释也算）
 - **C 无本地快照残留**：html / js / css / package.json 不再出现本地快照与旧数据通道词表
 - **D 契约一致**：解析 `api_from_backend.md`，在无网络沙箱里演练 `js/api.js`，核对端点、方法、请求体、分页上限
@@ -140,7 +147,6 @@ SHOT_QUERY='?api=http://127.0.0.1:4180' npm run render
 │   ├── powered.js        全站底部署名
 │   ├── book3d.js         首页 3D 书交互
 │   └── home.js  explore.js  submit.js  quiz.js  post.js  review.js
-├── functions/api/book.js 百度百科代理（三级兜底、零密钥）
 ├── data/quiz.json        趣味问答题库（emoji 84 条 + 金句填空 84 条）
 ├── assets/music/         12 首收录曲 mp3 + 6 秒分段（seg/）
 ├── fonts/                宋体 / 黑体子集（woff）
@@ -169,10 +175,10 @@ SHOT_QUERY='?api=http://127.0.0.1:4180' npm run render
 - **我的阅读报告**（`report.html` + `js/report.js`）：把本机数据汇总成总时长、连续天数、**7 枚勋章**、
   读过的书；一键生成 750×1334 竖版分享图（canvas 画，保存 / 复制文案 / 系统分享）。勋章口径全部按真实数据算，不造假。
 
-### 查书（`book.html` + `js/book.js` + `functions/api/book.js`）
+### 查书（`book.html` + `js/book.js` + 后端 `server/api/book.get.ts`）
 
-- 搜索框接受书名 / 作者 / ISBN；先经**同源 `/api/book`** 查百度百科，浏览器不直连（避免 CORS 与反爬）
-- Function 里三级兜底：`api/openapi/BaikeLemmaCardApi` → `/item/` HTML（桌面 UA）→ `wapbaike`（移动 UA），
+- 搜索框接受书名 / 作者 / ISBN；经**后端 `GET /api/book?q=`** 查百度百科，浏览器不直连（避免 CORS 与反爬）
+- 后端三级兜底：`api/openapi/BaikeLemmaCardApi` → `/item/` HTML（桌面 UA）→ `wapbaike`（移动 UA），
   6 秒总预算、10 分钟 isolate 缓存、q 去控制字符限 60 字、摘要 180 字、最多 6 条、**零密钥**
 - 同时在本机匹配站内书目：命中就显示「站内已有 N 篇书评」并给可点的书评；未收录也照常展示百科结果
 - 查不到或被反爬拦下时给明确的说明与「重试」，不会编造词条
@@ -186,18 +192,18 @@ SHOT_QUERY='?api=http://127.0.0.1:4180' npm run render
 
 ## 部署
 
-线上只有 **GitHub Pages**：<https://yykkxx.github.io/reading-month/>（`main` 分支根目录，push 后 30–90 秒重建）。
+线上只有 **GitHub Pages**：<https://sms-cosmo.github.io/the1068reading/>（`main` 分支根目录，push 后 30–90 秒重建）。
 Cloudflare Pages 实例已拆除，仓库里的 `_headers` 仅作历史保留（GitHub Pages 不读它）。
 
 - 站内 canonical / og:url / og:image、`sitemap.xml`、`robots.txt` 全部指向 GitHub Pages；
   换域名时要同步改这些位置。
 - 审核台在 GitHub Pages 上是 `/reading-month/review.html`（没有无扩展名重写）；靠「站内无链接 +
   页面 `noindex` meta」屏蔽索引，`robots.txt` 故意不写这个地址。
-- 页面只发同源 `/api/book` 与跨域后端请求；后端需要配好 CORS 与登录回跳，前端不代理其它第三方接口。
-- **GitHub Pages 不执行 Pages Functions**，所以备份站上的 `/api/book` 不可用：查书页会显示「百科代理没接上」与「重试」，
-  不会编造词条。完整查书需要部署到支持 Functions 的平台（原 Cloudflare Pages 实例已拆除，`functions/api/book.js` 保留备用）。
-- 审核台的审核人身份来自契约外的可选探测 `/api/me`（返回 `role: 'reviewer'`）；后端没有这个接口时，
-  登录后一律停在「当前账号没有审核权限」，属于预期行为。
+- 页面只发跨域后端请求（列表 / 详情 / 投稿 / 登录 / 百科代理 / 审核）；后端需要配好 CORS 与登录回跳白名单
+  （`constants/index.ts` 的 `apiAllowedOrigins` 里要有 `https://sms-cosmo.github.io`）。
+- 查书的百科代理在后端 `server/api/book.get.ts`（`server/utils/baike.ts`），GitHub Pages 上不再需要 Pages Functions。
+- 审核台的审核人身份来自 `/api/me` 返回的 `role` / `permissions`（含 `review` 即审核人）；
+  后端没部署这些端点时，页面会停在「接口未接入 / 当前账号没有审核权限」，属于预期降级。
 
 ## 许可
 
