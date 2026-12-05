@@ -2,7 +2,7 @@
  * ui.js —— 模板层与通用组件
  *
  * 所有插进 HTML 的文字必须走 RM.ui.esc()，不允许直接拼原始字符串。
- * 组件：行星 / 行星卡 / 评论 / 状态徽章 / 星系卡 / 星榜行 / 骨架 / 空态 /
+ * 组件：推荐 / 推荐卡 / 评论 / 状态徽章 / 分类卡 / 共鸣榜行 / 骨架 / 空态 /
  *      toast / modal / 顶栏与页脚绑定
  * ========================================================================== */
 (function () {
@@ -65,7 +65,7 @@
 
   /* ---------------- 图标（线性、1.6 描边） ---------------- */
   const ICONS = {
-    spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/>',
+    like: '<path d="M12 20.4S4 15.6 4 10.4A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 8 2.8c0 5.2-8 10-8 10Z"/>',
     comment: '<path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6.5A8 8 0 0 1 11 4h2a8 8 0 0 1 8 8Z"/>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
@@ -73,8 +73,6 @@
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     check: '<path d="M4 12l5 5L20 6"/>',
     x: '<path d="M7 7l10 10M17 7L7 17"/>',
-    rocket: '<path d="M12 3c3 1 5 4 5 8l-2.5 5.5L12 15l-2.5 1.5L7 11c0-4 2-7 5-8Z"/><path d="M9.5 16.5 7 19M14.5 16.5 17 19"/><circle cx="12" cy="9" r="1.6"/>',
-    orbit: '<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(-24 12 12)"/>',
     ticket: '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v1a2.5 2.5 0 0 0 0 5v1A2.5 2.5 0 0 1 18.5 18h-13A2.5 2.5 0 0 1 3 15.5v-1a2.5 2.5 0 0 0 0-5Z"/><path d="M12 7v10" stroke-dasharray="2 3"/>',
     book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15.5A2.5 2.5 0 0 0 16.5 21H6.5"/><path d="M4 5.5V18"/>',
     user: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
@@ -82,7 +80,6 @@
     grid: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
     send: '<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-8-8-4Z"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3.2 2"/>',
-    star: '<path d="m12 4 2.6 5.5 6 .8-4.4 4.2 1.1 5.9L12 17.6 6.7 20.4l1.1-5.9L3.4 10.3l6-.8Z"/>',
     filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
     refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>',
     alert: '<path d="M12 4 2.5 20h19L12 4Z"/><path d="M12 10v4M12 17.2v.2"/>',
@@ -94,7 +91,7 @@
       'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
   }
 
-  /* ---------------- 行星 ---------------- */
+  /* ---------------- 圆形装饰（推荐卡上的书脊圆章） ---------------- */
   function planet(seed, hue, size, opts) {
     opts = opts || {};
     const h = hash(seed);
@@ -113,15 +110,15 @@
     const s = post && post.status;
     if (s === 'pending') return '<span class="chip chip--pending">' + icon('clock') + '审核中</span>';
     if (s === 'rejected') return '<span class="chip chip--bad">' + icon('x') + '未通过</span>';
-    return '<span class="chip chip--ok">' + icon('check') + '已上线</span>';
+    return '<span class="chip chip--ok">' + icon('check') + '已上架</span>';
   }
   function galaxyChip(category, small) {
     const g = CFG.galaxyOf(category);
     return '<span class="chip chip--galaxy' + (small ? ' chip--sm' : '') + '" style="--hue:' + g.hue + '">' +
-      '<span class="dot"></span>' + esc(g.name) + '星系</span>';
+      '<span class="dot"></span>' + esc(g.name) + '</span>';
   }
 
-  /* ---------------- 行星卡 ---------------- */
+  /* ---------------- 推荐卡 ---------------- */
   function postCard(post, opts) {
     opts = opts || {};
     const g = post.galaxy || CFG.galaxyOf(post.category);
@@ -149,11 +146,11 @@
         '</a>' +
         '<div class="pcard__foot">' +
           '<button type="button" class="like js-like" data-pid="' + esc(post.id) + '"' +
-            ' aria-label="点亮这颗行星，当前 ' + num(post.likeCount) + ' 次共鸣"' +
+            ' aria-label="给这条推荐送出共鸣，当前 ' + num(post.likeCount) + ' 次共鸣"' +
             (post.liked ? ' data-liked="1" aria-pressed="true"' : ' aria-pressed="false"') + '>' +
-            icon('spark') + '<span class="like__num">' + num(post.likeCount) + '</span>' +
+            icon('like') + '<span class="like__num">' + num(post.likeCount) + '</span>' +
             '<span class="like__label">共鸣</span></button>' +
-          '<a class="foot-link" href="' + href + '#comments">' + icon('comment') + num(post.commentCount) + ' 条观测记录</a>' +
+          '<a class="foot-link" href="' + href + '#comments">' + icon('comment') + num(post.commentCount) + ' 条评论</a>' +
           '<span class="foot-item">' + icon('eye') + num(post.viewCount) + '</span>' +
         '</div>' +
       '</article>';
@@ -170,12 +167,12 @@
           '<p class="comment__text">' + esc(c.content) + '</p>' +
           '<button type="button" class="comment__like js-clike" data-cid="' + esc(c.id) + '"' +
             (c.liked ? ' data-liked="1" aria-pressed="true"' : ' aria-pressed="false"') + '>' +
-            icon('spark') + '<span>' + num(c.likeCount) + '</span></button>' +
+            icon('like') + '<span>' + num(c.likeCount) + '</span></button>' +
         '</div>' +
       '</li>';
   }
 
-  /* ---------------- 星系卡 ---------------- */
+  /* ---------------- 分类卡 ---------------- */
   function galaxyCard(g, count, opts) {
     opts = opts || {};
     const active = opts.active ? ' is-active' : '';
@@ -184,10 +181,10 @@
         '<span class="gcard__neb" aria-hidden="true"></span>' +
         '<span class="gcard__body">' +
           '<span class="gcard__en">' + esc(g.en) + '</span>' +
-          '<span class="gcard__name">' + esc(g.name) + '星系</span>' +
+          '<span class="gcard__name">' + esc(g.name) + '</span>' +
           '<span class="gcard__blurb">' + esc(g.blurb) + '</span>' +
         '</span>' +
-        '<span class="gcard__count">' + (count == null ? '—' : num(count)) + ' 颗行星</span>' +
+        '<span class="gcard__count">' + (count == null ? '—' : num(count)) + ' 条推荐</span>' +
       '</button>';
   }
 
@@ -200,8 +197,8 @@
   function empty(opts) {
     opts = opts || {};
     return '<div class="empty">' +
-      '<span class="empty__ico">' + icon(opts.icon || 'orbit') + '</span>' +
-      '<p class="empty__title">' + esc(opts.title || '这里还没有行星') + '</p>' +
+      '<span class="empty__ico">' + icon(opts.icon || 'book') + '</span>' +
+      '<p class="empty__title">' + esc(opts.title || '这里还没有推荐') + '</p>' +
       (opts.desc ? '<p class="empty__desc">' + esc(opts.desc) + '</p>' : '') +
       (opts.action ? '<a class="btn btn--ghost" href="' + esc(opts.action.href) + '">' + esc(opts.action.label) + '</a>' : '') +
       '</div>';
@@ -232,7 +229,7 @@
     const host = ensureToastHost();
     const el = document.createElement('div');
     el.className = 'toast toast--' + (kind || 'info');
-    el.innerHTML = '<span class="toast__ico">' + icon(kind === 'ok' ? 'check' : kind === 'error' || kind === 'warn' ? 'alert' : 'star') + '</span>' +
+    el.innerHTML = '<span class="toast__ico">' + icon(kind === 'ok' ? 'check' : kind === 'error' || kind === 'warn' ? 'alert' : 'book') + '</span>' +
       '<span class="toast__text">' + esc(message) + '</span>';
     host.appendChild(el);
     requestAnimationFrame(function () { el.classList.add('is-in'); });
@@ -303,7 +300,7 @@
       el.textContent = user ? user.name : '登录';
     });
     document.querySelectorAll('.js-auth-state').forEach(function (el) {
-      el.setAttribute('data-state', user ? (user.role === 'reviewer' ? 'reviewer' : 'reader') : 'guest');
+      el.setAttribute('data-state', user ? 'reader' : 'guest');
       el.classList.toggle('is-in', !!user);
     });
   }
@@ -311,7 +308,7 @@
   function bindChrome() {
     paintAuth();
 
-    /* 星野画布：页面只要放 <canvas data-sky> 就会自动跑起来，参数用 data-* 调 */
+    /* 背景画布：页面只要放 <canvas data-sky> 就会自动跑起来，参数用 data-* 调 */
     document.querySelectorAll('[data-sky]').forEach(function (canvas) {
       if (canvas.dataset.skyReady || !window.RM.fx) return;
       canvas.dataset.skyReady = '1';
@@ -337,16 +334,16 @@
       box.className = 'account-card';
       box.innerHTML =
         '<p class="account-card__name">' + esc(user.name) + '</p>' +
-        '<p class="account-card__role">' + (user.role === 'reviewer' ? '审核人' : '投稿人 · 可投稿与点赞') + '</p>' +
+        '<p class="account-card__role">投稿人 · 可投稿与共鸣</p>' +
         '<div class="account-card__acts">' +
           '<button type="button" class="btn btn--ghost btn--sm" data-act="logout">退出登录</button>' +
         '</div>';
-      const m = modal({ title: '观测员身份', body: box });
+      const m = modal({ title: '读者身份', body: box });
       box.addEventListener('click', function (ev) {
         if (ev.target.closest('[data-act="logout"]')) {
           auth.logout();
           m.close();
-          toast('已退出观测站', 'info');
+          toast('已退出登录', 'info');
         }
       });
     });

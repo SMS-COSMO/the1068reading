@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script>try{if(localStorage.getItem('rm-theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f8f3e7">
 <meta name="robots" content="noindex">
 <title>这一页被撕掉了 · COSMO 读书月</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffffff'/%3E%3Cpath d='M31 20c-5-2.6-10.5-2.6-15-1.6v26c4.5-1 10-1 15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M33 20c5-2.6 10.5-2.6 15-1.6v26c-4.5-1-10-1-15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M32 20v26' stroke='%23ffffff' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
@@ -41,6 +43,8 @@
 <link rel="stylesheet" href="css/fx-extra.css">
 <link rel="stylesheet" href="css/page-tour.css">
 <link rel="stylesheet" href="css/page-clock.css">
+<link rel="stylesheet" href="css/backend.css">
+<script src="js/theme.js" defer></script>
 </head>
 <body>
   <main class="lost">
@@ -52,9 +56,9 @@
     </div>
     <p class="pagenum">第 404 页</p>
     <h1 class="lost__title">这一页被撕掉了</h1>
-    <p class="lost__text">你要找的那本书、那颗行星、那条推荐语，都不在这本册子里了。链接可能被收回，或者页码抄错了一位。</p>
+    <p class="lost__text">你要找的那本书、那条推荐语，都不在这本册子里了。链接可能被收回，或者页码抄错了一位。</p>
     <div class="lost__acts">
-      <a class="btn btn--primary" href="explore.html">去星图找找</a>
+      <a class="btn btn--primary" href="explore.html">去推荐页找找</a>
       <a class="btn btn--ghost" href="./">回到目录</a>
     </div>
     <p class="lost__note">LOST PAGE · 找不到的东西，通常在第 0 章</p>

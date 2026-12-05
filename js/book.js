@@ -374,7 +374,7 @@
       block.appendChild(ul);
 
       if (posts.length > SITE_MAX) {
-        const more = make('a', 'bk-hit__more', '还有 ' + (posts.length - SITE_MAX) + ' 篇，去星图看全部 →');
+        const more = make('a', 'bk-hit__more', '还有 ' + (posts.length - SITE_MAX) + ' 篇，去推荐页看全部 →');
         more.href = 'explore.html?q=' + encodeURIComponent(item.title || state.q);
         block.appendChild(more);
       }
@@ -382,13 +382,13 @@
     } else if (state.site) {
       /* 站内书目取到了，但这本书没人写过 */
       const none = make('div', 'bk-hit__none');
-      none.appendChild(icon('orbit'));
+      none.appendChild(icon('book'));
       const span = make('span');
       span.appendChild(document.createTextNode('站里还没收录这本书，欢迎去 '));
       const a = make('a', '', '投稿推荐语');
       a.href = 'submit.html';
       span.appendChild(a);
-      span.appendChild(document.createTextNode('，让它也变成一颗行星。'));
+      span.appendChild(document.createTextNode('，让更多读者看到它。'));
       none.appendChild(span);
       li.appendChild(none);
     }
@@ -411,7 +411,7 @@
     return noticeNode('warn', '站内书目暂时取不到',
       '校园接口连不上，所以「站内已有 N 篇书评」这一块先空着；百科结果本身照常能查。',
       [
-        { href: 'explore.html', label: '去星图翻翻' },
+        { href: 'explore.html', label: '去推荐页翻翻' },
       ]);
   }
 
@@ -498,17 +498,17 @@
 
     if (!payload) {
       showState(noticeNode('warn', '百科代理没接上',
-        '后端没有响应百科代理（/api/book），或者网络暂时不通。稍后再试；也可以先回星图翻翻站内书评。',
+        '后端没有响应百科代理（/api/book），或者网络暂时不通。稍后再试；也可以先回推荐页翻翻站内书评。',
         [
           { label: '重试', act: 'retry', primary: true },
-          { href: 'explore.html', label: '去星图翻翻' },
+          { href: 'explore.html', label: '去推荐页翻翻' },
         ]));
       return;
     }
 
     if (reason === 'empty') {
       showState(emptyNode({
-        icon: 'orbit',
+        icon: 'search',
         title: '百科里没找到「' + q + '」',
         desc: msg || '换个书名、作者或 ISBN 试试。',
         suggests: SUGGESTS,

@@ -1,5 +1,5 @@
 /* ==========================================================================
- * post.js —— 行星详情页（一篇推荐语）
+ * post.js —— 推荐详情页（一篇推荐语）
  *
  * 数据：RM.api.getPost(id) / feed({sort:'hot',page:1}) / likePost / likeComment / publishComment
  * 渲染：全部走 RM.ui 组件，插入 HTML 的文字一律 RM.ui.esc()
@@ -103,7 +103,7 @@
 
   function proseHtml(blocks, dropcap) {
     if (!blocks.length) {
-      return '<p class="post-prose__none">' + esc('作者只点亮了这颗行星，没有留下正文。') + '</p>';
+      return '<p class="post-prose__none">' + esc('作者只留下了推荐语，没有留下正文。') + '</p>';
     }
     return blocks.map(function (t, i) {
       const cls = (dropcap && i === 0) ? ' class="dropcap"' : '';
@@ -126,7 +126,7 @@
     let bars = '';
     for (let i = 0; i < 6; i++) bars += '<span class="skel"></span>';
     root.innerHTML =
-      pageHeadHtml('PLANET / …', PATHS.explore) +
+      pageHeadHtml('RECOMMENDATION / …', PATHS.explore) +
       '<div class="wrap post-skel" aria-hidden="true">' +
         '<div class="skel-card sheet">' +
           '<span class="skel skel--orb"></span>' +
@@ -141,7 +141,7 @@
   function pageHeadHtml(label, backHref) {
     return '<section class="page-head">' +
         '<div class="wrap page-head__bar">' +
-          '<a class="post-back" href="' + esc(backHref || PATHS.explore) + '">← 返回星图</a>' +
+          '<a class="post-back" href="' + esc(backHref || PATHS.explore) + '">← 返回推荐</a>' +
           '<p class="chap"><span class="chap__no">00</span>' + esc(label) + '</p>' +
         '</div>' +
       '</section>';
@@ -183,24 +183,24 @@
   }
 
   function renderMissing() {
-    document.title = '这颗行星不存在 | COSMO 读书月';
-    setContent('meta[name="description"]', '这个链接指向的行星可能已被作者收回，或者链接不完整。回到星图重新找一颗。');
+    document.title = '这条推荐不存在 | COSMO 读书月';
+    setContent('meta[name="description"]', '这个链接指向的推荐可能已被作者收回，或者链接不完整。回到推荐页重新找一条。');
     root.setAttribute('aria-busy', 'false');
-    root.innerHTML = pageHeadHtml('PLANET / 404') +
+    root.innerHTML = pageHeadHtml('RECOMMENDATION / 404') +
       '<div class="wrap">' +
         emptyBookHtml({
           page: '404',
           title: '这一页被撕掉了',
-          desc: '这颗行星可能已被作者收回，或者链接少写了一截。去星图里重新找一本想读的书。',
+          desc: '这条推荐可能已被作者收回，或者链接少写了一截。去推荐页里重新找一本想读的书。',
           href: PATHS.explore,
-          label: '回到星图',
+          label: '回到推荐',
         }) +
       '</div>';
     RM.fx.reveal(document);
   }
 
   function renderError(err) {
-    document.title = '信号中断 | COSMO 读书月';
+    document.title = '推荐数据加载失败 | COSMO 读书月';
     const needLogin = !!err && Number(err.status) === 401;
     const opts = needLogin
       ? {
@@ -218,11 +218,11 @@
           label: '重试',
         };
     root.setAttribute('aria-busy', 'false');
-    root.innerHTML = pageHeadHtml('PLANET / SIGNAL LOST') +
+    root.innerHTML = pageHeadHtml('RECOMMENDATION / LOAD FAILED') +
       '<div class="wrap">' +
         emptyBookHtml(opts) +
         '<p class="wrap muted tiny" style="margin-top:-8px">' +
-          '<a href="' + PATHS.explore + '">或者先回星图</a></p>' +
+          '<a href="' + PATHS.explore + '">或者先回推荐页</a></p>' +
       '</div>';
     const retry = root.querySelector('.js-retry');
     if (retry) retry.addEventListener('click', function () { retryLoad(); });
@@ -244,9 +244,9 @@
       return '<div class="post-notice post-notice--pending" role="status">' +
           '<span class="stamp stamp--pending">待审</span>' +
           '<div class="marginalia post-notice__body">' +
-            '<p class="post-notice__title">这颗行星正在审核中，只有你自己能看到</p>' +
+            '<p class="post-notice__title">这条推荐正在审核中，只有你自己能看到</p>' +
             '<p class="post-notice__text">' +
-              esc('审核通过后它会出现在星图里；在那之前，只有拿着这个链接的你能读到它。') +
+              esc('审核通过后它会出现在推荐页；在那之前，只有拿着这个链接的你能读到它。') +
             '</p>' +
           '</div>' +
         '</div>';
@@ -258,7 +258,7 @@
       return '<div class="post-notice post-notice--rejected" role="status">' +
           '<span class="stamp stamp--bad">退稿</span>' +
           '<div class="marginalia post-notice__body">' +
-            '<p class="post-notice__title">这颗行星没能入轨</p>' +
+            '<p class="post-notice__title">这条推荐没通过审核</p>' +
             '<p class="post-notice__text">' + esc(reason) + '</p>' +
             '<a class="post-notice__link" href="' + esc(PATHS.submit) + '#mine">回去修改 →</a>' +
           '</div>' +
@@ -267,18 +267,18 @@
     return '';
   }
 
-  /* 点亮 / 分享：做成两枚夹在页脚的书签 */
+  /* 共鸣 / 分享：做成两枚夹在页脚的书签 */
   function actsHtml(p) {
     const liked = p.liked ? ' data-liked="1" aria-pressed="true"' : ' aria-pressed="false"';
     return '<div class="post-acts">' +
         '<p class="post-acts__caption marginalia">读到这儿，给这一页夹一枚书签</p>' +
         '<button type="button" class="like js-like"' + liked + '>' +
-          UI.icon('spark') +
+          UI.icon('like') +
           '<span class="like__num">' + esc(UI.num(p.likeCount)) + '</span>' +
           '<span class="like__label">共鸣</span>' +
         '</button>' +
         '<button type="button" class="btn btn--ghost js-share">' + UI.icon('send') + '分享</button>' +
-        '<span class="post-acts__note">共 ' + esc(UI.num(comments.length)) + ' 条观测记录</span>' +
+        '<span class="post-acts__note">共 ' + esc(UI.num(comments.length)) + ' 条评论</span>' +
       '</div>';
   }
 
@@ -296,11 +296,11 @@
   }
 
   function commentsHtml(pageNo) {
-    return '<section class="post-comments" id="comments" aria-label="观测记录">' +
+    return '<section class="post-comments" id="comments" aria-label="评论">' +
         '<header class="post-comments__head">' +
           '<div>' +
-            '<p class="chap"><span class="chap__no">03</span>OBSERVATION LOG · 观测记录</p>' +
-            '<h2 class="post-section__title">观测记录 ' +
+            '<p class="chap"><span class="chap__no">03</span>COMMENTS · 评论</p>' +
+            '<h2 class="post-section__title">评论 ' +
               '<span class="post-comments__count">/ <span id="cmtCount">' + esc(comments.length) + '</span> 条</span>' +
             '</h2>' +
           '</div>' +
@@ -369,9 +369,9 @@
               fact('作者', esc(book.author || '—')) +
               fact('出版', esc(book.publisher || '—')) +
               fact('ISBN', esc(book.isbn || '—')) +
-              fact('星系',
+              fact('分类',
                 '<span class="chip chip--galaxy chip--sm" style="--hue:' + g.hue + '">' +
-                  '<span class="dot"></span>' + esc(g.name) + '星系</span>') +
+                  '<span class="dot"></span>' + esc(g.name) + '</span>') +
               fact('推荐人', esc(p.author.name)) +
             '</div>' +
           '</div>' +
@@ -381,7 +381,7 @@
         '<p class="chap"><span class="chap__no">02</span>EX LIBRIS · 借阅记录</p>' +
         '<div class="post-stats">' +
           miniStat('RESONANCE', '共鸣', p.likeCount, 'statLikes') +
-          miniStat('LOGS', '观测记录', comments.length, 'statComments') +
+          miniStat('LOGS', '评论', comments.length, 'statComments') +
           miniStat('VIEWS', '浏览', p.viewCount, 'statViews') +
         '</div>' +
         '<div id="nearBlock"></div>' +
@@ -400,7 +400,7 @@
     root.setAttribute('aria-busy', 'false');
 
     const g = p.galaxy || RM.galaxyOf(p.category);
-    /* 只有预设星系才带 ?g= 参数，未知分类回纯星图，免得星图被筛成空 */
+    /* 只有预设分类才带 ?g= 参数，未知分类回纯推荐页，免得列表被筛成空 */
     const gKnown = RM.GALAXIES.some(function (x) { return x.id === g.id; });
     const backHref = PATHS.explore + (gKnown ? '?g=' + encodeURIComponent(g.id) : '');
     const book = p.book || {};
@@ -422,10 +422,10 @@
       (p.time ? UI.dateText(p.time) : '时间未知');
 
     root.innerHTML =
-      pageHeadHtml('PLANET / NO.' + p.id, backHref) +
+      pageHeadHtml('RECOMMENDATION / NO.' + p.id, backHref) +
       '<div class="wrap post-layout">' +
         '<article class="post-main">' +
-          '<section class="sheet sheet--ruled dogear post-sheet" data-reveal>' +
+          '<section class="sheet sheet--ruled post-sheet" data-reveal>' +
             '<header class="post-hero">' +
               '<span class="post-hero__orb">' +
                 UI.planet(p.id, hueOf(p), null, { cls: 'planet--xl' }) +
@@ -445,7 +445,7 @@
               '<div class="post-submeta">' +
                 '<span class="meta-item">' + UI.icon('user') + '<b>' + esc(p.author.name) + '</b></span>' +
                 '<span class="meta-item">' + UI.icon('clock') + timeHtml + '</span>' +
-                '<span class="meta-item">' + UI.icon('eye') + esc(UI.num(p.viewCount)) + ' 次观测</span>' +
+                '<span class="meta-item">' + UI.icon('eye') + esc(UI.num(p.viewCount)) + ' 次浏览</span>' +
               '</div>' +
             '</header>' +
             noticeHtml(p) +
@@ -465,7 +465,7 @@
   }
 
   /* ======================================================================
-   * 同星系的其他行星
+   * 同分类的其他推荐
    * ==================================================================== */
   async function loadNearby(p) {
     const host = document.getElementById('nearBlock');
@@ -478,7 +478,7 @@
       if (!list.length) { host.remove(); return; }
       host.innerHTML =
         '<div class="rule-orn post-near__orn" aria-hidden="true"><span class="rule-orn__mark">✦</span></div>' +
-        '<p class="chap">NEARBY · 同星系</p>' +
+        '<p class="chap">NEARBY · 同分类</p>' +
         '<ul class="post-near-list">' +
           list.map(function (x) {
             const gx = x.galaxy || RM.galaxyOf(x.category);
@@ -489,7 +489,7 @@
                   '<span class="post-near__book">《' + esc((x.book && x.book.name) || '未命名书籍') + '》</span>' +
                   '<span class="post-near__title">' + esc(x.title) + '</span>' +
                 '</span>' +
-                '<span class="post-near__likes">' + UI.icon('spark') + esc(UI.num(x.likeCount)) + '</span>' +
+                '<span class="post-near__likes">' + UI.icon('like') + esc(UI.num(x.likeCount)) + '</span>' +
               '</a>' +
             '</li>';
           }).join('') +
@@ -501,7 +501,7 @@
   }
 
   /* ======================================================================
-   * 观测记录：刷新 / 提交
+   * 评论：刷新 / 提交
    * ==================================================================== */
   function paintComments() {
     const host = document.getElementById('cmtListHost');
@@ -510,7 +510,7 @@
     const statEl = document.getElementById('statComments');
     if (host) host.innerHTML = commentsListHtml();
     if (countEl) countEl.textContent = String(comments.length);
-    if (noteEl) noteEl.textContent = '共 ' + UI.num(comments.length) + ' 条观测记录';
+    if (noteEl) noteEl.textContent = '共 ' + UI.num(comments.length) + ' 条评论';
     if (statEl) statEl.textContent = UI.num(comments.length);
     if (post) post.commentCount = comments.length;
   }
@@ -553,14 +553,14 @@
   }
 
   /* ======================================================================
-   * 点亮
+   * 共鸣
    * ==================================================================== */
   async function onPostLike(btn) {
     if (!post) return;
-    if (post.liked) { UI.toast('已经点亮过了', 'info'); return; }
+    if (post.liked) { UI.toast('已经送过共鸣了', 'info'); return; }
     if (likeBusy) return;
     if (!RM.auth.isLoggedIn()) {
-      const ok = await RM.auth.requireLogin({ reason: '登录后才能点亮行星' });
+      const ok = await RM.auth.requireLogin({ reason: '登录后才能送出共鸣' });
       if (!ok) return;
     }
     likeBusy = true;
@@ -575,10 +575,10 @@
       if (numEl) numEl.textContent = UI.num(post.likeCount);
       const statEl = document.getElementById('statLikes');
       if (statEl) statEl.textContent = UI.num(post.likeCount);
-      toastOnce('已点亮，这颗行星亮了一点', 'ok');
+      toastOnce('已送出共鸣', 'ok');
     } catch (err) {
       if (handleAuthFailure(err)) return;
-      UI.toast((err && err.message) || '点亮失败，稍后再试', 'error');
+      UI.toast((err && err.message) || '共鸣没送出去，稍后再试', 'error');
     } finally {
       likeBusy = false;
       btn.disabled = false;
@@ -588,7 +588,7 @@
   async function onCommentLike(btn) {
     const cid = btn.getAttribute('data-cid');
     const target = comments.filter(function (c) { return String(c.id) === String(cid); })[0];
-    if (target && target.liked) { UI.toast('已经点亮过了', 'info'); return; }
+    if (target && target.liked) { UI.toast('已经送过共鸣了', 'info'); return; }
     if (!RM.auth.isLoggedIn()) {
       const ok = await RM.auth.requireLogin({ reason: '登录后才能给留言点赞' });
       if (!ok) return;
@@ -604,7 +604,7 @@
       btn.setAttribute('aria-pressed', 'true');
       const numEl = btn.querySelector('span');
       if (numEl && target) numEl.textContent = UI.num(target.likeCount);
-      toastOnce('已点亮这条观测记录', 'ok');
+      toastOnce('已给这条评论送出共鸣', 'ok');
     } catch (err) {
       if (handleAuthFailure(err)) return;
       UI.toast((err && err.message) || '点赞没成功，稍后再试', 'error');

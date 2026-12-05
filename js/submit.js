@@ -1,8 +1,8 @@
 /* ==========================================================================
- * submit.js —— 投稿区（发射台）
+ * submit.js —— 投稿页
  *
- * 结构：登录门禁 → 投稿表单（星系单选 / 字数计数 / ISBN 弱校验）→ 成功态
- *       → 我的投稿（状态筛选 + 驳回原因 + 星榜名次）→ 个人位置
+ * 结构：登录门禁 → 投稿表单（分类单选 / 字数计数 / ISBN 弱校验）→ 成功态
+ *       → 我的投稿（状态筛选 + 驳回原因 + 共鸣榜名次）→ 个人位置
  *
  * 数据只走 RM.api.*，文字一律 RM.ui.esc()，错误一律 toast，不 alert。
  * ========================================================================== */
@@ -24,7 +24,7 @@
   const TABS = [
     { id: 'all', label: '全部' },
     { id: 'pending', label: '审核中' },
-    { id: 'approved', label: '已上线' },
+    { id: 'approved', label: '已上架' },
     { id: 'rejected', label: '未通过' },
   ];
 
@@ -41,14 +41,14 @@
   function $(id) { return document.getElementById(id); }
 
   /* ======================================================================
-   * 星系单选
+   * 分类单选
    * ==================================================================== */
   function renderGalaxies() {
     el.picker.innerHTML = RM.GALAXIES.map(function (g) {
       return '<button type="button" class="chip chip--galaxy" style="--hue:' + g.hue + '"' +
         ' data-galaxy="' + UI.esc(g.name) + '" aria-pressed="false"' +
         ' title="' + UI.esc(g.blurb) + '">' +
-        '<span class="dot"></span>' + UI.esc(g.name) + '星系</button>';
+        '<span class="dot"></span>' + UI.esc(g.name) + '</button>';
     }).join('');
   }
 
@@ -81,9 +81,9 @@
     el.bodyCounter.textContent = b + ' / ' + MAX_BODY;
     el.bodyCounter.classList.toggle('is-low', b < MIN_BODY);
 
-    if (b === 0) el.bodyHint.textContent = '至少 20 字才能点亮';
-    else if (b < MIN_BODY) el.bodyHint.textContent = '还差 ' + (MIN_BODY - b) + ' 字才能点亮';
-    else el.bodyHint.textContent = '长度够点亮了，可以发射';
+    if (b === 0) el.bodyHint.textContent = '至少 20 字才能提交';
+    else if (b < MIN_BODY) el.bodyHint.textContent = '还差 ' + (MIN_BODY - b) + ' 字才能提交';
+    else el.bodyHint.textContent = '长度够了，可以提交';
     el.bodyHint.classList.toggle('is-low', b > 0 && b < MIN_BODY);
 
     if (!state.submitting) el.submitBtn.disabled = b < MIN_BODY;
@@ -91,7 +91,7 @@
 
   function setBusy(busy) {
     state.submitting = busy;
-    el.submitLabel.textContent = busy ? '发射中…' : '发射 · 提交审核';
+    el.submitLabel.textContent = busy ? '提交中…' : '提交推荐';
     el.submitBtn.classList.toggle('is-busy', busy);
     el.submitBtn.disabled = busy || el.body.value.trim().length < MIN_BODY;
     el.form.setAttribute('aria-busy', busy ? 'true' : 'false');
@@ -122,7 +122,7 @@
     const content = el.body.value.trim();
 
     if (!bookName) {
-      UI.toast('请填写书名，行星得先有个名字', 'error');
+      UI.toast('请填写书名', 'error');
       focusField(el.book);
       return;
     }
@@ -144,7 +144,7 @@
       return;
     }
     if (!state.galaxy) {
-      UI.toast('先给这本书选一个星系，只能选一个', 'error');
+      UI.toast('先给这本书选一个分类，只能选一个', 'error');
       if (el.picker.scrollIntoView) el.picker.scrollIntoView({ block: 'center' });
       return;
     }
@@ -159,13 +159,13 @@
       return;
     }
     if (content.length < MIN_BODY) {
-      UI.toast('推荐语至少写 20 个字，不然行星点不亮', 'error');
+      UI.toast('推荐语至少写 20 个字', 'error');
       focusField(el.body);
       return;
     }
 
     if (!RM.auth.isLoggedIn()) saveDraft();
-    const logged = await RM.auth.requireLogin({ reason: '登录后才能把推荐语发射出去' });
+    const logged = await RM.auth.requireLogin({ reason: '登录后才能投稿' });
     if (!logged) return;
 
     setBusy(true);
@@ -177,10 +177,10 @@
         content: content,
       });
       showSuccess(post, bookName);
-      UI.toast('已发射，推荐语进入待审轨道', 'ok');
+      UI.toast('已提交，推荐语进入待审核', 'ok');
       await refreshMine();
     } catch (err) {
-      UI.toast((err && err.message) || '发射失败，请稍后再试', 'error');
+      UI.toast((err && err.message) || '提交失败，请稍后再试', 'error');
     } finally {
       setBusy(false);
     }
@@ -191,7 +191,7 @@
     const seed = post && post.id ? post.id : 'post-' + Date.now();
     el.successOrb.innerHTML = UI.planet(seed, g.hue, 92, { ring: true });
     const name = (post && post.book && post.book.name) || bookName || '这本书';
-    el.successBook.textContent = '《' + name + '》 · ' + g.name + '星系 · 等待审核';
+    el.successBook.textContent = '《' + name + '》 · ' + g.name + ' · 等待审核';
 
     clearDraft();
     el.form.hidden = true;
@@ -237,11 +237,11 @@
     return { rank: hit.rank, total: ranks.length };
   }
 
-  /* 状态章：审核中 / 已上线 / 未通过 —— 用印章而不是彩色药丸 */
+  /* 状态章：审核中 / 已上架 / 未通过 —— 用印章而不是彩色药丸 */
   function statusStamp(post) {
     if (post && post.status === 'pending') return '<span class="stamp stamp--pending" data-stamp-in>审核中</span>';
     if (post && post.status === 'rejected') return '<span class="stamp stamp--bad" data-stamp-in>未通过</span>';
-    return '<span class="stamp stamp--ok" data-stamp-in>已上线</span>';
+    return '<span class="stamp stamp--ok" data-stamp-in>已上架</span>';
   }
 
   /* 只取日期部分（索引卡卡头用） */
@@ -258,7 +258,7 @@
     const acts = [];
 
     if (post.status === 'pending') {
-      note = '<p class="mine-card__note marginalia">审核中，通过后会出现在星图。处理完之后这里的状态会更新。</p>';
+      note = '<p class="mine-card__note marginalia">审核中，通过后会出现在推荐页。处理完之后这里的状态会更新。</p>';
     } else if (post.status === 'rejected') {
       const reason = (post.reviewStatus && post.reviewStatus.reason) || '没有写明驳回原因，可以在线下找学习部查询。';
       note = '<div class="mine-card__reason marginalia" role="status">' +
@@ -269,9 +269,9 @@
       acts.push('<button type="button" class="btn btn--ghost btn--sm" data-refill="' + UI.esc(post.id) + '">照着改一版</button>');
     } else {
       note = rank
-        ? '<p class="mine-card__rank">' + UI.icon('star') + '星榜第 <b>' + UI.esc(rank.rank) + '</b> / 共 <b>' + UI.esc(rank.total) + '</b> 位</p>'
-        : '<p class="mine-card__rank">' + UI.icon('star') + '星榜还没收录这篇（星榜按共鸣数排序）</p>';
-      acts.push('<a class="btn btn--ghost btn--sm" href="' + RM.PATHS.post + '?id=' + encodeURIComponent(post.id) + '">查看行星</a>');
+        ? '<p class="mine-card__rank">' + UI.icon('like') + '共鸣榜第 <b>' + UI.esc(rank.rank) + '</b> / 共 <b>' + UI.esc(rank.total) + '</b> 位</p>'
+        : '<p class="mine-card__rank">' + UI.icon('like') + '共鸣榜还没收录这篇（共鸣榜按共鸣数排序）</p>';
+      acts.push('<a class="btn btn--ghost btn--sm" href="' + RM.PATHS.post + '?id=' + encodeURIComponent(post.id) + '">查看推荐</a>');
     }
 
     return '<article class="index-card mine-card" style="--hue:' + g.hue + '" data-id="' + UI.esc(post.id) + '">' +
@@ -285,8 +285,8 @@
       '<h3 class="mine-card__title">' + UI.esc(post.title) + '</h3>' +
       '<div class="mine-card__meta">' + UI.galaxyChip(post.category, true) +
         '<span class="meta-item">' + UI.icon('clock') + UI.esc(UI.timeText(post.time)) + '</span>' +
-        '<span class="meta-item">' + UI.icon('spark') + UI.num(post.likeCount) + ' 次共鸣</span>' +
-        '<span class="meta-item">' + UI.icon('comment') + UI.num(post.commentCount) + ' 条观测记录</span>' +
+        '<span class="meta-item">' + UI.icon('like') + UI.num(post.likeCount) + ' 次共鸣</span>' +
+        '<span class="meta-item">' + UI.icon('comment') + UI.num(post.commentCount) + ' 条评论</span>' +
       '</div>' +
       note +
       (acts.length ? '<div class="mine-card__acts">' + acts.join('') + '</div>' : '') +
@@ -311,7 +311,7 @@
       el.count.textContent = '未登录';
       el.list.innerHTML = UI.empty({
         title: '登录后能看到自己的投稿',
-        desc: '审核状态、驳回原因和名次都跟着你的观测员身份走。',
+        desc: '审核状态、驳回原因和名次都跟着你的读者身份走。',
         action: { href: '#authGate', label: '回到上面登录' },
       });
       paintMe(list);
@@ -320,11 +320,11 @@
     if (!state.loadedOnce) return;
 
     const shown = state.filter === 'all' ? list : list.filter(function (p) { return p.status === state.filter; });
-    el.count.textContent = '共 ' + list.length + ' 篇 · 已上线 ' + counts.approved + ' 篇';
+    el.count.textContent = '共 ' + list.length + ' 篇 · 已上架 ' + counts.approved + ' 篇';
     if (!shown.length) {
       el.list.innerHTML = UI.empty(list.length
         ? { title: '这个筛选下还没有稿子', desc: '换一个状态看看，或者去写一篇新的。', action: { href: '#top', label: '去写一篇' } }
-        : { title: '还没有投稿', desc: '写好第一篇推荐语，它就会排进待审轨道。', action: { href: '#top', label: '去写一篇' } });
+        : { title: '还没有投稿', desc: '写好第一篇推荐语，它就会进入待审核。', action: { href: '#top', label: '去写一篇' } });
       paintMe(list);
       return;
     }
@@ -398,7 +398,7 @@
     const me = RM.auth.user();
     if (!me) {
       el.me.innerHTML = '<div class="sheet sheet--ruled pf-me-guest">' +
-        '<p class="pf-me-guest__text marginalia">还没登录 · 登录后这里显示你的名字、投稿数、获赞和星榜最好名次。</p>' +
+        '<p class="pf-me-guest__text marginalia">还没登录 · 登录后这里显示你的名字、投稿数、共鸣数和共鸣榜最好名次。</p>' +
         '<a class="btn btn--ghost btn--sm" href="#authGate">去登录</a>' +
         '</div>';
       return;
@@ -412,26 +412,26 @@
     el.me.innerHTML =
       '<div class="exlibris me-exlibris">' +
         '<span class="ribbon ribbon--long me-exlibris__ribbon" aria-hidden="true"></span>' +
-        '<p class="exlibris__top">EX LIBRIS · 观测员藏书票</p>' +
+        '<p class="exlibris__top">EX LIBRIS · 读者藏书票</p>' +
         '<p class="exlibris__name">' + UI.esc(me.name) + '</p>' +
         '<p class="exlibris__line" aria-hidden="true"></p>' +
-        '<p class="exlibris__meta">' + (me.role === 'reviewer' ? '审核人' : '投稿人 · 可投稿与点赞') +
+        '<p class="exlibris__meta">投稿人 · 可投稿与共鸣' +
           (pending ? ' · 审核中 ' + pending + ' 篇' : '') + '</p>' +
         '<div class="me-stats">' +
           '<div class="index-card mini-stat">' +
             '<span class="index-card__head mini-stat__label">BOOKS · 投稿</span>' +
             '<span class="mini-stat__num">' + list.length + '</span>' +
-            '<span class="mini-stat__desc">已上线 ' + approved + ' 篇</span>' +
+            '<span class="mini-stat__desc">已上架 ' + approved + ' 篇</span>' +
           '</div>' +
           '<div class="index-card mini-stat">' +
             '<span class="index-card__head mini-stat__label">LIKES · 获赞</span>' +
             '<span class="mini-stat__num">' + UI.num(likes) + '</span>' +
-            '<span class="mini-stat__desc">读者点亮的共鸣</span>' +
+            '<span class="mini-stat__desc">读者送出的共鸣</span>' +
           '</div>' +
           '<div class="index-card mini-stat">' +
             '<span class="index-card__head mini-stat__label">RANK · 排名</span>' +
             '<span class="mini-stat__num num-mono">' + (best ? 'NO.' + UI.esc(best.rank) : '—') + '</span>' +
-            '<span class="mini-stat__desc">' + (best ? '星榜共 ' + UI.esc(best.total) + ' 位' : '还没入轨') + '</span>' +
+            '<span class="mini-stat__desc">' + (best ? '共鸣榜共 ' + UI.esc(best.total) + ' 位' : '还没上架') + '</span>' +
           '</div>' +
         '</div>' +
         '<div class="me-acts">' +
@@ -523,7 +523,7 @@
     el.form.hidden = false;
     if (el.form.scrollIntoView) el.form.scrollIntoView({ block: 'start' });
     paintMe(state.mine);
-    UI.toast('旧稿已填回表单，改完再发射一次', 'info');
+    UI.toast('旧稿已填回表单，改完再提交一次', 'info');
   }
 
   function bindMine() {

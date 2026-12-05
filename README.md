@@ -1,6 +1,6 @@
-# COSMO 读书月 · 把书读成一片星空
+# COSMO 读书月 · 把书读成一段旅程
 
-2026 校园读书月活动站。主题是 **「纸上星光」**：底色是米白纸、字是墨色、光是台灯的暖光，星图只作为纸上的墨点与淡彩；内容上 **一本书是一颗行星，书籍分类是一个星系，推荐语是行星的轨道**。
+2026 校园读书月活动站。视觉是米白纸底、墨色字与台灯的暖光，装饰只作为纸上的墨点与淡彩；内容上 **一本书是一个停靠点，推荐语是它留下的路标**。
 
 纯静态站点——没有构建步骤、没有运行时依赖、没有打包，把整个目录丢到任意静态服务器（GitHub Pages / OSS / CDN）就能跑。
 
@@ -16,17 +16,16 @@
 | 页面 | 说明 |
 | --- | --- |
 | `index.html` | 第一章 · 台灯下的书桌：可拖动、可翻开的 3D 书，图书馆索引卡数据条，目录（五个入口），卷首语，书架上的六本书（奖品），四步流程，阅读报告入口。底部固定一条**灯下音乐**播放条（全站每页都有，默认不播放） |
-| `explore.html` | 第二章 · 星图：流星信息流（摊开的观察本）、星系（书架上的一格）、行星带（搜索 / 排序 / 筛选 / 加载更多）、星榜（藏书票） |
-| `submit.html` | 第三章 · 发射台：稿纸表单、借阅卡式的「我的投稿」、审核状态印章、星榜名次 |
+| `explore.html` | 第二章 · 推荐：最新推荐（摊开的观察本）、分类书架（书架上的一格）、全部推荐（搜索 / 排序 / 筛选 / 加载更多）、共鸣榜（藏书票） |
+| `submit.html` | 第三章 · 投稿：稿纸表单、借阅卡式的「我的投稿」、审核状态印章、共鸣榜名次 |
 | `quiz.html` | 第四章 · 趣味问答：Emoji 猜书名 + 金句填空两种玩法，**每轮 15 题、题库 84 + 84 随机抽**，纯前端，成绩存本机 |
 | `book.html` | 第五章 · 查书：书名 / 作者 / ISBN 都能查。先看**百度百科**词条摘要（经后端 `GET /api/book?q=` 代理，三级兜底），站里收录过的同时列出同学的书评 |
 | `report.html` | 第六章 · 我的阅读报告：总阅读时长、连续天数、**7 枚荣耀勋章**（本机真实数据判定）、读过的书；一键生成 750×1334 朋友圈分享图 |
-| `post.html` | 行星详情：一整页书（首字下沉、大引号、图书卡、页边批注、评论）。动态详情页，链接形如 `post.html?id=<pid>`，不进 sitemap |
+| `post.html` | 推荐详情：一整页书（首字下沉、大引号、图书卡、页边批注、评论）。动态详情页，链接形如 `post.html?id=<pid>`，不进 sitemap |
 | `404.html` | 「这一页被撕掉了」 |
 
-> 审核台是**内部页**（`review.html`）：站内没有任何入口（导航、页脚、首页舱门、账号卡都没有链接），
-> 也不进 sitemap，只能由审核人直接访问固定地址。`robots.txt` 不写这个地址，索引屏蔽靠页面自带的
-> `noindex` meta 与历史 `_headers`（后者只对已拆除的 Cloudflare Pages 实例生效）。
+> 审核在**后端 Nuxt 后台**：`/admin/review-post`（书评）、`/admin/review-comment`（评论），走 tRPC。
+> 展示站不提供审核入口，前端只在「我的投稿」里展示审核状态。
 
 ## 快速开始
 
@@ -53,9 +52,8 @@ npm run serve
 - `POST /api/post/publish`：发布书评，请求体 `{ title, category, book, content }`
 - `POST /api/post/{pid}/comment`：发布评论，请求体 `{ content }`
 - `GET /api/post/{pid}/like`、`GET /api/comment/{cid}/like`：点赞
-- `GET /api/me`：当前账号的数字 UID、昵称与权限（展示站用来读「我的投稿」、判定审核身份）
+- `GET /api/me`：当前账号的数字 UID、昵称与权限（展示站用来显示昵称、读「我的投稿」）
 - `GET /api/book?q=关键词`：百度百科只读检索代理（书名 / 作者 / ISBN 都走这里）
-- `GET /api/review/queue`、`GET /api/review/stats`、`POST /api/review/{pid}`：审核台的待审队列、统计与通过 / 驳回（需要 `review` 权限）
 
 **登录与令牌**：未登录时页面引导到 `{API_BASE}/login?redirect=<当前页>`；登录完成后后端回跳
 `<当前页>?token=<token>`，前端把 token 存进 `localStorage`（`rm-token`）、清掉地址栏里的 token，
@@ -82,8 +80,7 @@ npm run serve
 ```
 
 `?api=<http(s) 地址>` 只覆盖后端根地址（记进 `sessionStorage`，同标签页内站内跳转不丢），
-不是另一套数据，请求的仍然是同一份契约。审核接口不在契约里，由 `review.html` 页内注入
-`window.RM.REVIEW_API`；`enabled=false` 时审核台显示「接口未接入」的说明，不会报未捕获错误。
+不是另一套数据，请求的仍然是同一份契约。审核走后端 Nuxt 后台的 tRPC，不在对外 REST 契约内，展示站不调用任何审核接口。
 
 趣味问答不依赖上面这套接口：题库是 `data/quiz.json`，成绩存 `localStorage`（`rm-quiz-v2`），
 断网也能玩；从旧版 `rm-quiz-v1` 自动迁移。
@@ -94,16 +91,16 @@ npm run serve
 npm run serve     # 静态服务器（支持 Range），默认 4173
 npm run test      # 静态契约测试：零依赖、零网络，A–F 全绿才算通过
 node tools/smoke.mjs --runtime   # 可选 G 组：起 serve.mjs + playwright-core，6 个主页面 × 360/390 溢出与 pageerror
-npm run render    # 截图 + facts.json：8 个页面 × 360/768/1440，横向溢出 / 控制台错误 / 小触点 / 文档高度
+npm run render    # 截图 + facts.json：7 个页面 × 360/768/1440，横向溢出 / 控制台错误 / 小触点 / 文档高度
 ```
 
 `npm run test`（`tools/smoke.mjs`）覆盖：
 
-- **A 文件完整性**：9 个页面都在；已删除的页面 / 脚本 / 目录不再出现
+- **A 文件完整性**：8 个页面都在；已删除的页面 / 脚本 / 目录（含已下线的审核台 `review.html` / `js/review.js`）不再出现
 - **B 禁用词表清零**：全站 html / css / js / xml / md / functions 中旧功能相关词表命中数为 0（注释也算）
 - **C 无本地快照残留**：html / js / css / package.json 不再出现本地快照与旧数据通道词表
 - **D 契约一致**：解析 `api_from_backend.md`，在无网络沙箱里演练 `js/api.js`，核对端点、方法、请求体、分页上限
-- **E 页面接线**：本地链接存在、导航 星图/投稿、页脚、章节号、sitemap / robots / `_headers`
+- **E 页面接线**：本地链接存在、导航 推荐/投稿、页脚、章节号、sitemap / robots / `_headers`
 - **F 前端约定**：脚本顺序、无写死数据、无外链资源、无内联兜底数据、题库 / 音乐 / 署名
 - **G 运行时可选项**：6 个主页面在 360 / 390 宽度零横向溢出、无 pageerror（后端不可用导致的网络错误已过滤）
 
@@ -120,12 +117,12 @@ SHOT_QUERY='?api=http://127.0.0.1:4180' npm run render
 ```
 .
 ├── index.html  explore.html  submit.html  quiz.html
-│   book.html  report.html  post.html  review.html  404.html
+│   book.html  report.html  post.html  404.html
 ├── sitemap.xml  robots.txt  _headers
 ├── css/
 │   ├── tokens.css        设计令牌（纸面 / 墨色 / 表面 / 墨线 / 字体 / 间距 / 动效）
 │   ├── base.css          重置、排版、纸感背景、布局、移动端与 WebView 兼容
-│   ├── components.css    按钮 / 徽章 / 面板 / 行星 / 卡片 / 星榜 / 表单 / 弹层…
+│   ├── components.css    按钮 / 徽章 / 面板 / 卡片 / 榜单 / 表单 / 弹层…
 │   ├── books.css         读书元素：摊开的书 / 书脊 / 书架 / 纸页 / 书签 / 印章 / 藏书票 / 目录 / 页码
 │   ├── page-home.css  page-explore.css  page-form.css  page-quiz.css  page-post.css
 │   │   page-book.css  page-report.css  music.css
@@ -133,11 +130,11 @@ SHOT_QUERY='?api=http://127.0.0.1:4180' npm run render
 │   ├── page-clock.css    阅读时钟（右下角小钟 + 纸面板 + 7 日柱状图）
 │   └── fx-extra.css      第 3 层细节动效（纸页轻翻 / 墨点淡入 / 按压感 / 光池呼吸）
 ├── js/
-│   ├── config.js         唯一配置入口（后端地址、登录参数、分页、活动周期、星系预设）
+│   ├── config.js         唯一配置入口（后端地址、登录参数、分页、活动周期、分类预设）
 │   ├── api.js            唯一数据出口（契约请求 + 归一化 + message 通道）
 │   ├── auth.js           登录态（跳转后端登录 / 回跳 token / Cookie / 401 引导）
-│   ├── ui.js             模板与组件（转义、行星、卡片、toast、modal、顶栏）
-│   ├── fx.js             视效（墨点星野 / 进场揭示 / 轨迹 / 数字滚动）
+│   ├── ui.js             模板与组件（转义、卡片、toast、modal、顶栏）
+│   ├── fx.js             视效（墨点淡入 / 进场揭示 / 轨迹 / 数字滚动）
 │   ├── shell.js          常驻播放器外壳（跨页连播不中断）
 │   ├── music.js          全站底栏播放条 + 播放详情
 │   ├── book.js           查书页（同源百科代理 + 站内书目匹配）
@@ -146,7 +143,7 @@ SHOT_QUERY='?api=http://127.0.0.1:4180' npm run render
 │   ├── clock.js          阅读时钟（本机计时 + 7 日柱状图，写 rm-reading-time）
 │   ├── powered.js        全站底部署名
 │   ├── book3d.js         首页 3D 书交互
-│   └── home.js  explore.js  submit.js  quiz.js  post.js  review.js
+│   └── home.js  explore.js  submit.js  quiz.js  post.js
 ├── data/quiz.json        趣味问答题库（emoji 84 条 + 金句填空 84 条）
 ├── assets/music/         12 首收录曲 mp3 + 6 秒分段（seg/）
 ├── fonts/                宋体 / 黑体子集（woff）
@@ -185,9 +182,9 @@ SHOT_QUERY='?api=http://127.0.0.1:4180' npm run render
 
 ## 设计
 
-- **纸上星光**：米白纸底 + 墨色字 + 台灯暖光 + 星系深墨彩；行星是纯 CSS 画的（渐变 + 纹理 + 光环 + 纸面接触阴影），不加图片、不加请求
+- **纸感**：米白纸底 + 墨色字 + 台灯暖光 + 分类深墨彩；装饰全部用纯 CSS 画（渐变 + 纹理 + 纸面接触阴影），不加图片、不加请求
 - **读书元素即组件**：`css/books.css` 提供 20 个造型组件（`.obook` `.book-spine` `.bookshelf` `.sheet` `.ribbon` `.stamp` `.exlibris` `.toc` `.pagenum` `.chap` `.quote-lead` `.rule-orn` `.marginalia` `.dropcap` `.lamp-pool` `.index-card`…）
-- **动效**：墨点星野、流星墨痕、书签丝带、行星漂浮、进场揭示，全部尊重 `prefers-reduced-motion`
+- **动效**：墨点淡入、书签丝带、进场揭示，全部尊重 `prefers-reduced-motion`
 - **移动端优先**：360px 起可用，触屏目标 ≥40px，输入框 16px，毛玻璃有实底降级，`100svh` 有 `100vh` 回落
 
 ## 部署
@@ -197,13 +194,9 @@ Cloudflare Pages 实例已拆除，仓库里的 `_headers` 仅作历史保留（
 
 - 站内 canonical / og:url / og:image、`sitemap.xml`、`robots.txt` 全部指向 GitHub Pages；
   换域名时要同步改这些位置。
-- 审核台在 GitHub Pages 上是 `/reading-month/review.html`（没有无扩展名重写）；靠「站内无链接 +
-  页面 `noindex` meta」屏蔽索引，`robots.txt` 故意不写这个地址。
-- 页面只发跨域后端请求（列表 / 详情 / 投稿 / 登录 / 百科代理 / 审核）；后端需要配好 CORS 与登录回跳白名单
+- 页面只发跨域后端请求（列表 / 详情 / 投稿 / 登录 / 百科代理）；后端需要配好 CORS 与登录回跳白名单
   （`constants/index.ts` 的 `apiAllowedOrigins` 里要有 `https://sms-cosmo.github.io`）。
 - 查书的百科代理在后端 `server/api/book.get.ts`（`server/utils/baike.ts`），GitHub Pages 上不再需要 Pages Functions。
-- 审核台的审核人身份来自 `/api/me` 返回的 `role` / `permissions`（含 `review` 即审核人）；
-  后端没部署这些端点时，页面会停在「接口未接入 / 当前账号没有审核权限」，属于预期降级。
 
 ## 许可
 

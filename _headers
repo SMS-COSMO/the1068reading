@@ -1,15 +1,10 @@
 # Cloudflare Pages 响应头
-# 审核台是内部页：不索引、不外传，任何站内导航都不链接它。
+# 站点只有公开页面：审核在后端 Nuxt 后台（/admin/review-post、/admin/review-comment），
+# 展示站没有审核台，也没有需要 noindex 的内部页。
 
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-
-/review
-  X-Robots-Tag: noindex, nofollow
-
-/review.html
-  X-Robots-Tag: noindex, nofollow
 
 # 音频是内容固定的静态资源（整首 mp3 与 6 s 分段都不会变），
 # 让浏览器和边缘长期缓存：回拖已听过的段落、重复访问都不再回源。

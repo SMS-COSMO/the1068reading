@@ -11,12 +11,12 @@
 
   /* ---------------- 奖品数据（书架上的六本书） ---------------- */
   const PRIZES = [
-    { name: '登船票根', en: 'BOARDING PASS', hue: 190, icon: 'ticket', desc: '副券撕下来就是你的观测员编号，背面印着本次航班。', cond: '投稿通过后领取' },
-    { name: '观测护目镜', en: 'GOGGLES', hue: 266, icon: 'eye', desc: '夜里读纸质书用的滤光镜片，给长期熬夜的人。', cond: '推荐语获赞 50+ 兑换' },
-    { name: '提词透卡', en: 'TELEPROMPTER', hue: 38, icon: 'star', desc: '把最喜欢的一句话印在透明卡上，夹在书里当签。', cond: '累计 3 篇通过审核' },
-    { name: '乘客牌卡套', en: 'PASSENGER CARD', hue: 12, icon: 'user', desc: '学生证尺寸，印着你的星际航班号和座位。', cond: '参加一次线下观测夜' },
-    { name: '标记书签', en: 'BEACON MARK', hue: 152, icon: 'book', desc: '登录标记形状的金属书签，夹在哪页哪页就是坐标。', cond: '在任意行星留言 3 条' },
-    { name: '观测手册', en: 'FIELD NOTES', hue: 210, icon: 'grid', desc: '封皮印着你的专属二维码，内页可以登记读过的书。', cond: '集齐 8 个星系' },
+    { name: '登船票根', en: 'BOARDING PASS', hue: 190, icon: 'ticket', desc: '副券撕下来就是你的读者编号，背面印着本届读书月。', cond: '投稿通过后领取' },
+    { name: '护目镜', en: 'GOGGLES', hue: 266, icon: 'eye', desc: '夜里读纸质书用的滤光镜片，给长期熬夜的人。', cond: '推荐语获得 50 次共鸣' },
+    { name: '提词透卡', en: 'TELEPROMPTER', hue: 38, icon: 'ticket', desc: '把最喜欢的一句话印在透明卡上，夹在书里当签。', cond: '累计 3 篇通过审核' },
+    { name: '乘客牌卡套', en: 'PASSENGER CARD', hue: 12, icon: 'user', desc: '学生证尺寸，印着你的读者编号。', cond: '参加一次线下读书夜' },
+    { name: '标记书签', en: 'BEACON MARK', hue: 152, icon: 'book', desc: '登录标记形状的金属书签，夹在哪页哪页就是读到这里。', cond: '在任意推荐下留言 3 条' },
+    { name: '阅读手册', en: 'FIELD NOTES', hue: 210, icon: 'grid', desc: '封皮印着你的专属二维码，内页可以登记读过的书。', cond: '集齐 8 个分类' },
   ];
 
   /* 书脊的胖瘦高矮：错开一点才像真的书架 */
@@ -129,13 +129,13 @@
     const dayMs = 86400000;
     if (now < start) {
       const days = Math.ceil((start - now) / dayMs);
-      clockEl.textContent = '距启航还有 ' + days + ' 天';
+      clockEl.textContent = '距开始还有 ' + days + ' 天';
     } else if (now <= end) {
       const day = Math.floor((now - start) / dayMs) + 1;
       const total = Math.floor((end - start) / dayMs) + 1;
-      clockEl.textContent = '观测站开放中 · 第 ' + day + '/' + total + ' 天';
+      clockEl.textContent = '读书月进行中 · 第 ' + day + '/' + total + ' 天';
     } else {
-      clockEl.textContent = '本届已闭舱，明年再会';
+      clockEl.textContent = '本届已结束，明年再会';
     }
   }
 
@@ -160,7 +160,7 @@
     } catch (err) {
       nodes.forEach(function (el) { if (el.textContent === '—') el.textContent = '—'; });
       if (heroPosts) heroPosts.textContent = '—';
-      UI.toast(err && err.message ? err.message : '星图数据暂时读不到', 'warn');
+      UI.toast(err && err.message ? err.message : '推荐数据暂时读不到', 'warn');
     }
   }
 

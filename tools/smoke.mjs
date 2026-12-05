@@ -14,11 +14,11 @@
  *   - 线上只剩 GitHub Pages：https://sms-cosmo.github.io/the1068reading/
  *
  * 断言分组：
- *   A 文件完整性：该有的 9 个 HTML 在；该删的 AI/mock 文件不在
+ *   A 文件完整性：该有的 8 个 HTML 在；该删的 AI/mock 文件、已下线的审核台都不在
  *   B 无 AI 残留：html / css / js / xml / md / functions 里 AI 词表命中数为 0
  *   C 无 Mock 残留：html / js / css / package.json 里演示模式词表命中数为 0
  *   D 契约一致：解析 api_from_backend.md；js/api.js 覆盖全部端点、方法、请求体、分页上限
- *   E 页面接线：本地链接存在、导航 星图/投稿、页脚、章节号、sitemap / robots / _headers
+ *   E 页面接线：本地链接存在、导航 推荐/投稿、页脚、章节号、sitemap / robots / _headers
  *   F 前端约定：脚本顺序、无写死 feed 数据、无外链、无内联假数据、题库 / 音乐 / 署名
  *   G 运行时可选项：6 个主页面 × 360/390 无横向溢出、无 pageerror（后端不可用导致的网络错误忽略）
  *
@@ -39,7 +39,7 @@ const CONTRACT = path.join(ROOT, 'api_from_backend.md');
 const RUNTIME = process.argv.includes('--runtime') || process.env.SMOKE_RUNTIME === '1';
 
 const GH = 'https://sms-cosmo.github.io/the1068reading/';
-const PAGES = ['index', 'explore', 'submit', 'quiz', 'book', 'report', 'post', 'review', '404'];
+const PAGES = ['index', 'explore', 'submit', 'quiz', 'book', 'report', 'post', '404'];
 const CHAPTERS = { index: 1, explore: 2, submit: 3, quiz: 4, book: 5, report: 6 };
 const MAIN_PAGES = ['index', 'explore', 'submit', 'quiz', 'book', 'report'];
 const PAGE_SCRIPT = {
@@ -50,7 +50,6 @@ const PAGE_SCRIPT = {
   book: 'js/book.js',
   report: 'js/report.js',
   post: 'js/post.js',
-  review: 'js/review.js',
 };
 
 /* ---------------- 断言计数 ---------------- */
@@ -159,7 +158,7 @@ function escapeRe(s) {
 group('A', '文件完整性（目标态文件清单）');
 
 const missingPages = PAGES.filter((p) => !has(p + '.html'));
-ok(missingPages.length === 0, '9 个页面都存在', '缺：' + fmtList(missingPages));
+ok(missingPages.length === 0, '8 个页面都存在', '缺：' + fmtList(missingPages));
 
 const MUST_GONE = [
   ['ask.html', 'ask.html'],
@@ -169,6 +168,8 @@ const MUST_GONE = [
   ['functions/api/chat.js', 'functions/api/chat.js'],
   ['mock/', 'mock/（演示快照目录）'],
   ['tools/mock-server.mjs', 'tools/mock-server.mjs'],
+  ['review.html', 'review.html（已下线的审核台页面）'],
+  ['js/review.js', 'js/review.js（已下线的审核台脚本）'],
 ];
 for (const [rel, label] of MUST_GONE) {
   ok(!has(rel), label + ' 已删除', rel + ' 仍然存在');
@@ -325,13 +326,13 @@ const missingContract = EXPECTED_CONTRACT.filter((p) => {
     !contract.some((e) => shapeOf(e.path) === shape);
 });
 const loginEntry = contract.find((e) => e.path.startsWith('/login'));
-/* 契约 9 个核心端点 + 展示站扩展 5 个（/api/me、/api/book、审核 queue/stats/{pid}） */
-const EXTRA_CONTRACT = ['/api/me', '/api/book', '/api/review/queue', '/api/review/stats', '/api/review/{}'];
+/* 契约 9 个核心端点 + 展示站扩展 2 个（/api/me、/api/book）；审核走后台 tRPC，不在 REST 契约里 */
+const EXTRA_CONTRACT = ['/api/me', '/api/book'];
 const barePath = (p) => shapeOf(String(p).split('?')[0]);
 const missingExtra = EXTRA_CONTRACT.filter((p) => !contract.some((e) => barePath(e.path) === barePath(p)));
 ok(contractSrc.length > 0 && missingContract.length === 0 && missingExtra.length === 0 && !!loginEntry
   && contractApi.length === 9 + EXTRA_CONTRACT.length,
-  '契约文档解析出 14 个 API 端点（9 核心 + 5 扩展）+ 登录跳转',
+  '契约文档解析出 11 个 API 端点（9 核心 + 2 扩展）+ 登录跳转',
   '缺：' + fmtList([...missingContract, ...missingExtra]) + '；解析到 API ' + contractApi.length + ' 个；login=' + (loginEntry ? loginEntry.method : '无'));
 
 /* --- 用 node:vm 把 config.js + api.js 放进无网络沙箱，演练请求并记录 URL/方法/请求体 --- */
@@ -438,6 +439,9 @@ const missingMethods = API ? API_METHODS.filter((m) => typeof API[m] !== 'functi
 ok(!vmError && missingMethods.length === 0 && !!API,
   'js/api.js 在沙箱里可加载，导出 9 个客户端方法（含 bookSearch）',
   vmError || ('缺方法：' + fmtList(missingMethods)));
+ok(!API || typeof API.review === 'undefined',
+  'js/api.js 不再导出审核客户端 api.review（审核在后端后台）',
+  '仍然导出了 api.review');
 
 async function callQuiet(fn, label) {
   try { await fn(); return ''; } catch (e) { return label + ' → ' + String(e && e.message).slice(0, 120); }
@@ -653,19 +657,19 @@ for (const p of PAGES) {
   const hrefs = links.map((l) => l.href);
   const texts = links.map((l) => l.text);
   const expectedHrefs = ['explore.html', 'submit.html'];
-  const expectedTexts = ['星图', '投稿'];
+  const expectedTexts = ['推荐', '投稿'];
   const setOk = (actual, expected) => actual.length === expected.length &&
     expected.every((v) => actual.indexOf(v) >= 0);
   if (links.length !== 2 || !setOk(hrefs, expectedHrefs) || !setOk(texts, expectedTexts)) {
     navProblems.push(p + '：' + links.map((l) => l.text + '→' + l.href).join('、'));
   }
 }
-ok(navProblems.length === 0, '8 个页面 nav 恰好 星图 / 投稿 两个链接', navProblems.join('；'));
+ok(navProblems.length === 0, '8 个页面 nav 恰好 推荐 / 投稿 两个链接', navProblems.join('；'));
 const fourOhFourNav = navOf(pageHtml['404']);
 const fourOhFourLinks = fourOhFourNav || [];
 ok(!fourOhFourNav || (fourOhFourLinks.length === 2 &&
   ['explore.html', 'submit.html'].every((h) => fourOhFourLinks.some((l) => l.href === h))),
-  '404 页要么没有导航，要么也是 星图 / 投稿 两项',
+  '404 页要么没有导航，要么也是 推荐 / 投稿 两项',
   fourOhFourNav ? fourOhFourLinks.map((l) => l.text + '→' + l.href).join('、') : '');
 
 function footerLinks(html) {
@@ -691,17 +695,16 @@ for (const p of PAGES) {
   const bookLink = links.find((l) => /查书/.test(l.text));
   if (bookLink && /导读员/.test(bookLink.text)) footerProblems.push(p + '：查书标签仍写导读员');
   if (bookLink && !/百科/.test(bookLink.text)) footerProblems.push(p + '：查书标签没有百科字样');
-  if (p !== 'review' && !bookLink) footerProblems.push(p + '：页脚没有查书链接');
+  if (!bookLink) footerProblems.push(p + '：页脚没有查书链接');
 }
 ok(footerProblems.length === 0, '页脚 site-foot__links 无问书，查书标签为百科词条', footerProblems.join('；'));
 
 const reviewLinkProblems = [];
 for (const p of PAGES) {
-  if (p === 'review') continue;
   if (/href="[^"]*review/i.test(pageHtml[p])) reviewLinkProblems.push(p);
 }
-ok(reviewLinkProblems.length === 0, '公开页面没有任何 review 链接（审核台零入口）',
-  reviewLinkProblems.length ? '有入口：' + fmtList(reviewLinkProblems) : '');
+ok(reviewLinkProblems.length === 0, '8 个公开页面没有任何指向 review.html 的链接（审核台已下线）',
+  reviewLinkProblems.length ? '仍有入口：' + fmtList(reviewLinkProblems) : '');
 
 const CN_NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
 function numOf(raw) {
@@ -771,15 +774,13 @@ const robots = safeRead('robots.txt');
 const sitemapLine = (/^Sitemap:\s*(\S+)\s*$/im.exec(robots) || [])[1] || '';
 ok(sitemapLine === GH + 'sitemap.xml', 'robots.txt 的 Sitemap 指向 GitHub Pages', sitemapLine || '没有 Sitemap 行');
 ok(robots.length > 0 && !/\/review/i.test(robots) && !/reading-month\.pages\.dev/i.test(robots),
-  'robots.txt 不写 /review，也没有 pages.dev 残留', robots.replace(/\s+/g, ' ').slice(0, 120));
+  'robots.txt 没有 /review 残留，也没有 pages.dev 残留', robots.replace(/\s+/g, ' ').slice(0, 120));
 
 const headersTxt = safeRead('_headers');
 const headerLines = headersTxt.split(/\r?\n/);
-const reviewIdx = headerLines.findIndex((l) => /^\/review\s*$/.test(l.trim()));
-const reviewNoindex = reviewIdx >= 0 &&
-  headerLines.slice(reviewIdx + 1, reviewIdx + 4).some((l) => /X-Robots-Tag:.*noindex/i.test(l));
-ok(headersTxt.length > 0 && reviewNoindex, '_headers 存在，且 /review 带 X-Robots-Tag: noindex',
-  headersTxt ? (reviewIdx < 0 ? '没有 /review 段' : '下一行没有 noindex') : '_headers 不存在');
+const reviewSection = headerLines.some((l) => /^\/review(?:\.html)?\s*$/.test(l.trim()));
+ok(headersTxt.length > 0 && !reviewSection, '_headers 存在，且已无 /review、/review.html 的 noindex 段',
+  headersTxt ? (reviewSection ? '仍有 /review 段' : '') : '_headers 不存在');
 ok(!/\/api\/chat/i.test(headersTxt), '_headers 没有 /api/chat 规则', '仍残留 /api/chat');
 
 /* ==========================================================================
@@ -868,7 +869,7 @@ const powered = safeRead('js/powered.js');
 ok(powered.includes('Powered by yykkxx/DeepSeek v4.1 flash 1017'),
   'js/powered.js 署名文案一字不差', powered ? '找不到完整署名文案' : 'js/powered.js 不存在');
 const poweredMissing = PAGES.filter((p) => !pageHtml[p].includes('js/powered.js'));
-ok(poweredMissing.length === 0, '9 个页面都挂了 js/powered.js', fmtList(poweredMissing));
+ok(poweredMissing.length === 0, '8 个页面都挂了 js/powered.js', fmtList(poweredMissing));
 
 const reportJs = safeRead('js/report.js');
 const badgeCount = (reportJs.match(/\bid:\s*'[a-z0-9_-]+',\s*mark:/g) || []).length;

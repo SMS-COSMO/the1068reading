@@ -1,45 +1,48 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script>try{if(localStorage.getItem('rm-theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f8f3e7">
-<meta name="description" content="COSMO 读书月星图：流星信息流、八个星系的星云、行星带与星榜。点开一颗行星，读别人的推荐语并点亮它。">
+<meta name="description" content="COSMO 读书月推荐页：最新推荐、分类书架、全部推荐与共鸣榜。点开一条推荐，读别人的推荐语并送出共鸣。">
 <meta name="format-detection" content="telephone=no">
 <link rel="canonical" href="https://sms-cosmo.github.io/the1068reading/explore.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="COSMO 读书月">
-<meta property="og:title" content="星图 · COSMO 读书月">
-<meta property="og:description" content="流星信息流、星系星云、行星带与星榜。">
+<meta property="og:title" content="推荐 · COSMO 读书月">
+<meta property="og:description" content="最新推荐、分类书架、全部推荐与共鸣榜。">
 <meta property="og:url" content="https://sms-cosmo.github.io/the1068reading/explore.html">
 <meta property="og:image" content="https://sms-cosmo.github.io/the1068reading/assets/og-cover.png">
-<title>星图 · COSMO 读书月</title>
+<meta property="og:image:alt" content="COSMO 读书月 · 把书读成一段旅程">
+<title>推荐 · COSMO 读书月</title>
 <link rel="preload" as="font" type="font/woff" href="fonts/noto-serif-sc-Bold.woff" crossorigin>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/books.css">
 <link rel="stylesheet" href="css/page-explore.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23070b18'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%236fe9ff'/%3E%3Cellipse cx='32' cy='32' rx='26' ry='8' fill='none' stroke='%23a98bff' stroke-width='2' transform='rotate(-20 32 32)'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffffff'/%3E%3Cpath d='M31 20c-5-2.6-10.5-2.6-15-1.6v26c4.5-1 10-1 15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M33 20c5-2.6 10.5-2.6 15-1.6v26c-4.5-1-10-1-15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M32 20v26' stroke='%23ffffff' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/music.css">
 <script src="js/shell.js"></script>
 <script src="js/powered.js"></script>
 <link rel="stylesheet" href="css/fx-extra.css">
 <link rel="stylesheet" href="css/page-tour.css">
 <link rel="stylesheet" href="css/page-clock.css">
+<link rel="stylesheet" href="css/backend.css">
+<script src="js/theme.js" defer></script>
 </head>
 <body class="page-explore">
-<a class="skip-link" href="#planets">跳到行星带</a>
+<a class="skip-link" href="#planets">跳到全部推荐</a>
 <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
 <canvas class="sky sky--fixed" data-sky data-sky-density="0.00006" data-sky-max="170" data-sky-parallax="0.06" aria-hidden="true"></canvas>
 
 <header class="hud-bar" id="hud">
   <a class="brand" href="index.html" aria-label="COSMO 读书月 首页">
     <span class="brand__mark">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-        <circle cx="12" cy="12" r="4.2"/>
-        <ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-24 12 12)"/>
-        <circle cx="20.2" cy="7.6" r="1.2" fill="currentColor" stroke="none"/>
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
       </svg>
     </span>
     <span class="brand__text">
@@ -48,7 +51,7 @@
     </span>
   </a>
   <nav class="nav" aria-label="主导航">
-    <a href="explore.html" aria-current="page">星图</a>
+    <a href="explore.html" aria-current="page">推荐</a>
     <a href="submit.html">投稿</a>
   </nav>
   <button type="button" class="auth-btn js-auth js-auth-state">
@@ -61,31 +64,31 @@
   <!-- ============ 页头 ============ -->
   <section class="page-head wrap">
     <div class="page-head__kicker">
-      <p class="chap"><span class="chap__no">02</span>第二章 · 星图</p>
-      <span class="chip chip--sm" id="sourceChip">正在接入星图…</span>
+      <p class="chap"><span class="chap__no">02</span>第二章 · 推荐</p>
+      <span class="chip chip--sm" id="sourceChip">正在加载推荐…</span>
     </div>
-    <h1 class="page-head__title">星图</h1>
+    <h1 class="page-head__title">推荐</h1>
     <p class="page-head__lede">
-      每一句通过审核的推荐语，都会变成一颗行星停在它所属的星系里。下面有四个观测入口：流星、星云、行星带、星榜。
+      每一条通过审核的推荐语，都会归到它所属的分类书架里。下面有四个入口：最新推荐、分类书架、全部推荐、共鸣榜。
     </p>
     <div class="page-head__aside">
-      <a class="btn btn--sm" href="#meteors">流星信息流</a>
-      <a class="btn btn--sm" href="#nebula">星系星云</a>
-      <a class="btn btn--sm" href="#planets">行星带</a>
-      <a class="btn btn--sm" href="#rank">星榜</a>
+      <a class="btn btn--sm" href="#meteors">最新推荐</a>
+      <a class="btn btn--sm" href="#nebula">分类书架</a>
+      <a class="btn btn--sm" href="#planets">全部推荐</a>
+      <a class="btn btn--sm" href="#rank">共鸣榜</a>
       <a class="btn btn--primary btn--sm" href="submit.html">
         我也要投稿
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
     </div>
 
-    <dl class="head-stats" data-reveal aria-label="星图概况">
+    <dl class="head-stats" data-reveal aria-label="推荐概况">
       <div class="head-stat index-card">
-        <dt class="index-card__head">已入轨</dt>
-        <dd class="index-card__body"><b class="num-mono js-head-stat" data-head="posts">—</b><span>颗行星</span></dd>
+        <dt class="index-card__head">已上架</dt>
+        <dd class="index-card__body"><b class="num-mono js-head-stat" data-head="posts">—</b><span>条推荐</span></dd>
       </div>
       <div class="head-stat index-card">
-        <dt class="index-card__head">活跃星系</dt>
+        <dt class="index-card__head">活跃分类</dt>
         <dd class="index-card__body"><b class="num-mono js-head-stat" data-head="galaxies">—</b><span>个</span></dd>
       </div>
       <div class="head-stat index-card">
@@ -93,43 +96,43 @@
         <dd class="index-card__body"><b class="num-mono js-head-stat" data-head="likes">—</b><span>次</span></dd>
       </div>
       <div class="head-stat index-card">
-        <dt class="index-card__head">投稿观测员</dt>
+        <dt class="index-card__head">投稿读者</dt>
         <dd class="index-card__body"><b class="num-mono js-head-stat" data-head="authors">—</b><span>位</span></dd>
       </div>
     </dl>
   </section>
 
-  <!-- ============ 流星信息流 ============ -->
+  <!-- ============ 最新推荐 ============ -->
   <section class="section section--tight" id="meteors" aria-labelledby="meteorsTitle">
     <div class="wrap">
       <header class="explore-head" data-reveal>
         <div>
-          <p class="chap"><span class="chap__no">01</span>流星观察本</p>
-          <h2 class="explore-head__title" id="meteorsTitle">流星信息流</h2>
-          <p class="explore-head__desc">点一颗流星，观测窗会告诉你它推荐的是哪本书、属于哪个星系、是谁写的。</p>
+          <p class="chap"><span class="chap__no">01</span>推荐速览</p>
+          <h2 class="explore-head__title" id="meteorsTitle">最新推荐</h2>
+          <p class="explore-head__desc">点一条推荐，右侧详情会告诉你它推荐的是哪本书、属于哪个分类、是谁写的。</p>
         </div>
         <button type="button" class="btn btn--sm js-meteor-toggle" id="meteorToggle" aria-pressed="true">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
-          <span>暂停流星</span>
+          <span>暂停滚动</span>
         </button>
       </header>
 
       <div class="meteor-grid" data-reveal>
-        <div class="meteor-stage panel" id="meteorStage" role="region" aria-label="流星信息流">
+        <div class="meteor-stage panel" id="meteorStage" role="region" aria-label="最新推荐">
           <div class="meteor-stage__hud" aria-hidden="true">
-            <span>OBSERVATION NOTE · 观察记录 第一本</span>
+            <span>READING NOTE · 推荐速览 第一屏</span>
             <span id="meteorCount">—</span>
           </div>
-          <div class="meteor-stage__hint" id="meteorHint">点一颗流星 →</div>
+          <div class="meteor-stage__hint" id="meteorHint">点一条推荐 →</div>
         </div>
 
-        <aside class="observe panel hud-corners" id="observe" aria-live="polite" aria-label="观测窗">
+        <aside class="observe panel hud-corners" id="observe" aria-live="polite" aria-label="详情">
           <div class="observe__empty" id="observeEmpty">
             <span class="observe__ico">
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/></svg>
             </span>
-            <p class="observe__title">观测窗待命</p>
-            <p class="observe__desc">左边每一颗流星都是一条推荐语。点它，这里会显示书名、星系和推荐人。</p>
+            <p class="observe__title">详情待命</p>
+            <p class="observe__desc">左边每一条都是一条推荐语。点它，这里会显示书名、分类和推荐人。</p>
           </div>
           <div class="observe__body" id="observeBody" hidden></div>
         </aside>
@@ -137,11 +140,11 @@
     </div>
   </section>
 
-  <!-- ============ 航线（飞船轨迹） ============ -->
-  <section class="section--tight" aria-label="观测航线">
+  <!-- ============ 页内目录 ============ -->
+  <section class="section--tight" aria-label="页内目录">
     <div class="wrap">
       <div class="route" data-reveal>
-        <p class="marginalia route__cap">目录 · 本次观测的四个入口</p>
+        <p class="marginalia route__cap">目录 · 本页的四个入口</p>
         <div class="route__track" aria-hidden="true">
           <span class="route__line"></span>
           <span class="route__ship">
@@ -152,37 +155,37 @@
           <span class="route__glow g2"></span>
         </div>
         <ol class="route__stops">
-          <li class="route__stop"><span class="route__dot"></span><span class="route__no">01</span><span class="route__name">流星</span><span class="route__desc">扫过观测窗的推荐语</span></li>
-          <li class="route__stop"><span class="route__dot"></span><span class="route__no">02</span><span class="route__name">星云</span><span class="route__desc">按书籍分类聚成八个星系</span></li>
-          <li class="route__stop"><span class="route__dot"></span><span class="route__no">03</span><span class="route__name">行星带</span><span class="route__desc">搜索书名、排序、点亮</span></li>
-          <li class="route__stop"><span class="route__dot"></span><span class="route__no">04</span><span class="route__name">星榜</span><span class="route__desc">按共鸣数排出的总榜</span></li>
+          <li class="route__stop"><span class="route__dot"></span><span class="route__no">01</span><span class="route__name">最新推荐</span><span class="route__desc">一条条滚动的最新推荐语</span></li>
+          <li class="route__stop"><span class="route__dot"></span><span class="route__no">02</span><span class="route__name">分类书架</span><span class="route__desc">按书籍分类聚成八个书架</span></li>
+          <li class="route__stop"><span class="route__dot"></span><span class="route__no">03</span><span class="route__name">全部推荐</span><span class="route__desc">搜索书名、排序、共鸣</span></li>
+          <li class="route__stop"><span class="route__dot"></span><span class="route__no">04</span><span class="route__name">共鸣榜</span><span class="route__desc">按共鸣数排出的总榜</span></li>
         </ol>
       </div>
     </div>
   </section>
 
-  <!-- ============ 星系星云 ============ -->
+  <!-- ============ 分类书架 ============ -->
   <section class="section section--tight" id="nebula" aria-labelledby="nebulaTitle">
     <div class="wrap">
       <header class="explore-head" data-reveal>
         <div>
-          <p class="chap"><span class="chap__no">02</span>星系书架</p>
-          <h2 class="explore-head__title" id="nebulaTitle">星系星云</h2>
-          <p class="explore-head__desc">八个星系对应八类书。每团星云里已经积了多少颗行星，点一下就能只看这一类。</p>
+          <p class="chap"><span class="chap__no">02</span>分类书架</p>
+          <h2 class="explore-head__title" id="nebulaTitle">分类书架</h2>
+          <p class="explore-head__desc">八个分类对应八类书。每个书架里已经收了多少条推荐，点一下就能只看这一类。</p>
         </div>
-        <button type="button" class="btn btn--sm" id="clearGalaxy" hidden>看全部星系</button>
+        <button type="button" class="btn btn--sm" id="clearGalaxy" hidden>看全部分类</button>
       </header>
       <div class="nebula-grid" id="nebulaGrid" data-reveal></div>
     </div>
   </section>
 
-  <!-- ============ 行星带 ============ -->
+  <!-- ============ 全部推荐 ============ -->
   <section class="section" id="planets" aria-labelledby="planetsTitle">
     <div class="wrap">
       <header class="explore-head" data-reveal>
         <div>
-          <p class="chap"><span class="chap__no">03</span>行星目录</p>
-          <h2 class="explore-head__title" id="planetsTitle">行星带</h2>
+          <p class="chap"><span class="chap__no">03</span>推荐目录</p>
+          <h2 class="explore-head__title" id="planetsTitle">全部推荐</h2>
           <p class="explore-head__desc" id="planetsDesc">按共鸣或时间排序，也可以直接搜书名。</p>
         </div>
       </header>
@@ -190,7 +193,7 @@
       <div class="catalog" data-reveal>
         <p class="catalog__head">
           <span class="catalog__tab">目录检索</span>
-          <span class="catalog__hint">按书名 / 作者 / 推荐语查一颗行星</span>
+          <span class="catalog__hint">按书名 / 作者 / 推荐语查一条推荐</span>
         </p>
         <div class="toolbar">
           <label class="search" for="searchInput">
@@ -199,12 +202,12 @@
           </label>
           <div class="seg" id="sortSeg" role="tablist" aria-label="排序方式">
             <button type="button" role="tab" aria-selected="true" data-sort="hot">共鸣最高</button>
-            <button type="button" role="tab" aria-selected="false" data-sort="new">最新入轨</button>
+            <button type="button" role="tab" aria-selected="false" data-sort="new">最新上架</button>
           </div>
         </div>
       </div>
 
-      <div class="filter-chips" id="galaxyChips" role="group" aria-label="按星系筛选"></div>
+      <div class="filter-chips" id="galaxyChips" role="group" aria-label="按分类筛选"></div>
 
       <div class="planet-grid" id="planetGrid" aria-busy="true"></div>
 
@@ -217,14 +220,14 @@
     </div>
   </section>
 
-  <!-- ============ 星榜 ============ -->
+  <!-- ============ 共鸣榜 ============ -->
   <section class="section" id="rank" aria-labelledby="rankTitle">
     <div class="wrap">
       <header class="explore-head" data-reveal>
         <div>
-          <p class="chap"><span class="chap__no">04</span>共鸣星榜</p>
-          <h2 class="explore-head__title" id="rankTitle">星榜</h2>
-          <p class="explore-head__desc">按点赞数排出的总榜。点赞会累计，名次实时变化。</p>
+          <p class="chap"><span class="chap__no">04</span>共鸣榜</p>
+          <h2 class="explore-head__title" id="rankTitle">共鸣榜</h2>
+          <p class="explore-head__desc">按共鸣数排出的总榜。共鸣会累计，名次实时变化。</p>
         </div>
         <a class="btn btn--sm" href="submit.html#mine">查看我的位置</a>
       </header>
@@ -236,11 +239,11 @@
           <div class="rank" id="rankList"><div class="skel-card"><span class="skel skel--orb"></span><span class="skel skel--line"></span><span class="skel skel--line"></span></div></div>
         </div>
         <aside class="exlibris mine-card" id="mineCard">
-          <p class="exlibris__top">EX LIBRIS · MY COORDINATE</p>
-          <p class="exlibris__name">我的坐标</p>
+          <p class="exlibris__top">EX LIBRIS · MY PLACE</p>
+          <p class="exlibris__name">我的位置</p>
           <span class="exlibris__line" aria-hidden="true"></span>
           <div class="mine-card__body" id="mineBody">
-            <p class="muted tiny">正在定位…</p>
+            <p class="muted tiny">正在加载…</p>
           </div>
         </aside>
       </div>
@@ -248,7 +251,7 @@
   </section>
   <!-- ============ 本页页码 ============ -->
   <div class="wrap page-end">
-    <p class="pagenum">第二章 · 星图 · 12</p>
+    <p class="pagenum">第二章 · 推荐 · 12</p>
   </div>
 </main>
 
@@ -256,14 +259,14 @@
   <div class="site-foot__grid">
     <div>
       <p class="site-foot__brand">COSMO 读书月</p>
-      <p class="site-foot__desc">把读书月做成一片星空：一本书是一颗行星，推荐语是它的轨道。校图书馆 · 学生会学习部。</p>
+      <p class="site-foot__desc">把读书月做成一段旅程：一本书是一个停靠点，推荐语是它留下的路标。校图书馆 · 学生会学习部。</p>
     </div>
     <div>
       <p class="site-foot__title">SITEMAP</p>
       <div class="site-foot__links">
         <a href="index.html">首页</a>
-        <a href="explore.html">星图 · 展示区</a>
-        <a href="submit.html">发射台 · 投稿区</a>
+        <a href="explore.html">推荐 · 展示区</a>
+        <a href="submit.html">投稿 · 推荐一本书</a>
         <a href="quiz.html">趣味问答 · 翻一页</a>
         <a href="book.html">查书 · 百科词条</a>
         <a href="report.html">我的阅读报告 · 勋章</a>
@@ -280,13 +283,13 @@
   </div>
   <div class="site-foot__bottom">
     <span>MADE FOR READERS · NOT FOR ALGORITHMS</span>
-    <span>星图坐标 31°14′N 121°28′E</span>
+    <span>校图书馆 · 读书月展台</span>
   </div>
 </footer>
 
-<noscript><div class="noscript">这个站点需要 JavaScript 才能读取星图数据。请开启后刷新。</div></noscript>
+<noscript><div class="noscript">这个站点需要 JavaScript 才能读取推荐数据。请开启后刷新。</div></noscript>
 
-<script src="js/config.js?v=20261204c"></script>
+<script src="js/config.js?v=20261205a"></script>
 <script src="js/ui.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/api.js"></script>

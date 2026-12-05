@@ -1,6 +1,6 @@
 /* ==========================================================================
- * explore.js —— 展示区（星图）
- * 流星信息流 / 观测窗 / 星系星云 / 行星带（搜索·排序·筛选）/ 星榜 / 航线
+ * explore.js —— 推荐页
+ * 最新推荐 / 详情面板 / 分类书架 / 全部推荐（搜索·排序·筛选）/ 共鸣榜 / 页内目录
  * ========================================================================== */
 (function () {
   'use strict';
@@ -85,7 +85,7 @@
   }
 
   /* ====================================================================
-   * 星系 chips / 星云
+   * 分类 chips / 分类书架
    * ================================================================== */
   function galaxyCounts() {
     const all = state.cache.hot || [];
@@ -100,7 +100,7 @@
     const counts = galaxyCounts();
     const total = (state.cache.hot || []).length;
     let html = '<button type="button" class="fchip" data-galaxy="all" aria-pressed="' +
-      (state.galaxy === 'all') + '" style="--hue:190"><span class="dot"></span>全部星域' +
+      (state.galaxy === 'all') + '" style="--hue:190"><span class="dot"></span>全部分类' +
       '<span class="fchip__num">' + total + '</span></button>';
     html += RM.GALAXIES.map(function (g) {
       return '<button type="button" class="fchip" data-galaxy="' + g.id + '" aria-pressed="' +
@@ -149,7 +149,7 @@
   }
 
   /* ====================================================================
-   * 行星带
+   * 全部推荐
    * ================================================================== */
   function renderPlanets(mode) {
     const grid = document.getElementById('planetGrid');
@@ -169,8 +169,8 @@
       grid.innerHTML = '';
       meta.innerHTML = '';
       grid.insertAdjacentHTML('beforeend', UI.empty({
-        icon: 'orbit',
-        title: state.q ? '没有找到这颗行星' : '这个星系还没有行星',
+        icon: 'search',
+        title: state.q ? '没有找到这条推荐' : '这个分类下还没有推荐',
         desc: state.q ? '换个书名、作者或关键词试试。' : '审核通过后会出现在这里，你也可以先投一篇。',
         action: { href: 'submit.html', label: '去投稿' },
       }));
@@ -199,8 +199,8 @@
       grid.innerHTML = cards.join('');
     }
 
-    meta.innerHTML = '<span>' + (state.galaxy === 'all' ? '全部星域' : escGalaxy(state.galaxy)) +
-      ' · 已有 ' + slice.length + ' / ' + list.length + ' 颗行星</span>' +
+    meta.innerHTML = '<span>' + (state.galaxy === 'all' ? '全部分类' : escGalaxy(state.galaxy)) +
+      ' · 已有 ' + slice.length + ' / ' + list.length + ' 条推荐</span>' +
       '<span>' + (state.sort === 'hot' ? 'SORTED BY RESONANCE' : 'SORTED BY TIME') + '</span>';
 
     const wrap = document.getElementById('loadMoreWrap');
@@ -211,19 +211,19 @@
   }
 
   function escGalaxy(id) {
-    for (let i = 0; i < RM.GALAXIES.length; i++) if (RM.GALAXIES[i].id === id) return UI.esc(RM.GALAXIES[i].name) + '星系';
-    return '全部星域';
+    for (let i = 0; i < RM.GALAXIES.length; i++) if (RM.GALAXIES[i].id === id) return UI.esc(RM.GALAXIES[i].name);
+    return '全部分类';
   }
 
   /* ====================================================================
-   * 星榜 + 我的坐标
+   * 共鸣榜 + 我的位置
    * ================================================================== */
   function renderRank() {
     const list = state.ranked.length ? state.ranked : ranked();
     const host = document.getElementById('rankList');
     if (!host) return;
     if (!list.length) {
-      host.innerHTML = UI.empty({ icon: 'star', title: '星榜还是空的', desc: '等到有行星入轨，这里会按共鸣数排出名次。' });
+      host.innerHTML = UI.empty({ icon: 'book', title: '共鸣榜还是空的', desc: '等到有推荐上架，这里会按共鸣数排出名次。' });
       return;
     }
     host.innerHTML = list.slice(0, 10).map(function (p) {
@@ -237,7 +237,7 @@
             '<span class="rank__title">' + UI.esc(p.title) + '</span>' +
           '</span>' +
         '</span>' +
-        '<span class="rank__likes">' + UI.icon('spark') + UI.num(likeCountOf(p)) + '</span>' +
+        '<span class="rank__likes">' + UI.icon('like') + UI.num(likeCountOf(p)) + '</span>' +
         '</a>';
     }).join('');
   }
@@ -247,11 +247,11 @@
     if (!host) return;
     const user = RM.auth.user();
     if (!user) {
-      host.innerHTML = '<p class="muted tiny">登录后可以看到自己投过的行星在总榜的位置。</p>' +
-        '<button type="button" class="btn btn--primary btn--sm js-auth">登录观测</button>';
+      host.innerHTML = '<p class="muted tiny">登录后可以看到自己投过的推荐在总榜的位置。</p>' +
+        '<button type="button" class="btn btn--primary btn--sm js-auth">登录</button>';
       return;
     }
-    host.innerHTML = '<p class="muted tiny">正在读取你的坐标…</p>';
+    host.innerHTML = '<p class="muted tiny">正在读取你的位置…</p>';
     try {
       const mine = await API.myPosts();
       const approved = mine.filter(function (p) { return p.status === 'approved'; });
@@ -265,12 +265,12 @@
 
       let html = '';
       if (best) {
-        html += '<p class="mine-card__rank">#' + best.rank + '<small>共 ' + list.length + ' 颗行星</small></p>' +
+        html += '<p class="mine-card__rank">#' + best.rank + '<small>共 ' + list.length + ' 条推荐</small></p>' +
           '<p class="muted tiny">《' + UI.esc(best.post.book ? best.post.book.name : '') + '》' + UI.esc(best.post.title) + '</p>';
       } else {
-        html += '<p class="muted tiny">' + (approved.length ? '你的行星还没进前 50，继续攒共鸣。' : '你还没有入轨的行星。') + '</p>';
+        html += '<p class="muted tiny">' + (approved.length ? '你的推荐还没进前 50，继续攒共鸣。' : '你还没有上架的推荐。') + '</p>';
       }
-      html += '<div class="mine-card__row"><span>已上线</span><b>' + approved.length + '</b></div>' +
+      html += '<div class="mine-card__row"><span>已上架</span><b>' + approved.length + '</b></div>' +
         '<div class="mine-card__row"><span>审核中</span><b>' + pending + '</b></div>' +
         '<div class="mine-card__row"><span>当前身份</span><b>' + UI.esc(user.name) + '</b></div>' +
         '<div class="mine-card__acts">' +
@@ -284,7 +284,7 @@
   }
 
   /* ====================================================================
-   * 流星
+   * 最新推荐（滚动纸条）
    * ================================================================== */
   function paintHeadStats() {
     const all = state.cache.hot || [];
@@ -312,7 +312,7 @@
     state.meteorPool = hot;
     state.meteorIndex = 0;
     const count = document.getElementById('meteorCount');
-    if (count) count.textContent = String((state.cache.hot || []).length) + ' 条记录';
+    if (count) count.textContent = String((state.cache.hot || []).length) + ' 条推荐';
   }
 
   function spawnMeteor() {
@@ -320,7 +320,7 @@
     if (!stage || !state.meteorsOn) return;
     const pool = state.meteorPool;
     if (!pool.length) return;
-    // 小屏上同时飞的书签纸条少一点，避免纸条在观察本上叠成一团
+    // 小屏上同时滚动的推荐纸条少一点，避免纸条在推荐速览上叠成一团
     const limit = window.innerWidth < 500 ? 4 : window.innerWidth < 980 ? 6 : 11;
     if (state.meteorNodes >= limit) return;
 
@@ -358,7 +358,7 @@
   function startMeteors() {
     stopMeteors();
     if (!state.meteorsOn) return;
-    // 先铺满一波，避免开屏空窗；一颗一颗错开，别让纸条挤在同一条线上
+    // 先铺满一波，避免开屏空窗；一条一条错开，别让纸条挤在同一条线上
     for (let i = 0; i < 4; i++) setTimeout(spawnMeteor, i * 620);
     state.meteorTimer = window.setInterval(spawnMeteor, 1250);
   }
@@ -374,7 +374,7 @@
     const stage = document.getElementById('meteorStage');
     if (btn) {
       btn.setAttribute('aria-pressed', String(state.meteorsOn));
-      btn.querySelector('span').textContent = state.meteorsOn ? '暂停流星' : '继续流星';
+      btn.querySelector('span').textContent = state.meteorsOn ? '暂停滚动' : '继续滚动';
     }
     if (stage) stage.classList.toggle('is-paused', !state.meteorsOn);
     if (state.meteorsOn) startMeteors();
@@ -382,7 +382,7 @@
   }
 
   /* ====================================================================
-   * 观测窗
+   * 详情面板
    * ================================================================== */
   function selectPost(post) {
     state.selected = post;
@@ -398,7 +398,7 @@
         '<span class="observe__orb">' + UI.planet(post.id, post.galaxy.hue, 84) + '</span>' +
         '<div>' +
           '<span class="observe__galaxy chip chip--galaxy chip--sm" style="--hue:' + post.galaxy.hue + '">' +
-            '<span class="dot"></span>' + UI.esc(post.category) + '星系</span>' +
+            '<span class="dot"></span>' + UI.esc(post.category) + '</span>' +
           '<p class="observe__book">《' + UI.esc(post.book ? post.book.name : '未知书籍') + '》</p>' +
           '<p class="observe__bookby">' + UI.esc(post.book && post.book.author ? post.book.author : '') +
             (post.book && post.book.publisher ? ' · ' + UI.esc(post.book.publisher) : '') + '</p>' +
@@ -414,7 +414,7 @@
       '<div class="observe__acts">' +
         '<button type="button" class="like js-like" data-pid="' + UI.esc(post.id) + '"' +
           (liked ? ' data-liked="1" aria-pressed="true"' : ' aria-pressed="false"') + '>' +
-          UI.icon('spark') + '<span class="like__num">' + UI.num(likeCountOf(post)) + '</span>' +
+          UI.icon('like') + '<span class="like__num">' + UI.num(likeCountOf(post)) + '</span>' +
           '<span class="like__label">共鸣</span></button>' +
         '<a class="btn btn--sm" href="post.html?id=' + encodeURIComponent(post.id) + '">读完整推荐语</a>' +
       '</div>' +
@@ -441,7 +441,7 @@
 
   async function handleLike(pid, btn) {
     if (btn && btn.dataset.liked === '1') {
-      UI.toast('已经点亮过这颗行星了', 'info');
+      UI.toast('已经给这条推荐送过共鸣了', 'info');
       return;
     }
     if (btn) btn.disabled = true;
@@ -554,15 +554,15 @@
 
   function showError(err) {
     const grid = document.getElementById('planetGrid');
-    const msg = (err && err.message) || '星图数据暂时读不到';
+    const msg = (err && err.message) || '推荐数据暂时读不到';
     const needLogin = !!err && Number(err.status) === 401;
     UI.toast(msg, 'error');
     if (grid) {
       grid.setAttribute('aria-busy', 'false');
       grid.innerHTML = UI.empty({
         icon: needLogin ? 'lock' : 'alert',
-        title: needLogin ? '登录后再看星图' : '星图信号中断',
-        desc: needLogin ? '星图接口要求先登录，登录后会自动回到这一页。' : msg + '。检查网络后再试一次。',
+        title: needLogin ? '登录后再看推荐' : '推荐数据加载失败',
+        desc: needLogin ? '推荐接口要求先登录，登录后会自动回到这一页。' : msg + '。检查网络后再试一次。',
         action: { href: '#', label: needLogin ? '去登录' : '重试' },
       });
       const btn = grid.querySelector('.empty .btn');

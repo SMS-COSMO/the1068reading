@@ -62,7 +62,7 @@
     { id: 'first-page', kind: 'synth', name: '台灯下的第一页', en: 'FIRST PAGE', root: 60, mode: 'major', prog: [0, 4, 5, 3], bpm: 72, bars: 24, seed: 1201, bell: 0.30, hue: 32, note: '台灯亮着，第一行还没读完。' },
     { id: 'rain-spine', kind: 'synth', name: '雨落书脊', en: 'RAIN ON SPINE', root: 57, mode: 'minor', prog: [0, 5, 2, 6], bpm: 64, bars: 24, seed: 2307, bell: 0.22, hue: 190, note: '雨落在书脊上，像有人替你翻页。' },
     { id: 'old-letter', kind: 'synth', name: '旧信纸', en: 'OLD LETTER', root: 65, mode: 'major', prog: [0, 2, 3, 4], bpm: 68, bars: 24, seed: 3319, bell: 0.34, hue: 20, note: '一封没寄出的信，折成了书签。' },
-    { id: 'night-chart', kind: 'synth', name: '夜航星图', en: 'NIGHT CHART', root: 62, mode: 'dorian', prog: [0, 3, 0, 6], bpm: 60, bars: 24, seed: 4421, bell: 0.26, hue: 232, note: '夜里看星图，书页就是海图。' },
+    { id: 'night-chart', kind: 'synth', name: '夜读', en: 'NIGHT READING', root: 62, mode: 'dorian', prog: [0, 3, 0, 6], bpm: 60, bars: 24, seed: 4421, bell: 0.26, hue: 232, note: '夜里读书，书页就是灯。' },
     { id: 'wood-tea', kind: 'synth', name: '木桌与茶', en: 'WOOD AND TEA', root: 67, mode: 'major', prog: [0, 5, 1, 4], bpm: 76, bars: 24, seed: 5531, bell: 0.18, hue: 15, note: '木桌、热茶，一段不着急的旋律。' },
     { id: 'page-wind', kind: 'synth', name: '翻页的风', en: 'PAGE WIND', root: 64, mode: 'penta', prog: [0, 3, 4, 2], bpm: 78, bars: 24, seed: 6643, bell: 0.24, hue: 160, note: '风翻过一页，停在逗号上。' },
     { id: 'moon-card', kind: 'synth', name: '月光落在索引卡上', en: 'MOON ON CARD', root: 70, mode: 'major', prog: [0, 3, 5, 4], bpm: 62, bars: 24, seed: 7759, bell: 0.36, hue: 250, note: '月光落在索引卡上，字迹发亮。' },
@@ -504,7 +504,7 @@
       run.melStep = clamp(run.melStep + move, 0, 11);
       out.mel = tr.root + 12 + degreeToSemitone(tr.mode, run.melStep);
     }
-    /* 铃：小节后半段偶尔落一颗星（注意 rng 的短路，fast-forward 才追得准） */
+    /* 铃：小节后半段偶尔响一下（注意 rng 的短路，fast-forward 才追得准） */
     if (i % 8 === 5 && rng() < tr.bell * 0.55) {
       out.bell = tr.root + 24 + degreeToSemitone(tr.mode, run.melStep + 2);
     }

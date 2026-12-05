@@ -1,22 +1,23 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script>try{if(localStorage.getItem('rm-theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f8f3e7">
-<meta name="description" content="COSMO 读书月：把书读成一片星空。一本书是一颗行星，写下推荐语就是为它点亮轨道。星图浏览、流星信息流、投稿与点赞。">
+<meta name="description" content="COSMO 读书月：把书读成一段旅程。推荐一本书、写一段推荐语，浏览大家的推荐、按下共鸣。">
 <meta name="format-detection" content="telephone=no">
 <link rel="canonical" href="https://sms-cosmo.github.io/the1068reading/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="COSMO 读书月">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="COSMO 读书月 · 把书读成一片星空">
-<meta property="og:description" content="一本书是一颗行星。写下推荐语，为它点亮轨道——星图浏览、流星信息流、投稿与点赞。">
+<meta property="og:title" content="COSMO 读书月 · 把书读成一段旅程">
+<meta property="og:description" content="推荐一本书，写一段推荐语——浏览、共鸣、投稿，都在这里。">
 <meta property="og:url" content="https://sms-cosmo.github.io/the1068reading/">
 <meta property="og:image" content="https://sms-cosmo.github.io/the1068reading/assets/og-cover.png">
-<meta property="og:image:alt" content="COSMO 读书月星图封面">
+<meta property="og:image:alt" content="COSMO 读书月 · 把书读成一段旅程">
 <meta name="twitter:card" content="summary_large_image">
-<title>COSMO 读书月 · 把书读成一片星空</title>
+<title>COSMO 读书月 · 把书读成一段旅程</title>
 <link rel="preload" as="font" type="font/woff" href="fonts/noto-serif-sc-Black.woff" crossorigin>
 <link rel="preload" as="font" type="font/woff" href="fonts/noto-sans-sc-Regular.woff" crossorigin>
 <link rel="stylesheet" href="css/tokens.css">
@@ -24,9 +25,9 @@
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/books.css">
 <link rel="stylesheet" href="css/page-home.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f8f3e7'/%3E%3Cpath d='M31 20c-5-2.6-10.5-2.6-15-1.6v26c4.5-1 10-1 15 1.6V20Z' fill='%23dccfb3' stroke='%23221d16' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M33 20c5-2.6 10.5-2.6 15-1.6v26c-4.5-1-10-1-15 1.6V20Z' fill='%23fffdf7' stroke='%23221d16' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M32 20v26' stroke='%23221d16' stroke-width='1.4'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffffff'/%3E%3Cpath d='M31 20c-5-2.6-10.5-2.6-15-1.6v26c4.5-1 10-1 15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M33 20c5-2.6 10.5-2.6 15-1.6v26c-4.5-1-10-1-15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M32 20v26' stroke='%23ffffff' stroke-width='1.4'/%3E%3C/svg%3E">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Event","name":"COSMO 读书月","startDate":"2026-11-15","endDate":"2026-12-15","eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode","eventStatus":"https://schema.org/EventScheduled","url":"https://sms-cosmo.github.io/the1068reading/","location":{"@type":"Place","name":"校图书馆"},"description":"把读书月做成一片星空：一本书是一颗行星，推荐语是它的轨道。","organizer":{"@type":"Organization","name":"校图书馆 · 学生会学习部"}}
+{"@context":"https://schema.org","@type":"Event","name":"COSMO 读书月","startDate":"2026-11-15","endDate":"2026-12-15","eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode","eventStatus":"https://schema.org/EventScheduled","url":"https://sms-cosmo.github.io/the1068reading/","location":{"@type":"Place","name":"校图书馆"},"description":"把读书月做成一段旅程：一本书是一个停靠点，推荐语是它留下的路标。","organizer":{"@type":"Organization","name":"校图书馆 · 学生会学习部"}}
 </script>
 <link rel="stylesheet" href="css/fx-extra.css">
 <link rel="stylesheet" href="css/page-tour.css">
@@ -34,6 +35,8 @@
 <link rel="stylesheet" href="css/music.css">
 <script src="js/shell.js"></script>
 <script src="js/powered.js"></script>
+<link rel="stylesheet" href="css/backend.css">
+<script src="js/theme.js" defer></script>
 </head>
 <body class="page-home">
 <a class="skip-link" href="#portal">跳到主要内容</a>
@@ -42,10 +45,9 @@
 <header class="hud-bar" id="hud">
   <a class="brand" href="index.html" aria-label="COSMO 读书月 首页">
     <span class="brand__mark">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-        <path d="M11.5 6.5C9.4 5.3 6.9 5.3 4.6 5.9v12.4c2.3-.6 4.8-.6 6.9.6V6.5Z"/>
-        <path d="M12.5 6.5c2.1-1.2 4.6-1.2 6.9-.6v12.4c-2.3-.6-4.8-.6-6.9.6V6.5Z"/>
-        <path d="M12 6.5v12.4"/>
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
       </svg>
     </span>
     <span class="brand__text">
@@ -54,7 +56,7 @@
     </span>
   </a>
   <nav class="nav" aria-label="主导航">
-    <a href="explore.html">星图</a>
+    <a href="explore.html">推荐</a>
     <a href="submit.html">投稿</a>
   </nav>
   <button type="button" class="auth-btn js-auth js-auth-state">
@@ -91,10 +93,10 @@
       <!-- 章节眉标：单独占一行，不能被右边的书挤到换行 -->
       <p class="chap hero__kicker" data-reveal><span class="chap__no">01</span>第一章 · 台灯下的书桌</p>
 
-      <!-- 标题：左边是「把书读成 / 一片星空」，右边就是那本立体的书（手机同排） -->
+      <!-- 标题：左边是「把书读成 / 一段旅程」，右边就是那本立体的书（手机同排） -->
       <h1 class="hero__title display">
         <span class="hero__line">把书读成</span>
-        <span class="hero__line hero__line--accent">一片星空</span>
+        <span class="hero__line hero__line--accent">一段旅程</span>
       </h1>
 
       <!-- 立体书：纯 CSS 3D 立方体（封面 / 封底 / 书脊 / 书口 / 天头 / 地脚），js/book3d.js 只写变量 -->
@@ -124,7 +126,7 @@
                     <span class="book3d__cover-rule"></span>
                     <span class="book3d__cover-kicker">COSMO</span>
                     <svg class="book3d__cover-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                      <path d="M12 2.4 13.5 9.6 21 12 13.5 14.4 12 21.6 10.5 14.4 3 12 10.5 9.6Z" fill="currentColor"/>
+                      <path d="M6 12h12" fill="currentColor"/>
                     </svg>
                     <span class="book3d__cover-title">读书月</span>
                     <span class="book3d__cover-sub">READING MONTH</span>
@@ -146,24 +148,24 @@
       <!-- 左栏下半：正文、按钮、数据 -->
       <div class="hero__body">
         <p class="hero__lede" data-reveal data-reveal-delay="140">
-          每本书是一颗行星，每个读者是一条轨道。写下你的一句推荐，它就会被点亮、被看见、被别人的目光经过。
+          每本书都值得被推荐一次。写下你的一句真心话，它会被看见、被共鸣，也会被下一个人翻开。
         </p>
         <div class="hero__acts" data-reveal data-reveal-delay="220">
           <a class="btn btn--primary btn--lg" href="explore.html">
-            进入星图
+            开始浏览
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
           <a class="btn btn--lg" href="submit.html">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3c3 1 5 4 5 8l-2.5 5.5L12 15l-2.5 1.5L7 11c0-4 2-7 5-8Z"/><path d="M9.5 16.5 7 19M14.5 16.5 17 19"/><circle cx="12" cy="9" r="1.6"/></svg>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-8-8-4Z"/></svg>
             发布推荐
           </a>
         </div>
         <p class="hero__meta" data-reveal data-reveal-delay="300">
           <span>活动周期 <b class="num-mono" id="periodText">—</b></span>
           <span class="divider-dot" aria-hidden="true"></span>
-          <span>已点亮 <b class="num-mono" id="heroPosts">—</b> 颗行星</span>
+          <span>已有 <b class="num-mono" id="heroPosts">—</b> 条推荐</span>
           <span class="divider-dot" aria-hidden="true"></span>
-          <span id="heroClock">正在接收信号…</span>
+          <span id="heroClock">正在加载…</span>
         </p>
       </div>
     </div>
@@ -175,30 +177,30 @@
   </section>
 
   <!-- ============ 数据条：图书馆索引卡 ============ -->
-  <section class="section section--tight stats-sec" aria-label="观测站数据">
+  <section class="section section--tight stats-sec" aria-label="数据统计">
     <div class="wrap">
       <div class="stats-head" data-reveal>
         <p class="chap"><span class="chap__no">记</span>图书馆索引卡 · 本期记录</p>
-        <p class="marginalia stats-head__note">每本书一张卡：入轨数量、共鸣次数、观测员与星系。</p>
+        <p class="marginalia stats-head__note">每本书一张卡：上架数量、共鸣次数、读者与分类。</p>
       </div>
       <div class="stats" data-reveal>
         <div class="index-card stat">
-          <span class="index-card__head stat__label">PLANETS / 行星</span>
+          <span class="index-card__head stat__label">POSTS / 推荐</span>
           <span class="stat__num num-mono" data-stat="posts">—</span>
           <span class="stat__desc">通过审核的推荐语</span>
         </div>
         <div class="index-card stat">
           <span class="index-card__head stat__label">RESONANCE / 共鸣</span>
           <span class="stat__num num-mono" data-stat="likes">—</span>
-          <span class="stat__desc">累计被点亮的次数</span>
+          <span class="stat__desc">累计送出共鸣的次数</span>
         </div>
         <div class="index-card stat">
-          <span class="index-card__head stat__label">OBSERVERS / 观测员</span>
+          <span class="index-card__head stat__label">READERS / 读者</span>
           <span class="stat__num num-mono" data-stat="authors">—</span>
           <span class="stat__desc">投过稿的同学</span>
         </div>
         <div class="index-card stat">
-          <span class="index-card__head stat__label">GALAXIES / 星系</span>
+          <span class="index-card__head stat__label">SHELVES / 分类</span>
           <span class="stat__num num-mono" data-stat="galaxies">—</span>
           <span class="stat__desc">按书籍分类划分</span>
         </div>
@@ -214,7 +216,7 @@
           <p class="chap"><span class="chap__no">目</span>目录 · CONTENTS</p>
           <h2 class="sec-head__title">五个入口，从这一页翻过去</h2>
         </div>
-        <p class="sec-head__desc">想看别人推荐了什么，翻到星图；想让自己喜欢的书被点亮，翻到发射台；想玩十五道猜书题，翻到趣味问答；想知道一本书的来历，翻到查书；想看看自己这一届留下了什么，翻到阅读报告。</p>
+        <p class="sec-head__desc">想看别人推荐了什么，翻到推荐页；想让自己喜欢的书被更多人看见，翻到投稿页；想玩十五道猜书题，翻到趣味问答；想知道一本书的来历，翻到查书；想看看自己这一届留下了什么，翻到阅读报告。</p>
       </header>
       <nav class="toc toc--portal" aria-label="站内目录">
         <a class="toc__row portal portal--explore" href="explore.html" data-reveal>
@@ -222,24 +224,24 @@
           <span class="toc__ico" aria-hidden="true">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3.4"/><circle cx="12" cy="12" r="8.6" stroke-dasharray="2 5"/><circle cx="20.4" cy="7.2" r="1.1" fill="currentColor" stroke="none"/></svg>
           </span>
-          <span class="toc__title">星图</span>
+          <span class="toc__title">推荐</span>
           <span class="toc__dots" aria-hidden="true"></span>
           <span class="toc__page">第 02 页
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </span>
-          <span class="toc__note">展示区 · 流星信息流、八个星系星云、行星带与总榜——点开一颗行星，读别人的推荐语并点亮它。</span>
+          <span class="toc__note">展示区 · 最新推荐、分类书架、全部推荐与共鸣榜——点开一条推荐，读别人的推荐语并送出共鸣。</span>
         </a>
         <a class="toc__row portal portal--submit" href="submit.html" data-reveal data-reveal-delay="80">
           <span class="toc__no">03</span>
           <span class="toc__ico" aria-hidden="true">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3c3 1 5 4 5 8l-2.5 5.5L12 15l-2.5 1.5L7 11c0-4 2-7 5-8Z"/><path d="M9.5 16.5 7 19M14.5 16.5 17 19"/><circle cx="12" cy="9" r="1.6"/></svg>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-8-8-4Z"/></svg>
           </span>
-          <span class="toc__title">发射台</span>
+          <span class="toc__title">投稿</span>
           <span class="toc__dots" aria-hidden="true"></span>
           <span class="toc__page">第 03 页
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </span>
-          <span class="toc__note">投稿区 · 投稿一本书、写一段推荐语，为它创造一颗行星；这里也能看到自己的审核状态和排名。</span>
+          <span class="toc__note">投稿区 · 推荐一本书、写一段推荐语，让它出现在书架上；这里也能看到自己的审核状态和排名。</span>
         </a>
         <a class="toc__row portal portal--quiz" href="quiz.html" data-reveal data-reveal-delay="160">
           <span class="toc__no">04</span>
@@ -308,7 +310,7 @@
           <p class="chap"><span class="chap__no">藏</span>书架 · SHELF</p>
           <h2 class="sec-head__title">书架上立着六本书</h2>
         </div>
-        <p class="sec-head__desc">这个读书月的奖品都做成了书与观测的物件：票根、护目镜、透卡、卡套、书签、观测手册。抽一本下来，旁边就有它的完整说明。</p>
+        <p class="sec-head__desc">这个读书月的奖品都做成了纸上的物件：登船票根、护目镜、提词透卡、乘客牌卡套、标记书签、阅读手册。抽一本下来，旁边就有它的完整说明。</p>
       </header>
       <div class="prize-desk" data-reveal>
         <div class="bookshelf prize-shelf">
@@ -344,33 +346,33 @@
       <header class="sec-head" data-reveal>
         <div>
           <p class="chap"><span class="chap__no">程</span>流程 · FOUR CHAPTERS</p>
-          <h2 class="sec-head__title">一颗行星的四步</h2>
+          <h2 class="sec-head__title">一条推荐的四步</h2>
         </div>
-        <p class="sec-head__desc">从领号到入轨，一共四章。每一章都写在这样一页横格纸上。</p>
+        <p class="sec-head__desc">从领读者证到上架，一共四章。每一章都写在这样一页横格纸上。</p>
       </header>
       <ol class="flow">
         <li class="flow__item sheet sheet--ruled" data-reveal>
-          <p class="chap flow__no"><span class="chap__no">01</span>第一步 · 领号</p>
-          <h3 class="flow__title">领一个观测号</h3>
-          <p class="flow__text">用学校账号登录，就能投稿、点赞、查看自己的审核状态。</p>
+          <p class="chap flow__no"><span class="chap__no">01</span>第一步 · 领证</p>
+          <h3 class="flow__title">领一张读者证</h3>
+          <p class="flow__text">用学校账号登录，就能投稿、送出共鸣、查看自己的审核状态。</p>
           <p class="pagenum flow__page" aria-hidden="true">07</p>
         </li>
         <li class="flow__item sheet sheet--ruled" data-reveal data-reveal-delay="70">
           <p class="chap flow__no"><span class="chap__no">02</span>第二步 · 投稿</p>
-          <h3 class="flow__title">投稿点亮行星</h3>
-          <p class="flow__text">选一个星系，填书名与推荐语。提交后行星进入待审状态。</p>
+          <h3 class="flow__title">投稿推荐一本书</h3>
+          <p class="flow__text">选一个分类，填书名与推荐语。提交后这条推荐进入待审状态。</p>
           <p class="pagenum flow__page" aria-hidden="true">09</p>
         </li>
         <li class="flow__item sheet sheet--ruled" data-reveal data-reveal-delay="140">
-          <p class="chap flow__no"><span class="chap__no">03</span>第三步 · 入轨</p>
-          <h3 class="flow__title">审核后入轨</h3>
-          <p class="flow__text">审核通过后，行星出现在星图里；驳回会写明原因，可以改了再投。</p>
+          <p class="chap flow__no"><span class="chap__no">03</span>第三步 · 上架</p>
+          <h3 class="flow__title">审核后上架</h3>
+          <p class="flow__text">审核通过后，推荐出现在推荐页里；未通过会写明原因，可以改了再投。</p>
           <p class="pagenum flow__page" aria-hidden="true">11</p>
         </li>
         <li class="flow__item sheet sheet--ruled" data-reveal data-reveal-delay="210">
           <p class="chap flow__no"><span class="chap__no">04</span>第四步 · 共鸣</p>
           <h3 class="flow__title">共鸣与排名</h3>
-          <p class="flow__text">同学点亮你的推荐语，赞数累计进总榜。排名靠前的行星能换奖品。</p>
+          <p class="flow__text">同学为你的推荐语送出共鸣，共鸣数累计进总榜。排名靠前的推荐能换奖品。</p>
           <p class="pagenum flow__page" aria-hidden="true">13</p>
         </li>
       </ol>
@@ -397,18 +399,18 @@
 </main>
 
 <footer class="site-foot">
-  <div class="rule-orn site-foot__orn" aria-hidden="true"><span class="rule-orn__mark">书 · 与 · 星</span></div>
+  <div class="rule-orn site-foot__orn" aria-hidden="true"><span class="rule-orn__mark">书 · 与 · 人</span></div>
   <div class="site-foot__grid">
     <div>
       <p class="site-foot__brand">COSMO 读书月</p>
-      <p class="site-foot__desc">把读书月做成一片星空：一本书是一颗行星，推荐语是它的轨道。校图书馆 · 学生会学习部。</p>
+      <p class="site-foot__desc">把读书月做成一段旅程：一本书是一个停靠点，推荐语是它留下的路标。校图书馆 · 学生会学习部。</p>
     </div>
     <div>
       <p class="site-foot__title">SITEMAP</p>
       <div class="site-foot__links">
         <a href="index.html">首页</a>
-        <a href="explore.html">星图 · 展示区</a>
-        <a href="submit.html">发射台 · 投稿区</a>
+        <a href="explore.html">推荐 · 展示区</a>
+        <a href="submit.html">投稿 · 推荐一本书</a>
         <a href="quiz.html">趣味问答 · 翻一页</a>
         <a href="book.html">查书 · 百科词条</a>
         <a href="report.html">我的阅读报告 · 勋章</a>
@@ -425,14 +427,14 @@
   </div>
   <div class="site-foot__bottom">
     <span>MADE FOR READERS · NOT FOR ALGORITHMS</span>
-    <span>星图坐标 31°14′N 121°28′E</span>
+    <span>校图书馆 · 读书月展台</span>
   </div>
   <p class="pagenum site-foot__pagenum" aria-hidden="true">第 01 页 · 卷终</p>
 </footer>
 
-<noscript><div class="noscript">这个站点需要 JavaScript 才能读取星图数据。请开启后刷新。</div></noscript>
+<noscript><div class="noscript">这个站点需要 JavaScript 才能读取推荐数据。请开启后刷新。</div></noscript>
 
-<script src="js/config.js?v=20261204c"></script>
+<script src="js/config.js?v=20261205a"></script>
 <script src="js/ui.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/api.js"></script>

@@ -14,7 +14,7 @@
  *     页面只读 name 做展示（id 0 仅表示「本机不知道」，不代表后端编号）。
  *
  * 对外（window.RM.auth）：
- *   token() / user() / isLoggedIn() / isReviewer() / login(returnTo?) / loginUrl(returnTo?)
+ *   token() / user() / isLoggedIn() / login(returnTo?) / loginUrl(returnTo?)
  *   / logout() / requireLogin({reason}) / onChange(fn) / handleRedirect()
  *   onChange 回调、document 上的 'rm:auth' 事件都会在登录状态变化时触发。
  * ========================================================================== */
@@ -45,15 +45,14 @@
     return !!token();
   }
 
+  /* 还没有拿到真实身份时返回一个只读占位对象，**不要写进 user**：
+   * 写进去会让 refreshMe() 的 `if (user && !force)` 把占位当成真实身份，
+   * 一次 /api/me 抖动就会把昵称永久锁死成默认值。 */
+  const GUEST = { id: 0, name: '已登录同学', role: 'reader' };
+
   function current() {
     if (!isLoggedIn()) return null;
-    if (!user) user = { id: 0, name: '已登录同学', role: 'reader' };
-    return user;
-  }
-
-  function isReviewer() {
-    const u = current();
-    return !!(u && u.role === 'reviewer');
+    return user || GUEST;
   }
 
   function emit() {
@@ -110,13 +109,18 @@
   }
 
   /* ---------- 契约外扩展：尽力拿一次「我是谁」，拿不到就静默忽略 ---------- */
-  /* 后端 /api/me 返回 { id, uid, name, permissions, role }；展示站用它显示昵称、
-   * 读「我的投稿」，审核台再用 role / permissions 判断有没有 review 权限。 */
+  /* 后端 /api/me 返回 { id, uid, name, permissions, role }；展示站只用 id / name
+   * 来显示昵称、读「我的投稿」。审核在后端后台做（/admin/review-post、
+   * /admin/review-comment），前端不判定审核身份，role 一律按「投稿人」处理。 */
   let mePromise = null;
+  let meFailedAt = 0;
 
   async function refreshMe(force) {
     if (!token()) return null;
     if (user && !force) return user;
+    /* 失败后 15 秒内不重复打 /api/me（页面里多处会调 me()），
+     * 但过了 TTL 允许重试，不会像旧实现那样一次失败就永久锁死。 */
+    if (!force && meFailedAt && Date.now() - meFailedAt < 15000) return null;
     if (mePromise) return mePromise;
 
     mePromise = (async function () {
@@ -130,18 +134,19 @@
         const payload = json && json.data ? json.data : (json && json.ok === false ? null : json);
         if (!payload || typeof payload !== 'object') return null;
         const id = Number(payload.id != null ? payload.id : payload.uid);
-        const permissions = Array.isArray(payload.permissions)
-          ? payload.permissions.filter(function (x) { return typeof x === 'string'; })
-          : [];
         user = {
           id: id > 0 ? id : 0,
           name: typeof payload.name === 'string' && payload.name ? payload.name : '已登录同学',
-          role: (payload.role === 'reviewer' || permissions.indexOf('review') >= 0) ? 'reviewer' : 'reader',
-          permissions: permissions,
+          /* 展示站只有「投稿人」一种身份，role 恒为 reader（供账号卡展示用） */
+          role: 'reader',
         };
+        meFailedAt = 0;
         emit();
         return user;
-      } catch (e) { return null; }
+      } catch (e) {
+        meFailedAt = Date.now();
+        return null;
+      }
     })();
 
     try {
@@ -200,7 +205,6 @@
     user: current,
     me: refreshMe,
     isLoggedIn: isLoggedIn,
-    isReviewer: isReviewer,
     login: login,
     loginUrl: loginUrl,
     logout: logout,

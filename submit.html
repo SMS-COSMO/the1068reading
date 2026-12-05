@@ -1,22 +1,23 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script>try{if(localStorage.getItem('rm-theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f8f3e7">
-<meta name="description" content="COSMO 读书月 · 发射台：选一个星系，填书名与推荐语，投稿后进入待审轨道，审核通过才会出现在星图。">
+<meta name="description" content="COSMO 读书月 · 投稿：选一个分类，填书名与推荐语，提交后进入待审核，审核通过才会出现在推荐页。">
 <meta name="format-detection" content="telephone=no">
 <link rel="canonical" href="https://sms-cosmo.github.io/the1068reading/submit.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="COSMO 读书月">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="投稿 · 发射台 · COSMO 读书月">
-<meta property="og:description" content="把你喜欢的那本书点亮：写一段推荐语，投稿后进入待审轨道，通过即入轨。">
+<meta property="og:title" content="投稿 · COSMO 读书月">
+<meta property="og:description" content="推荐一本书，写一段推荐语——提交后进入待审核，通过即上架。">
 <meta property="og:url" content="https://sms-cosmo.github.io/the1068reading/submit.html">
 <meta property="og:image" content="https://sms-cosmo.github.io/the1068reading/assets/og-cover.png">
-<meta property="og:image:alt" content="COSMO 读书月星图封面">
+<meta property="og:image:alt" content="COSMO 读书月 · 把书读成一段旅程">
 <meta name="twitter:card" content="summary_large_image">
-<title>投稿 · 发射台 · COSMO 读书月</title>
+<title>投稿 · COSMO 读书月</title>
 <link rel="preload" as="font" type="font/woff" href="fonts/noto-serif-sc-Black.woff" crossorigin>
 <link rel="preload" as="font" type="font/woff" href="fonts/noto-sans-sc-Regular.woff" crossorigin>
 <link rel="stylesheet" href="css/tokens.css">
@@ -24,13 +25,15 @@
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/books.css">
 <link rel="stylesheet" href="css/page-form.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23f8f3e7'/%3E%3Crect x='14' y='12' width='36' height='40' rx='2' fill='none' stroke='%23221d16' stroke-width='2'/%3E%3Cpath d='M32 12v40' stroke='%238a6f45' stroke-width='1.6'/%3E%3Ccircle cx='32' cy='32' r='5' fill='none' stroke='%238a6f45' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffffff'/%3E%3Cpath d='M31 20c-5-2.6-10.5-2.6-15-1.6v26c4.5-1 10-1 15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M33 20c5-2.6 10.5-2.6 15-1.6v26c-4.5-1-10-1-15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M32 20v26' stroke='%23ffffff' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/music.css">
 <script src="js/shell.js"></script>
 <script src="js/powered.js"></script>
 <link rel="stylesheet" href="css/fx-extra.css">
 <link rel="stylesheet" href="css/page-tour.css">
 <link rel="stylesheet" href="css/page-clock.css">
+<link rel="stylesheet" href="css/backend.css">
+<script src="js/theme.js" defer></script>
 </head>
 <body class="page-submit">
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -40,10 +43,9 @@
 <header class="hud-bar" id="hud">
   <a class="brand" href="index.html" aria-label="COSMO 读书月 首页">
     <span class="brand__mark">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-        <circle cx="12" cy="12" r="4.2"/>
-        <ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-24 12 12)"/>
-        <circle cx="20.2" cy="7.6" r="1.2" fill="currentColor" stroke="none"/>
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
       </svg>
     </span>
     <span class="brand__text">
@@ -52,7 +54,7 @@
     </span>
   </a>
   <nav class="nav" aria-label="主导航">
-    <a href="explore.html">星图</a>
+    <a href="explore.html">推荐</a>
     <a href="submit.html" aria-current="page">投稿</a>
   </nav>
   <button type="button" class="auth-btn js-auth js-auth-state">
@@ -65,17 +67,17 @@
 
   <!-- ============ 页头 ============ -->
   <section class="page-head wrap" id="top">
-    <p class="chap"><span class="chap__no">03</span>第三章 · 发射台</p>
-    <h1 class="page-head__title display">把你喜欢的那本书点亮</h1>
+    <p class="chap"><span class="chap__no">03</span>第三章 · 投稿</p>
+    <h1 class="page-head__title display">把你喜欢的那本书推荐出去</h1>
     <p class="page-head__lede">
-      一本书是一颗行星：选一个星系，写下它的书名和你的推荐语，提交后它先进入待审轨道；审核通过，它才会出现在星图上被所有人看见。
+      选一个分类，写下书名和你的推荐语，提交后先进入待审核；审核通过，它才会出现在推荐页上被所有人看见。
     </p>
     <div class="page-head__aside">
       <a class="btn btn--ghost" href="explore.html">
-        先去看看星图
+        先去看看推荐页
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
-      <span class="tiny muted">投稿 → 审核 → 入轨 · 全流程都在这页完成</span>
+      <span class="tiny muted">投稿 → 审核 → 上架 · 全流程都在这页完成</span>
     </div>
   </section>
 
@@ -85,22 +87,22 @@
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 4 2.5 20h19L12 4Z"/><path d="M12 10v4M12 17.2v.2"/></svg>
       <div>
         <p class="notice__title">还没登录，现在只能看不能投</p>
-        <p>投稿、点赞和查看审核状态都绑定在你的观测员身份上。登录后会自动回到这一页，刚写的内容不会丢。</p>
+        <p>投稿、共鸣和查看审核状态都绑定在你的读者身份上。登录后会自动回到这一页，刚写的内容不会丢。</p>
       </div>
     </div>
     <div class="sheet sheet--bound pf-gate__panel">
       <span class="pf-gate__orb" id="gateOrb" aria-hidden="true"></span>
       <p class="chap"><span class="chap__no">证</span>借阅证 · 还没登录</p>
-      <h2 class="pf-gate__title">投稿和点赞需要希悦校园账号</h2>
+      <h2 class="pf-gate__title">投稿和共鸣需要希悦校园账号</h2>
       <p class="pf-gate__text">
-        用学校账号登录后，就能写推荐语、点赞、看自己的审核状态。登录状态只在这台设备上记着，换设备要重新登录。
+        用学校账号登录后，就能写推荐语、送出共鸣、看自己的审核状态。登录状态只在这台设备上记着，换设备要重新登录。
       </p>
       <div class="pf-gate__acts">
         <button type="button" class="btn btn--primary js-auth">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
           用希悦账号登录
         </button>
-        <a class="btn btn--ghost" href="explore.html">只是逛逛星图</a>
+        <a class="btn btn--ghost" href="explore.html">只是逛逛推荐页</a>
       </div>
       <p class="pf-gate__tip">点上面的按钮会跳转到学校账号登录页，登录完成后自动回到这一页继续投稿。</p>
     </div>
@@ -116,8 +118,8 @@
           <span class="ribbon" aria-hidden="true"></span>
           <div class="form-card__head">
             <p class="chap"><span class="chap__no">稿</span>投稿单 · 请一行一行写</p>
-            <h2 class="form-card__title" id="formTitle">填写发往星图的推荐</h2>
-            <p class="form-card__desc">带 <span class="req-dot">*</span> 的是必填项。分类只能选一个星系；推荐语请写自己的真实感受，不要复制黏贴书评。</p>
+            <h2 class="form-card__title" id="formTitle">填写一条推荐</h2>
+            <p class="form-card__desc">带 <span class="req-dot">*</span> 的是必填项。分类只能选一个；推荐语请写自己的真实感受，不要复制黏贴书评。</p>
           </div>
 
           <div class="field">
@@ -143,14 +145,14 @@
           </div>
 
           <div class="field">
-            <span class="field__label" id="galaxyLabel">GALAXY · 星系 <em>* 只能选一个</em></span>
+            <span class="field__label" id="galaxyLabel">CATEGORY · 分类 <em>* 只能选一个</em></span>
             <div class="galaxy-picker" id="galaxyPicker" role="group" aria-labelledby="galaxyLabel"></div>
-            <p class="field__hint">八个星系对应后端预设的书籍分类（小说 / 散文 / 传记 / 历史 / 科普 / 哲学 / 社科 / 其他），一本书只能归入其中一个。</p>
+            <p class="field__hint">八个分类对应后端预设的书籍分类（小说 / 散文 / 传记 / 历史 / 科普 / 哲学 / 社科 / 其他），一本书只能归入其中一个。</p>
           </div>
 
           <div class="field">
             <label class="field__label" for="fTitle">HEADLINE · 推荐语标题 <em>4–40 字</em></label>
-            <input class="input" id="fTitle" name="title" type="text" maxlength="40" placeholder="例：在《三体》里，我第一次对宇宙感到害怕" autocomplete="off" enterkeyhint="next">
+            <input class="input" id="fTitle" name="title" type="text" maxlength="40" placeholder="例：读《三体》的那个下午，我忘了时间" autocomplete="off" enterkeyhint="next">
             <p class="counter" id="titleCounter" aria-live="off">0 / 40</p>
           </div>
 
@@ -158,17 +160,17 @@
             <label class="field__label" for="fBody">SIGNAL · 推荐语正文 <em>20–800 字</em></label>
             <textarea class="textarea" id="fBody" name="content" maxlength="800" rows="7" placeholder="不用写得像书评。哪一页让你停下来、哪句话让你想起某个人，就写那个。"></textarea>
             <div class="field__foot">
-              <p class="field__hint" id="bodyHint">至少 20 字才能点亮</p>
+              <p class="field__hint" id="bodyHint">至少 20 字才能提交</p>
               <p class="counter" id="bodyCounter" aria-live="off">0 / 800</p>
             </div>
           </div>
 
           <div class="form-acts">
             <button type="submit" class="btn btn--primary btn--lg" id="submitBtn" disabled>
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3c3 1 5 4 5 8l-2.5 5.5L12 15l-2.5 1.5L7 11c0-4 2-7 5-8Z"/><path d="M9.5 16.5 7 19M14.5 16.5 17 19"/><circle cx="12" cy="9" r="1.6"/></svg>
-              <span id="submitLabel">发射 · 提交审核</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-8-8-4Z"/></svg>
+              <span id="submitLabel">提交推荐</span>
             </button>
-            <p class="form-acts__note">提交后进入待审轨道；被驳回会在下方写明原因，改好可以重新投稿。</p>
+            <p class="form-acts__note">提交后进入待审核；未通过会在下方写明原因，改好可以重新投稿。</p>
           </div>
         </form>
 
@@ -177,17 +179,17 @@
           <span class="stamp stamp--pending success-panel__stamp">待 审</span>
           <span class="success-panel__orb" id="successOrb" aria-hidden="true"></span>
           <p class="chap"><span class="chap__no">收</span>收稿回执 · 已登记</p>
-          <h2 class="success-panel__title">已进入待审轨道</h2>
+          <h2 class="success-panel__title">已进入待审核</h2>
           <p class="success-panel__book" id="successBook"></p>
-          <p class="success-panel__desc">这篇推荐语会进入待审队列。通过后它立刻出现在星图，被同学共鸣；如果被驳回，原因会写进下方「我的投稿」，照着改一版再投就行。</p>
+          <p class="success-panel__desc">这篇推荐语会进入待审核队列。通过后它立刻出现在推荐页，被同学共鸣；如果未通过，原因会写进下方「我的投稿」，照着改一版再投就行。</p>
           <div class="success-panel__acts">
             <a class="btn btn--primary" href="#mine">
               查看我的投稿
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
             <a class="btn btn--ghost" href="explore.html">
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(-24 12 12)"/></svg>
-              去星图
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15.5A2.5 2.5 0 0 0 16.5 21H6.5"/><path d="M4 5.5V18"/></svg>
+              去推荐页
             </a>
             <button type="button" class="btn btn--ghost btn--sm" id="againBtn">再投一篇</button>
           </div>
@@ -202,7 +204,7 @@
           <ol class="brief-list">
             <li>
               <span class="brief-no">01</span>
-              <p><b>审核通过才进展示区。</b>提交后行星停在待审轨道，审核通过后才会出现在星图里。</p>
+              <p><b>审核通过才进展示区。</b>提交后这条推荐先进入待审核，审核通过后才会出现在推荐页里。</p>
             </li>
             <li>
               <span class="brief-no">02</span>
@@ -210,15 +212,15 @@
             </li>
             <li>
               <span class="brief-no">03</span>
-              <p><b>分类只能选一个。</b>后端只接受预设星系里的一个分类，选了就不能同时挂两个星系。</p>
+              <p><b>分类只能选一个。</b>后端只接受预设分类里的一个，选了就不能同时挂两个分类。</p>
             </li>
             <li>
               <span class="brief-no">04</span>
               <p><b>请勿复制黏贴书评。</b>写你自己读到那儿时的反应：哪一页停下来、哪句话让你想起谁。</p>
             </li>
           </ol>
-          <div class="rule-orn brief-orn" aria-hidden="true"><span class="rule-orn__mark">书 · 与 · 星</span></div>
-          <p class="brief-foot">长度要求：标题 4–40 字，正文 20–800 字。书名必填，作者 / 出版社 / ISBN 选填。<br>投稿与点赞需要希悦校园账号。</p>
+          <div class="rule-orn brief-orn" aria-hidden="true"><span class="rule-orn__mark">书 · 与 · 人</span></div>
+          <p class="brief-foot">长度要求：标题 4–40 字，正文 20–800 字。书名 / 作者 / 出版社必填，ISBN 选填。<br>投稿与共鸣需要希悦校园账号。</p>
         </div>
       </aside>
     </div>
@@ -244,7 +246,7 @@
   <section class="section--tight wrap" id="me">
     <div class="me-panel" id="mePanel">
       <div class="sheet me-loading">
-        <p class="muted tiny">正在读取你的观测记录…</p>
+        <p class="muted tiny">正在读取你的阅读记录…</p>
       </div>
     </div>
   </section>
@@ -255,14 +257,14 @@
   <div class="site-foot__grid">
     <div>
       <p class="site-foot__brand">COSMO 读书月</p>
-      <p class="site-foot__desc">把读书月做成一片星空：一本书是一颗行星，推荐语是它的轨道。校图书馆 · 学生会学习部。</p>
+      <p class="site-foot__desc">把读书月做成一段旅程：一本书是一个停靠点，推荐语是它留下的路标。校图书馆 · 学生会学习部。</p>
     </div>
     <div>
       <p class="site-foot__title">SITEMAP</p>
       <div class="site-foot__links">
         <a href="index.html">首页</a>
-        <a href="explore.html">星图 · 展示区</a>
-        <a href="submit.html">发射台 · 投稿区</a>
+        <a href="explore.html">推荐 · 展示区</a>
+        <a href="submit.html">投稿 · 推荐一本书</a>
         <a href="quiz.html">趣味问答 · 翻一页</a>
         <a href="book.html">查书 · 百科词条</a>
         <a href="report.html">我的阅读报告 · 勋章</a>
@@ -279,13 +281,13 @@
   </div>
   <div class="site-foot__bottom">
     <span>MADE FOR READERS · NOT FOR ALGORITHMS</span>
-    <span>星图坐标 31°14′N 121°28′E</span>
+    <span>校图书馆 · 读书月展台</span>
   </div>
 </footer>
 
-<noscript><div class="noscript">这个站点需要 JavaScript 才能读取星图数据。请开启后刷新。</div></noscript>
+<noscript><div class="noscript">这个站点需要 JavaScript 才能读取推荐数据。请开启后刷新。</div></noscript>
 
-<script src="js/config.js?v=20261204c"></script>
+<script src="js/config.js?v=20261205a"></script>
 <script src="js/ui.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/api.js"></script>

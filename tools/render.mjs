@@ -46,7 +46,6 @@ const PAGES = [
   { name: 'book', url: 'book.html' },
   { name: 'report', url: 'report.html' },
   { name: 'post', url: 'post.html?id=' + (process.env.POST_ID || '1001') },
-  { name: 'review', url: 'review.html' },
 ];
 
 const VIEWPORTS = [

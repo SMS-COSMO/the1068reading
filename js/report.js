@@ -9,7 +9,7 @@
  *
  * 数据来源（全部 localStorage，取不到就当 0，不报错）：
  *   rm-reading-time  { days:{'YYYY-MM-DD':秒}, total:秒, sessions:n }  ← js/clock.js 写
- *   rm-footprint-v1  { galaxies:[星系 id…], late:0|1 }                 ← js/clock.js 写
+ *   rm-footprint-v1  { galaxies:[分类 id…], late:0|1 }                 ← js/clock.js 写
  *   rm-quiz-v2       { emoji:{best…}, fill:{best…} }                   ← js/quiz.js 写
  *   rm-mine          我投稿过的 id 列表                                 ← js/api.js 写
  *   「读过的书」目前没有可用的接口数据来源，统一展示空态，不编造任何书目。
@@ -37,7 +37,7 @@
   var SITE = 'COSMO 读书月';
   var DOMAIN = 'sms-cosmo.github.io/the1068reading';
   var POWERED = 'Powered by yykkxx/DeepSeek v4.1 flash 1017';
-  var TAGLINE = '把书读成一片星空';
+  var TAGLINE = '把书读成一段旅程';
 
   /* ------------------------------------------------------------- 小工具 */
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
@@ -112,7 +112,7 @@
     out.currentStreak = st.current;
     out.maxStreak = st.max;
 
-    /* 足迹（星系 / 夜读） */
+    /* 足迹（分类 / 夜读） */
     var foot = readJson(window.localStorage, 'rm-footprint-v1') || {};
     out.galaxies = Array.isArray(foot.galaxies) ? foot.galaxies.filter(function (x) { return typeof x === 'string'; }) : [];
     out.late = foot.late ? 1 : 0;
@@ -208,10 +208,10 @@
       pct: function (d) { return Math.min(1, d.quizBest / 15); }
     },
     {
-      id: 'roam', mark: '星', name: '星系漫游者',
-      cond: '逛过 3 个不同的星系',
+      id: 'roam', mark: '逛', name: '逛遍分类',
+      cond: '逛过 3 个不同的分类',
       earned: function (d) { return d.galaxies.length >= 3; },
-      prog: function (d) { return '逛过 ' + d.galaxies.length + ' / 3 个星系'; },
+      prog: function (d) { return '逛过 ' + d.galaxies.length + ' / 3 个分类'; },
       pct: function (d) { return Math.min(1, d.galaxies.length / 3); }
     }
   ];
@@ -447,7 +447,7 @@
     ctx.fillStyle = INK_4;
     ctx.font = '400 15px ' + MONO;
     ctx.textAlign = 'center';
-    spaced(ctx, '书 与 星', W / 2, 306, 1);
+    spaced(ctx, '书 与 人', W / 2, 306, 1);
     ctx.textAlign = 'left';
 
     /* ---- 三个数字 ---- */
@@ -474,7 +474,7 @@
     ctx.fillStyle = INK_4;
     ctx.font = '400 16px ' + MONO;
     ctx.textAlign = 'right';
-    ctx.fillText(data.earnedCount + ' / ' + BADGES.length + ' 已点亮', W - M, 480);
+    ctx.fillText(data.earnedCount + ' / ' + BADGES.length + ' 已获得', W - M, 480);
     ctx.textAlign = 'left';
 
     ctx.strokeStyle = 'rgba(72, 58, 36, 0.18)';
@@ -583,7 +583,7 @@
     ctx.fillText(TAGLINE, M, qy + 52);
     ctx.fillStyle = INK_4;
     ctx.font = '400 15px ' + SANS;
-    ctx.fillText('一本书是一颗行星，推荐语是它的轨道。', M, qy + 82);
+    ctx.fillText('一本书是一个停靠点，推荐语是它留下的路标。', M, qy + 82);
 
     /* ---- 页脚（全部留在纸页边框里面，别掉到纸外面） ---- */
     ctx.strokeStyle = 'rgba(72, 58, 36, 0.2)';
@@ -679,7 +679,7 @@
 
   function shareText() {
     return '我在 COSMO 读书月读了 ' + bigTimeText(data.totalSec) +
-      '，连续 ' + data.currentStreak + ' 天，点亮了 ' + data.earnedCount + ' / ' + BADGES.length + ' 枚勋章。' + TAGLINE + ' · ' + DOMAIN;
+      '，连续 ' + data.currentStreak + ' 天，拿到 ' + data.earnedCount + ' / ' + BADGES.length + ' 枚勋章。' + TAGLINE + ' · ' + DOMAIN;
   }
 
   function copyText() {

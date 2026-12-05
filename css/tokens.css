@@ -1,121 +1,143 @@
 /* ==========================================================================
- * tokens.css —— 设计令牌（颜色 / 字体 / 间距 / 动效）
- * 全站只有这里定义魔法值；组件与页面都用 var()。
- * 每个星系通过内联 --hue 覆盖 --accent 系列，实现「换星系 = 换配色」。
+ * tokens.css —— 设计令牌（对齐后端 shadcn / new-york · zinc）
  *
- * 主题：纸上星光（paper & lamplight）
- *   底色是米白纸，字是墨色，光是台灯的暖光；
- *   星图只作纸上的墨点与淡彩，不再是漆黑的宇宙。
+ * 后端（the1068readers）用的是 shadcn-vue 的 new-york 风格、zinc 中性色：
+ *   白/近黑底、1px 边框、8px 圆角、系统字体、muted 次级文字、
+ *   少量语义色（amber 审核中 / green 通过 / red 驳回）。
+ * 展示站从「纸上星光」改为同一套语言：变量名保持旧名，值全部换成中性色，
+ * 这样页面 CSS 不用整体重写也能换掉视觉；新的组件样式在 css/backend.css。
+ *
+ * 明暗：html.dark 覆盖同一组变量；默认浅色，js/theme.js 负责切换。
  * ========================================================================== */
-
-@font-face {
-  font-family: "Noto Serif SC";
-  src: url("../fonts/noto-serif-sc-Regular.woff") format("woff");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Noto Serif SC";
-  src: url("../fonts/noto-serif-sc-Bold.woff") format("woff");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Noto Serif SC";
-  src: url("../fonts/noto-serif-sc-Black.woff") format("woff");
-  font-weight: 900;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Noto Sans SC";
-  src: url("../fonts/noto-sans-sc-Regular.woff") format("woff");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
 
 :root {
   color-scheme: light;
 
-  /* ---------------- 纸面：从最亮到最深 ---------------- */
-  --paper: #f8f3e7;      /* 主纸色（页面底） */
-  --paper-2: #f2ecdc;    /* 次级纸（区块底） */
-  --paper-3: #e9e0cb;    /* 书页边、凹槽 */
-  --paper-4: #dccfb3;    /* 纸的分隔、折角阴影 */
+  /* ---------------- 背景 / 纸面（= shadcn background / muted） ---------------- */
+  --paper: #ffffff;
+  --paper-2: #fafafa;
+  --paper-3: #f4f4f5;
+  --paper-4: #e4e4e7;
 
-  /* 兼容旧命名（= 纸面三级），老代码 var(--void*) 仍可用 */
   --void: var(--paper);
   --void-2: var(--paper-2);
   --void-3: var(--paper-3);
 
-  /* ---------------- 墨色：从最浓到最淡 ---------------- */
-  --ink: #221d16;
-  --ink-2: #4a4133;
-  --ink-3: #746a58;
-  --ink-4: #9a8f79;
+  /* ---------------- 文字（= foreground / muted-foreground） ---------------- */
+  --ink: #09090b;
+  --ink-2: #27272a;
+  --ink-3: #52525b;
+  --ink-4: #71717a;
 
-  /* ---------------- 卡片 / 面板表面 ---------------- */
-  --surface-1: #fffdf7;
-  --surface-2: #faf5e8;
-  --surface-3: #f4ecda;
-  --surface-4: #ece2cb;
-  --scrim: rgb(46 36 22 / 0.46);   /* 弹层遮罩 */
+  /* ---------------- 卡片 / 面板（= card / popover） ---------------- */
+  --surface-1: #ffffff;
+  --surface-2: #fafafa;
+  --surface-3: #f4f4f5;
+  --surface-4: #e4e4e7;
+  --scrim: rgb(9 9 11 / 0.5);
 
-  /* ---------------- 线（墨线，不是发光线） ---------------- */
-  --line: rgb(72 58 36 / 0.14);
-  --line-2: rgb(72 58 36 / 0.26);
-  --line-3: rgb(72 58 36 / 0.46);
+  /* ---------------- 线（= border / input） ---------------- */
+  --line: #e4e4e7;
+  --line-2: #d4d4d8;
+  --line-3: #a1a1aa;
 
-  /* 星系强调色（由 --hue 推导，页面按星系内联覆盖 --hue）
-   * 浅底上强调色必须是「深墨彩」而不是荧光：明度压到 36% 左右才有对比度。 */
-  --hue: 200;
-  --accent: hsl(var(--hue) 58% 36%);
-  --accent-2: hsl(var(--hue) 52% 29%);
-  --accent-ink: #fffdf7;
-  --accent-a06: hsl(var(--hue) 58% 38% / 0.06);
-  --accent-a12: hsl(var(--hue) 58% 38% / 0.12);
-  --accent-a22: hsl(var(--hue) 58% 38% / 0.22);
-  --accent-a40: hsl(var(--hue) 58% 38% / 0.4);
+  /* ---------------- 主色（= primary，shadcn 默认近黑） ---------------- */
+  --hue: 240;
+  --accent: #18181b;
+  --accent-2: #000000;
+  --accent-ink: #fafafa;
+  --accent-a06: rgb(24 24 27 / 0.06);
+  --accent-a12: rgb(24 24 27 / 0.12);
+  --accent-a22: rgb(24 24 27 / 0.22);
+  --accent-a40: rgb(24 24 27 / 0.4);
 
-  /* 固定语义色（朱、赭、竹、紫檀 —— 都是国画颜料名） */
-  --amber: #94650f;
-  --rose: #a5384f;
-  --mint: #2b7157;
-  --violet: #5f4292;
+  /* 语义色（与后端 PostState 的 amber / green / red 对齐） */
+  --amber: #b45309;
+  --rose: #b91c1c;
+  --mint: #15803d;
+  --violet: #6d28d9;
 
-  /* ---------------- 光：台灯、纸纹 ---------------- */
-  --lamp: rgb(255 206 128 / 0.55);          /* 台灯暖光 */
-  --lamplight: radial-gradient(60% 52% at 50% 0%, var(--lamp), transparent 70%);
-  /* 纸纤维噪点（很淡，只负责「不是纯色块」） */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23p)' opacity='0.5'/%3E%3C/svg%3E");
+  /* ---------------- 光 / 纸纹：全部关掉，换成纯色面 ---------------- */
+  --lamp: transparent;
+  --lamplight: none;
+  --grain: none;
 
-  /* ---------------- 字体 ---------------- */
-  --font-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  --font-serif: "Noto Serif SC", "Songti SC", "Source Han Serif SC", "SimSun", serif;
-  --font-mono: ui-monospace, "SFMono-Regular", "Roboto Mono", "JetBrains Mono", Menlo, monospace;
+  /* ---------------- 字体：系统 UI 栈（后端没有自定义字体） ---------------- */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  /* 旧页面用 --font-serif 做标题；这里直接回落到 sans，视觉与后端一致 */
+  --font-serif: var(--font-sans);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* ---------------- 尺寸 ---------------- */
-  --r-xs: 8px;
-  --r-sm: 12px;
-  --r-md: 18px;
-  --r-lg: 26px;
-  --r-xl: 36px;
-  --pad-x: clamp(18px, 5vw, 64px);
-  --max: 1280px;
-  --gap: clamp(16px, 3vw, 28px);
+  /* ---------------- 尺寸（shadcn radius 0.5rem） ---------------- */
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --pad-x: clamp(16px, 4vw, 32px);
+  --max: 1120px;
+  --gap: clamp(16px, 2.4vw, 24px);
 
   /* ---------------- 动效 ---------------- */
-  --ease: cubic-bezier(0.22, 0.68, 0.24, 1);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur: 0.55s;
+  --dur: 0.18s;
 
-  /* ---------------- 阴影（暖褐投影，不要纯黑） ---------------- */
-  --shadow-1: 0 16px 36px -26px rgb(88 66 32 / 0.5);
-  --shadow-2: 0 30px 70px -42px rgb(88 66 32 / 0.55);
-  --glow: 0 0 40px -14px hsl(var(--hue) 58% 40% / 0.38);
+  /* ---------------- 阴影：几乎不用，只留 1px 纸感 ---------------- */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-2: 0 4px 12px rgb(0 0 0 / 0.06);
+  --glow: none;
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --paper: #09090b;
+  --paper-2: #18181b;
+  --paper-3: #27272a;
+  --paper-4: #3f3f46;
+
+  --void: var(--paper);
+  --void-2: var(--paper-2);
+  --void-3: var(--paper-3);
+
+  --ink: #fafafa;
+  --ink-2: #e4e4e7;
+  --ink-3: #a1a1aa;
+  --ink-4: #71717a;
+
+  --surface-1: #09090b;
+  --surface-2: #18181b;
+  --surface-3: #27272a;
+  --surface-4: #3f3f46;
+  --scrim: rgb(0 0 0 / 0.6);
+
+  --line: #27272a;
+  --line-2: #3f3f46;
+  --line-3: #52525b;
+
+  --hue: 240;
+  --accent: #fafafa;
+  --accent-2: #ffffff;
+  --accent-ink: #18181b;
+  --accent-a06: rgb(250 250 250 / 0.06);
+  --accent-a12: rgb(250 250 250 / 0.12);
+  --accent-a22: rgb(250 250 250 / 0.22);
+  --accent-a40: rgb(250 250 250 / 0.4);
+
+  --amber: #fbbf24;
+  --rose: #f87171;
+  --mint: #4ade80;
+  --violet: #a78bfa;
+
+  --lamp: transparent;
+  --lamplight: none;
+  --grain: none;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 4px 12px rgb(0 0 0 / 0.4);
+  --glow: none;
 }
 
 /* 全站统一的「减少动效」开关：任何动画/过渡都要能一键关掉 */

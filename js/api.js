@@ -24,7 +24,6 @@
  *   API.publishComment(pid, text)  → Comment
  *   API.likePost(pid) / likeComment(cid) → {liked:true}
  *   API.myPosts()                  → Post[]（本机记录过的投稿，含审核状态）
- *   API.review.queue/stats/decide  只有 review.html 注入 RM.REVIEW_API 后才可用
  *   API.onMessage(fn)              后端 message 统一通道（必须展示给用户）
  *   API.normalizePost / normalizeComment / normalizeUser / ApiError
  *
@@ -203,12 +202,12 @@
     return {
       id: raw.id,
       type: 'post',
-      title: raw.title || '未命名行星',
+      title: raw.title || '未命名书目',
       content: content,
       preview: raw.preview || String(content).slice(0, 50),
       author: {
         id: raw.author && raw.author.id,
-        name: (raw.author && raw.author.name) || '匿名观测员',
+        name: (raw.author && raw.author.name) || '匿名读者',
       },
       time: Number(raw.time) || 0,
       category: category,
@@ -230,7 +229,7 @@
     const posts = Array.isArray(raw.posts) ? raw.posts : [];
     return {
       id: raw.id,
-      name: raw.name || '匿名观测员',
+      name: raw.name || '匿名读者',
       postCount: Number(raw.postCount) || 0,
       commentCount: Number(raw.commentCount) || 0,
       likeCount: Number(raw.likeCount) || 0,
@@ -292,7 +291,7 @@
     return ok.map(function (r) { return r.data; });
   }
 
-  /* 总榜：读 trending 的前 5 页，按点赞数排，给「星榜」和「我的位置」用 */
+  /* 总榜：读 trending 的前 5 页，按点赞数排，给「共鸣榜」和「我的位置」用 */
   let rankCache = null;
   let rankCacheAt = 0;
   async function rankAll(force) {
@@ -357,9 +356,9 @@
       content: String(payload.content || '').trim(),
     };
     if (!body.title) throw new ApiError('请填写推荐语标题', 400, 'VALIDATION');
-    if (!body.category.length) throw new ApiError('请选择这颗行星所属的星系', 400, 'VALIDATION');
+    if (!body.category.length) throw new ApiError('请选择一个分类', 400, 'VALIDATION');
     if (!body.book.length || !body.book[0].name) throw new ApiError('请填写书名', 400, 'VALIDATION');
-    if (body.content.length < 20) throw new ApiError('推荐语至少写 20 个字，不然行星点不亮', 400, 'VALIDATION');
+    if (body.content.length < 20) throw new ApiError('推荐语至少写 20 个字，否则通过不了', 400, 'VALIDATION');
 
     const data = await request('/api/post/publish', { method: 'POST', body: body });
     const post = normalizePost(data || {});
@@ -441,7 +440,8 @@
         const seen = {};
         const list = [];
         for (let p = 1; p <= CFG.MAX_PAGE; p++) {
-          const data = await request('/api/user/' + encodeURIComponent(me.id) + '/contents?page=' + p);
+          /* type=post：只要书评，避免评论把旧帖子挤出混排分页（后端 PR #2 扩展） */
+          const data = await request('/api/user/' + encodeURIComponent(me.id) + '/contents?type=post&page=' + p);
           const rows = Array.isArray(data) ? data : [];
           rows.forEach(function (raw) {
             const item = normalizeContent(raw);
@@ -504,49 +504,6 @@
   }
 
   /* ======================================================================
-   * 审核（端点由后端 server/api/review/* 提供；只认 review.html 注入的
-   * RM.REVIEW_API，公开页面的配置里没有这些路径）
-   * ==================================================================== */
-  function reviewApi() {
-    const cfg = CFG.REVIEW_API;
-    return cfg && typeof cfg === 'object' ? cfg : { enabled: false, queue: '', decide: '', stats: '' };
-  }
-  function reviewPath(key, page) {
-    const cfg = reviewApi();
-    if (!cfg.enabled) {
-      throw new ApiError('后端还没有提供审核接口（见 api_from_backend.md），审核台暂时无法从线上拉取待审列表', 501, 'REVIEW_UNSUPPORTED');
-    }
-    const path = cfg[key];
-    if (!path) {
-      throw new ApiError('审核接口配置不完整（缺 ' + key + '），暂时无法在线审核', 501, 'REVIEW_UNSUPPORTED');
-    }
-    return String(path).replace('{page}', String(page || 1));
-  }
-
-  const review = {
-    async queue(page) {
-      const data = await request(reviewPath('queue', page));
-      const list = Array.isArray(data) ? data : ((data && data.items) || []);
-      return { items: list.map(normalizePost), total: (data && data.total) || list.length };
-    },
-
-    async stats() {
-      return request(reviewPath('stats'));
-    },
-
-    async decide(id, approve, reason) {
-      const ok = !!approve;
-      if (!ok && !String(reason || '').trim()) throw new ApiError('驳回要写清原因，投稿人能看到', 400, 'VALIDATION');
-      const path = reviewPath('decide').replace('{id}', encodeURIComponent(id));
-      await request(path, {
-        method: 'POST',
-        body: ok ? { approve: true } : { approve: false, reason: String(reason).trim() },
-      });
-      return { approved: ok };
-    },
-  };
-
-  /* ======================================================================
    * 导出
    * ==================================================================== */
   const API = {
@@ -562,7 +519,6 @@
     likeComment: likeComment,
     myPosts: myPosts,
     bookSearch: bookSearch,
-    review: review,
     onMessage: onMessage,
     normalizePost: normalizePost,
     normalizeComment: normalizeComment,
