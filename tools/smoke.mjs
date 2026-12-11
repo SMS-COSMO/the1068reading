@@ -724,13 +724,14 @@ for (const p of PAGES) {
 }
 ok(ogProblems.length === 0, '每个公开页面 og:url 指向 GitHub Pages', ogProblems.join('；'));
 
+/* Cloudflare Pages 现在是正式入口，但 canonical / sitemap / robots 仍以 GitHub Pages 为准：
+   页面、sitemap、robots、_headers 里不允许出现 pages.dev；README 写部署地址不算残留。 */
 const cfResidue = [];
 for (const p of PAGES) if (/reading-month\.pages\.dev/.test(pageHtml[p])) cfResidue.push(p + '.html');
 if (/reading-month\.pages\.dev/.test(safeRead('sitemap.xml'))) cfResidue.push('sitemap.xml');
 if (/reading-month\.pages\.dev/.test(safeRead('robots.txt'))) cfResidue.push('robots.txt');
 if (/reading-month\.pages\.dev/.test(safeRead('_headers'))) cfResidue.push('_headers');
-if (/reading-month\.pages\.dev/.test(safeRead('README.md'))) cfResidue.push('README.md');
-ok(cfResidue.length === 0, '站点文件里没有 Cloudflare Pages 域名残留', fmtList(cfResidue));
+ok(cfResidue.length === 0, '页面 / sitemap / robots / _headers 里没有 Cloudflare Pages 域名残留', fmtList(cfResidue));
 
 /* --- sitemap / robots / _headers --- */
 const sitemap = safeRead('sitemap.xml');

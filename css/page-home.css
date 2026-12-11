@@ -82,45 +82,35 @@
 }
 .dark .hero__title { text-shadow: none; }
 .hero__word { display: block; white-space: nowrap; }
+/* 引首印放在标题行右上角：给第一行右侧留出印的宽度，别压住字尾。 */
+.hero__word--reading { padding-right: 2.2em; }
 .hero__word--month { margin-inline-start: .62em; }
-/* 「读书月」不再压在大字上，作为副标题前的印章式前缀。 */
-.hero__cn {
-  display: inline-block;
-  margin-inline-end: .7em;
-  padding: .12em .34em;
-  border: 1px solid var(--seal);
-  border-radius: 2px;
-  background: var(--seal);
-  color: var(--seal-ink);
-  font-size: .92em;
-  letter-spacing: .1em;
-  vertical-align: .06em;
-}
+/* 副标题一行：淡墨小字，不再重复中文标题。 */
 .hero__sub {
-  display: flex;
-  align-items: center;
-  gap: 1em;
   margin: clamp(16px, 2.6vh, 30px) 0 0;
   padding-inline-start: 15px;
   letter-spacing: .62em;
   white-space: nowrap;
 }
+/* 引首印：标题右上角的一方朱印，竖排「读书月」。 */
 .hero__seal {
   position: absolute;
-  right: -58px;
-  bottom: 2px;
+  top: .08em;
+  right: .06em;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: 1.5em;
+  height: 3.9em;
   border-radius: 2px;
   background: var(--seal);
   color: var(--seal-ink);
-  font: 700 11px/1.1 var(--font-serif);
-  letter-spacing: .04em;
+  font: 700 .34em/1.1 var(--font-serif);
+  letter-spacing: .08em;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
   text-align: center;
-  transform: rotate(-5deg);
-  opacity: .92;
+  transform: rotate(-2deg);
+  box-shadow: 0 1px 3px rgb(50 37 24 / .2);
 }
 
 /* ------------------------------ 右侧线装书 ------------------------------ */
@@ -394,7 +384,7 @@
   .hero__title { font-size: clamp(40px, 13vw, 88px); }
   .hero__cn { -webkit-text-stroke-width: 4px; }
   .hero__sub { letter-spacing: .46em; }
-  .hero__seal { right: -44px; width: 40px; height: 40px; font-size: 10px; }
+  .hero__word--reading { padding-right: 1.9em; }
   .hero__bigbook { right: 12%; bottom: 17%; width: clamp(140px, 40vw, 230px); }
   .hero__mid { right: 56%; bottom: 22%; width: 13vw; }
   .hero__mid--far { right: 72%; bottom: 20.6%; width: 8vw; }
