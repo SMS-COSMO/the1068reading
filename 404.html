@@ -1,70 +1,84 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>try{if(localStorage.getItem('rm-theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
 <meta charset="UTF-8">
+<script>
+  // 主机可能在任意失效路径上返回这个页面，静态资源仍在站点根。
+  const base = document.createElement('base');
+  base.href = /^\/the1068reading(?:\/|$)/i.test(location.pathname) ? '/the1068reading/' : '/';
+  document.head.appendChild(base);
+  try { if (localStorage.getItem('rm-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f8f3e7">
 <meta name="robots" content="noindex">
-<title>这一页被撕掉了 · COSMO 读书月</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffffff'/%3E%3Cpath d='M31 20c-5-2.6-10.5-2.6-15-1.6v26c4.5-1 10-1 15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M33 20c5-2.6 10.5-2.6 15-1.6v26c-4.5-1-10-1-15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M32 20v26' stroke='%23ffffff' stroke-width='1.4'/%3E%3C/svg%3E">
+<meta name="description" content="" data-copy-meta="notFound.description">
+<title data-copy-meta="notFound.seoTitle"></title>
+<link rel="icon" type="image/svg+xml" href="assets/brands/logo-light.svg">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/books.css">
 <style>
-  body { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: clamp(24px, 6vw, 56px) var(--pad-x); }
   .lost {
-    position: relative;
     width: min(520px, 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 16px;
+    margin-inline: auto;
     text-align: center;
     padding: clamp(26px, 5vw, 46px) clamp(20px, 5vw, 44px);
   }
-  .lost__stack { margin-bottom: 4px; }
-  .lost__stack .book-stack__item { width: 150px; }
-  .lost__title {
-    font-family: var(--font-serif);
-    font-weight: 900;
-    font-size: clamp(28px, 7vw, 46px);
-    line-height: 1.2;
-    color: var(--ink);
-  }
-  .lost__text { color: var(--ink-3); font-size: 14px; line-height: 1.95; max-width: 30em; }
+  .lost__title { font-family: var(--font-serif); font-size: clamp(28px, 7vw, 46px); line-height: 1.2; }
+  .lost__text { color: var(--ink-3); font-size: 14px; line-height: 1.8; max-width: 30em; }
   .lost__acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 4px; }
-  .lost__note { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .18em; color: var(--ink-4); }
 </style>
-<link rel="stylesheet" href="css/music.css">
-<script src="js/shell.js"></script>
-<script src="js/powered.js"></script>
-<link rel="stylesheet" href="css/fx-extra.css">
 <link rel="stylesheet" href="css/page-tour.css">
-<link rel="stylesheet" href="css/page-clock.css">
-<link rel="stylesheet" href="css/backend.css">
-<script src="js/theme.js" defer></script>
+<script src="js/content.js?v=20261211rm"></script>
 </head>
-<body>
-  <main class="lost">
-    <div class="book-stack lost__stack" aria-hidden="true">
-      <i class="book-stack__item" style="top:0; --rot:-6deg; width:132px; --hue:28"></i>
-      <i class="book-stack__item" style="top:18px; --rot:4deg; width:150px; --hue:200"></i>
-      <i class="book-stack__item" style="top:36px; --rot:-2deg; width:142px; --hue:340"></i>
-      <i class="book-stack__item" style="top:54px; --rot:2.5deg; width:156px; --hue:150"></i>
-    </div>
-    <p class="pagenum">第 404 页</p>
-    <h1 class="lost__title">这一页被撕掉了</h1>
-    <p class="lost__text">你要找的那本书、那条推荐语，都不在这本册子里了。链接可能被收回，或者页码抄错了一位。</p>
-    <div class="lost__acts">
-      <a class="btn btn--primary" href="explore.html">去推荐页找找</a>
-      <a class="btn btn--ghost" href="./">回到目录</a>
-    </div>
-    <p class="lost__note">LOST PAGE · 找不到的东西，通常在第 0 章</p>
-  </main>
-<script src="js/tour.js" defer></script>
-<script src="js/clock.js" defer></script>
-<script src="js/music.js" defer></script>
+<body class="page-lost">
+<a class="skip-link" href="#main" data-copy="shared.skipLink"></a>
+<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+<header class="hud-bar" id="hud">
+  <a class="brand" href="index.html" data-copy-attr="aria-label:chrome.brand.home">
+    <span class="brand__mark" aria-hidden="true"></span>
+    <span class="brand__text" aria-hidden="true">
+      <span class="brand__name"><span class="brand__full" data-copy="chrome.brand.full"></span><span data-copy="chrome.brand.short"></span></span>
+      <span class="brand__sub" data-copy="chrome.brand.sub"></span>
+    </span>
+  </a>
+  <nav class="nav" data-copy-attr="aria-label:chrome.nav.label">
+    <a href="explore.html" data-copy="chrome.nav.explore"></a>
+    <a href="submit.html" data-copy="chrome.nav.submit"></a>
+  </nav>
+  <button type="button" class="auth-btn js-auth js-auth-state">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+    <span class="js-auth-label" data-copy="auth.login"></span>
+  </button>
+</header>
+
+<main class="lost" id="main" tabindex="-1">
+  <p class="pagenum" data-copy="notFound.code"></p>
+  <h1 class="lost__title" data-copy="notFound.title"></h1>
+  <p class="lost__text" data-copy="notFound.description"></p>
+  <div class="lost__acts">
+    <a class="btn btn--primary" href="explore.html" data-copy="notFound.explore"></a>
+    <a class="btn btn--ghost" href="index.html" data-copy="notFound.home"></a>
+  </div>
+</main>
+
+<footer class="site-foot" data-site-footer></footer>
+<template data-site-scripts>
+<script src="js/config.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/site-chrome.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/api.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/tour.js"></script>
+</template>
 </body>
 </html>

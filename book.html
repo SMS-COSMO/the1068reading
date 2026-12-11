@@ -5,19 +5,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f8f3e7">
-<meta name="description" content="COSMO 读书月「查书」：书名、作者、ISBN 都能查。先看百度百科的词条摘要，站里收录过的书会同时列出同学写的书评。">
+<meta name="description" content="" data-copy-meta="book.seo.description">
 <meta name="format-detection" content="telephone=no">
 <link rel="canonical" href="https://sms-cosmo.github.io/the1068reading/book.html">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="COSMO 读书月">
+<meta property="og:site_name" content="" data-copy-meta="chrome.brand.name">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="查书 · COSMO 读书月">
-<meta property="og:description" content="书名、作者、ISBN 都能查：先看百科词条摘要，站里收录过的同时列出同学写的书评。">
+<meta property="og:title" content="" data-copy-meta="book.seo.title">
+<meta property="og:description" content="" data-copy-meta="book.seo.description">
 <meta property="og:url" content="https://sms-cosmo.github.io/the1068reading/book.html">
 <meta property="og:image" content="https://sms-cosmo.github.io/the1068reading/assets/og-cover.png">
-<meta property="og:image:alt" content="COSMO 读书月 · 把书读成一段旅程">
+<meta property="og:image:alt" content="" data-copy-meta="chrome.brand.ogImageAlt">
 <meta name="twitter:card" content="summary_large_image">
-<title>查书 · COSMO 读书月</title>
+<title data-copy-meta="book.seo.title"></title>
 <link rel="preload" as="font" type="font/woff" href="fonts/noto-serif-sc-Black.woff" crossorigin>
 <link rel="preload" as="font" type="font/woff" href="fonts/noto-sans-sc-Regular.woff" crossorigin>
 <link rel="stylesheet" href="css/tokens.css">
@@ -27,162 +27,105 @@
 <link rel="stylesheet" href="css/page-book.css">
 <link rel="stylesheet" href="css/fx-extra.css">
 <link rel="stylesheet" href="css/page-tour.css">
-<link rel="stylesheet" href="css/page-clock.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffffff'/%3E%3Cpath d='M31 20c-5-2.6-10.5-2.6-15-1.6v26c4.5-1 10-1 15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M33 20c5-2.6 10.5-2.6 15-1.6v26c-4.5-1-10-1-15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M32 20v26' stroke='%23ffffff' stroke-width='1.4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/music.css">
-<script src="js/shell.js"></script>
-<script src="js/powered.js"></script>
-<link rel="stylesheet" href="css/backend.css">
-<script src="js/theme.js" defer></script>
+<link rel="icon" type="image/svg+xml" href="assets/brands/logo-light.svg">
+<script src="js/content.js?v=20261211rm"></script>
 </head>
 <body class="page-book">
-<a class="skip-link" href="#main">跳到主要内容</a>
+<a class="skip-link" href="#main" data-copy="shared.skipLink"></a>
 <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
 
 <header class="hud-bar" id="hud">
-  <a class="brand" href="index.html" aria-label="COSMO 读书月 首页">
-    <span class="brand__mark">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-      </svg>
-    </span>
-    <span class="brand__text">
-      <span class="brand__name"><span class="brand__full">COSMO </span>读书月</span>
-      <span class="brand__sub">reading month · 2026</span>
+  <a class="brand" href="index.html" data-copy-attr="aria-label:chrome.brand.home">
+    <span class="brand__mark" aria-hidden="true"></span>
+    <span class="brand__text" aria-hidden="true">
+      <span class="brand__name"><span class="brand__full" data-copy="chrome.brand.full"></span><span data-copy="chrome.brand.short"></span></span>
+      <span class="brand__sub" data-copy="chrome.brand.sub"></span>
     </span>
   </a>
-  <nav class="nav" aria-label="主导航">
-    <a href="explore.html">推荐</a>
-    <a href="submit.html">投稿</a>
+  <nav class="nav" data-copy-attr="aria-label:chrome.nav.label">
+    <a href="explore.html" data-copy="chrome.nav.explore"></a>
+    <a href="submit.html" data-copy="chrome.nav.submit"></a>
   </nav>
   <button type="button" class="auth-btn js-auth js-auth-state">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
-    <span class="js-auth-label">登录</span>
+    <span class="js-auth-label" data-copy="auth.login"></span>
   </button>
 </header>
 
 <main id="main" class="bk">
-
-  <!-- ============ 页头 ============ -->
   <section class="bk-head" id="top">
     <div class="bk-head__lamp" aria-hidden="true"></div>
     <div class="wrap bk-head__inner">
-      <p class="chap"><span class="chap__no">05</span>第五章 · 查书</p>
-      <h1 class="bk-head__title display">查一本书</h1>
-      <p class="bk-head__lede">
-        书名、作者、ISBN 都能搜。站里收录过的书，会把同学写的书评一起列出来；站里还没收录的，也能看到百度百科的词条摘要。
-      </p>
+      <p class="chap"><span class="chap__no" data-copy="book.head.number"></span><span data-copy="book.head.chapter"></span></p>
+      <h1 class="bk-head__title display" data-copy="book.head.title"></h1>
+      <p class="bk-head__lede" data-copy="book.head.lede"></p>
       <div class="bk-head__aside">
         <a class="btn btn--sm bk-head__back" href="index.html">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-          回首页
+          <span data-copy="chrome.nav.home"></span>
         </a>
-        <a class="btn btn--sm" href="explore.html">去推荐页翻翻</a>
-        <span class="tiny muted">百科摘要 · 站内书评</span>
+        <a class="btn btn--sm" href="explore.html" data-copy="chrome.nav.explore"></a>
       </div>
     </div>
   </section>
 
-  <!-- ============ 检索卡 ============ -->
   <section class="wrap" aria-labelledby="bkFindTitle">
     <div class="bk-find">
       <div class="bk-find__top">
         <p class="bk-find__label" id="bkFindTitle">
-          <span>SEARCH · 借书台检索</span>
-          <em>书名 / 作者 / ISBN</em>
+          <span data-copy="book.search.label"></span>
+          <em data-copy="book.search.fields"></em>
         </p>
-        <p class="bk-find__mode" id="bkMode" data-mode="live">真实检索 · 百度百科</p>
+        <p class="bk-find__mode" id="bkMode" data-mode="live" data-copy="book.search.mode"></p>
       </div>
 
       <form class="bk-form" id="bkForm" role="search" novalidate>
         <label class="bk-form__box" for="bkInput">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
-          <span class="sr-only">输入书名、作者或 ISBN</span>
+          <span class="sr-only" data-copy="book.search.inputLabel"></span>
           <input class="bk-form__input" id="bkInput" name="q" type="search"
-                 placeholder="例如：沙丘 / 弗兰克·赫伯特 / 9787559435439"
+                 data-copy-attr="placeholder:book.search.placeholder"
                  autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
                  enterkeyhint="search" maxlength="60" aria-describedby="bkHint">
         </label>
-        <button class="btn btn--primary bk-form__go" id="bkGo" type="submit">查一查</button>
+        <button class="btn btn--primary bk-form__go" id="bkGo" type="submit" data-copy="book.runtime.search.submit"></button>
       </form>
 
-      <p class="bk-find__hint" id="bkHint">
-        先查百度百科的公开词条摘要；站里收录过的书会标出「站内已有 N 篇书评」。
-      </p>
+      <p class="bk-find__hint" id="bkHint" data-copy="book.search.hint"></p>
 
       <div class="bk-hist" id="bkHist" hidden>
         <div class="bk-hist__head">
-          <p class="bk-hist__title">RECENT · 最近查过</p>
-          <button class="bk-hist__clear" id="bkHistClear" type="button">清空</button>
+          <p class="bk-hist__title" data-copy="book.history.title"></p>
+          <button class="bk-hist__clear" id="bkHistClear" type="button" data-copy="book.history.clear"></button>
         </div>
-        <div class="bk-hist__list" id="bkHistList" role="group" aria-label="最近查过的词"></div>
+        <div class="bk-hist__list" id="bkHistList" role="group" data-copy-attr="aria-label:book.history.title"></div>
       </div>
     </div>
   </section>
 
-  <!-- ============ 结果区 ============ -->
   <section class="wrap bk-results" aria-labelledby="bkHead">
     <div class="bk-results__head">
-      <h2 class="bk-results__title" id="bkHead">百科结果</h2>
+      <h2 class="bk-results__title" id="bkHead" data-copy="book.search.heading"></h2>
       <p class="bk-results__meta" id="bkMeta" role="status" aria-live="polite"></p>
     </div>
-
-    <!-- 状态：骨架 / 空态 / 提示条都塞这里 -->
     <div class="bk-state" id="bkState"></div>
-
-    <!-- 站内书目取不到时的提示（真后端连不上） -->
     <div id="bkSiteDown"></div>
-
     <ol class="bk-list" id="bkList"></ol>
   </section>
-
 </main>
 
-<footer class="site-foot">
-  <div class="rule-orn site-foot__orn" aria-hidden="true"><span class="rule-orn__mark">书 · 与 · 人</span></div>
-  <div class="site-foot__grid">
-    <div>
-      <p class="site-foot__brand">COSMO 读书月</p>
-      <p class="site-foot__desc">把读书月做成一段旅程：一本书是一个停靠点，推荐语是它留下的路标。校图书馆 · 学生会学习部。</p>
-    </div>
-    <div>
-      <p class="site-foot__title">SITEMAP</p>
-      <div class="site-foot__links">
-        <a href="index.html">首页</a>
-        <a href="explore.html">推荐 · 展示区</a>
-        <a href="submit.html">投稿 · 推荐一本书</a>
-        <a href="quiz.html">趣味问答 · 翻一页</a>
-        <a href="book.html">查书 · 百科词条</a>
-        <a href="report.html">我的阅读报告 · 勋章</a>
-      </div>
-    </div>
-    <div>
-      <p class="site-foot__title">SYSTEM</p>
-      <div class="site-foot__links">
-        <span class="muted tiny">百科摘要来自百度百科公开词条</span>
-        <span class="muted tiny">站内书评来自 COSMO 读书月内容接口</span>
-        <span class="muted tiny">© <span data-year>2026</span> 校图书馆</span>
-      </div>
-    </div>
-  </div>
-  <div class="site-foot__bottom">
-    <span>MADE FOR READERS · NOT FOR ALGORITHMS</span>
-    <span>校图书馆 · 读书月展台</span>
-  </div>
-  <p class="pagenum site-foot__pagenum" aria-hidden="true">第 05 页 · 查书</p>
-</footer>
+<footer class="site-foot" data-site-footer></footer>
 
-<noscript><div class="noscript">这个站点需要 JavaScript 才能读取推荐数据。请开启后刷新。</div></noscript>
-
-<script src="js/config.js?v=20261205a"></script>
+<template data-site-scripts>
+<script src="js/config.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/site-chrome.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/api.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/book.js"></script>
-<script src="js/tour.js" defer></script>
-<script src="js/clock.js" defer></script>
-<script src="js/music.js" defer></script>
+<script src="js/tour.js"></script>
+</template>
 </body>
 </html>

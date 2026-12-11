@@ -4,299 +4,81 @@
 <script>try{if(localStorage.getItem('rm-theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f8f3e7">
-<meta name="description" content="COSMO 读书月推荐页：最新推荐、分类书架、全部推荐与共鸣榜。点开一条推荐，读别人的推荐语并送出共鸣。">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="" data-copy-meta="explore.seo.description">
 <meta name="format-detection" content="telephone=no">
 <link rel="canonical" href="https://sms-cosmo.github.io/the1068reading/explore.html">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="COSMO 读书月">
-<meta property="og:title" content="推荐 · COSMO 读书月">
-<meta property="og:description" content="最新推荐、分类书架、全部推荐与共鸣榜。">
+<meta property="og:site_name" content="" data-copy-meta="chrome.brand.name">
+<meta property="og:title" content="" data-copy-meta="explore.seo.title">
+<meta property="og:description" content="" data-copy-meta="explore.seo.description">
 <meta property="og:url" content="https://sms-cosmo.github.io/the1068reading/explore.html">
 <meta property="og:image" content="https://sms-cosmo.github.io/the1068reading/assets/og-cover.png">
-<meta property="og:image:alt" content="COSMO 读书月 · 把书读成一段旅程">
-<title>推荐 · COSMO 读书月</title>
+<meta property="og:image:alt" content="" data-copy-meta="chrome.brand.ogImageAlt">
+<title data-copy-meta="explore.seo.title"></title>
 <link rel="preload" as="font" type="font/woff" href="fonts/noto-serif-sc-Bold.woff" crossorigin>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/books.css">
-<link rel="stylesheet" href="css/page-explore.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffffff'/%3E%3Cpath d='M31 20c-5-2.6-10.5-2.6-15-1.6v26c4.5-1 10-1 15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M33 20c5-2.6 10.5-2.6 15-1.6v26c-4.5-1-10-1-15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M32 20v26' stroke='%23ffffff' stroke-width='1.4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/music.css">
-<script src="js/shell.js"></script>
-<script src="js/powered.js"></script>
 <link rel="stylesheet" href="css/fx-extra.css">
 <link rel="stylesheet" href="css/page-tour.css">
-<link rel="stylesheet" href="css/page-clock.css">
-<link rel="stylesheet" href="css/backend.css">
-<script src="js/theme.js" defer></script>
+<link rel="stylesheet" href="css/page-feed.css">
+<link rel="icon" href="assets/brands/logo-light.svg" type="image/svg+xml">
+<script src="js/content.js?v=20261211rm"></script>
 </head>
 <body class="page-explore">
-<a class="skip-link" href="#planets">跳到全部推荐</a>
+<a class="skip-link" href="#main" data-copy="shared.skipLink"></a>
 <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
-<canvas class="sky sky--fixed" data-sky data-sky-density="0.00006" data-sky-max="170" data-sky-parallax="0.06" aria-hidden="true"></canvas>
 
 <header class="hud-bar" id="hud">
-  <a class="brand" href="index.html" aria-label="COSMO 读书月 首页">
-    <span class="brand__mark">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-      </svg>
-    </span>
+  <a class="brand" href="index.html" data-copy-attr="aria-label:chrome.brand.home">
+    <span class="brand__mark" aria-hidden="true"></span>
     <span class="brand__text">
-      <span class="brand__name"><span class="brand__full">COSMO </span>读书月</span>
-      <span class="brand__sub">reading month · 2026</span>
+      <span class="brand__name"><span class="brand__full" data-copy="chrome.brand.full"></span><span data-copy="chrome.brand.short"></span></span>
+      <span class="brand__sub" data-copy="chrome.brand.sub"></span>
     </span>
   </a>
-  <nav class="nav" aria-label="主导航">
-    <a href="explore.html" aria-current="page">推荐</a>
-    <a href="submit.html">投稿</a>
+  <nav class="nav" data-copy-attr="aria-label:chrome.nav.label">
+    <a href="index.html" data-copy="chrome.nav.home"></a>
+    <a href="explore.html" aria-current="page" data-copy="chrome.nav.explore"></a>
+    <a href="submit.html" data-copy="chrome.nav.submit"></a>
   </nav>
   <button type="button" class="auth-btn js-auth js-auth-state">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
-    <span class="js-auth-label">登录</span>
+    <span class="js-auth-label" data-copy="auth.login"></span>
   </button>
 </header>
 
-<main id="main">
-  <!-- ============ 页头 ============ -->
-  <section class="page-head wrap">
-    <div class="page-head__kicker">
-      <p class="chap"><span class="chap__no">02</span>第二章 · 推荐</p>
-      <span class="chip chip--sm" id="sourceChip">正在加载推荐…</span>
-    </div>
-    <h1 class="page-head__title">推荐</h1>
-    <p class="page-head__lede">
-      每一条通过审核的推荐语，都会归到它所属的分类书架里。下面有四个入口：最新推荐、分类书架、全部推荐、共鸣榜。
+<main id="main" tabindex="-1">
+  <header class="explore-head wrap">
+    <p class="explore-head__kicker">
+      <span class="explore-head__seal" aria-hidden="true" data-copy="explore.chapter.number"></span>
+      <span data-copy="explore.chapter.label"></span>
     </p>
-    <div class="page-head__aside">
-      <a class="btn btn--sm" href="#meteors">最新推荐</a>
-      <a class="btn btn--sm" href="#nebula">分类书架</a>
-      <a class="btn btn--sm" href="#planets">全部推荐</a>
-      <a class="btn btn--sm" href="#rank">共鸣榜</a>
-      <a class="btn btn--primary btn--sm" href="submit.html">
-        我也要投稿
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </a>
-    </div>
+    <h1 class="explore-head__title" id="exploreTitle" data-copy="explore.title"></h1>
+    <p class="explore-head__lede" data-copy-html="explore.intro"></p>
+    <div data-feed-stats></div>
+  </header>
 
-    <dl class="head-stats" data-reveal aria-label="推荐概况">
-      <div class="head-stat index-card">
-        <dt class="index-card__head">已上架</dt>
-        <dd class="index-card__body"><b class="num-mono js-head-stat" data-head="posts">—</b><span>条推荐</span></dd>
-      </div>
-      <div class="head-stat index-card">
-        <dt class="index-card__head">活跃分类</dt>
-        <dd class="index-card__body"><b class="num-mono js-head-stat" data-head="galaxies">—</b><span>个</span></dd>
-      </div>
-      <div class="head-stat index-card">
-        <dt class="index-card__head">累计共鸣</dt>
-        <dd class="index-card__body"><b class="num-mono js-head-stat" data-head="likes">—</b><span>次</span></dd>
-      </div>
-      <div class="head-stat index-card">
-        <dt class="index-card__head">投稿读者</dt>
-        <dd class="index-card__body"><b class="num-mono js-head-stat" data-head="authors">—</b><span>位</span></dd>
-      </div>
-    </dl>
+  <section class="feed" id="feed" data-feed aria-labelledby="exploreTitle">
+    <div class="feed__inner" id="feedTabs-holder"></div>
   </section>
-
-  <!-- ============ 最新推荐 ============ -->
-  <section class="section section--tight" id="meteors" aria-labelledby="meteorsTitle">
-    <div class="wrap">
-      <header class="explore-head" data-reveal>
-        <div>
-          <p class="chap"><span class="chap__no">01</span>推荐速览</p>
-          <h2 class="explore-head__title" id="meteorsTitle">最新推荐</h2>
-          <p class="explore-head__desc">点一条推荐，右侧详情会告诉你它推荐的是哪本书、属于哪个分类、是谁写的。</p>
-        </div>
-        <button type="button" class="btn btn--sm js-meteor-toggle" id="meteorToggle" aria-pressed="true">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
-          <span>暂停滚动</span>
-        </button>
-      </header>
-
-      <div class="meteor-grid" data-reveal>
-        <div class="meteor-stage panel" id="meteorStage" role="region" aria-label="最新推荐">
-          <div class="meteor-stage__hud" aria-hidden="true">
-            <span>READING NOTE · 推荐速览 第一屏</span>
-            <span id="meteorCount">—</span>
-          </div>
-          <div class="meteor-stage__hint" id="meteorHint">点一条推荐 →</div>
-        </div>
-
-        <aside class="observe panel hud-corners" id="observe" aria-live="polite" aria-label="详情">
-          <div class="observe__empty" id="observeEmpty">
-            <span class="observe__ico">
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/></svg>
-            </span>
-            <p class="observe__title">详情待命</p>
-            <p class="observe__desc">左边每一条都是一条推荐语。点它，这里会显示书名、分类和推荐人。</p>
-          </div>
-          <div class="observe__body" id="observeBody" hidden></div>
-        </aside>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ 页内目录 ============ -->
-  <section class="section--tight" aria-label="页内目录">
-    <div class="wrap">
-      <div class="route" data-reveal>
-        <p class="marginalia route__cap">目录 · 本页的四个入口</p>
-        <div class="route__track" aria-hidden="true">
-          <span class="route__line"></span>
-          <span class="route__ship">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12 2 4 8 12 2 20Z"/></svg>
-            <span class="route__trail"></span>
-          </span>
-          <span class="route__glow g1"></span>
-          <span class="route__glow g2"></span>
-        </div>
-        <ol class="route__stops">
-          <li class="route__stop"><span class="route__dot"></span><span class="route__no">01</span><span class="route__name">最新推荐</span><span class="route__desc">一条条滚动的最新推荐语</span></li>
-          <li class="route__stop"><span class="route__dot"></span><span class="route__no">02</span><span class="route__name">分类书架</span><span class="route__desc">按书籍分类聚成八个书架</span></li>
-          <li class="route__stop"><span class="route__dot"></span><span class="route__no">03</span><span class="route__name">全部推荐</span><span class="route__desc">搜索书名、排序、共鸣</span></li>
-          <li class="route__stop"><span class="route__dot"></span><span class="route__no">04</span><span class="route__name">共鸣榜</span><span class="route__desc">按共鸣数排出的总榜</span></li>
-        </ol>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ 分类书架 ============ -->
-  <section class="section section--tight" id="nebula" aria-labelledby="nebulaTitle">
-    <div class="wrap">
-      <header class="explore-head" data-reveal>
-        <div>
-          <p class="chap"><span class="chap__no">02</span>分类书架</p>
-          <h2 class="explore-head__title" id="nebulaTitle">分类书架</h2>
-          <p class="explore-head__desc">八个分类对应八类书。每个书架里已经收了多少条推荐，点一下就能只看这一类。</p>
-        </div>
-        <button type="button" class="btn btn--sm" id="clearGalaxy" hidden>看全部分类</button>
-      </header>
-      <div class="nebula-grid" id="nebulaGrid" data-reveal></div>
-    </div>
-  </section>
-
-  <!-- ============ 全部推荐 ============ -->
-  <section class="section" id="planets" aria-labelledby="planetsTitle">
-    <div class="wrap">
-      <header class="explore-head" data-reveal>
-        <div>
-          <p class="chap"><span class="chap__no">03</span>推荐目录</p>
-          <h2 class="explore-head__title" id="planetsTitle">全部推荐</h2>
-          <p class="explore-head__desc" id="planetsDesc">按共鸣或时间排序，也可以直接搜书名。</p>
-        </div>
-      </header>
-
-      <div class="catalog" data-reveal>
-        <p class="catalog__head">
-          <span class="catalog__tab">目录检索</span>
-          <span class="catalog__hint">按书名 / 作者 / 推荐语查一条推荐</span>
-        </p>
-        <div class="toolbar">
-          <label class="search" for="searchInput">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
-            <input id="searchInput" type="search" placeholder="搜书名、作者、推荐语…" autocomplete="off" enterkeyhint="search">
-          </label>
-          <div class="seg" id="sortSeg" role="tablist" aria-label="排序方式">
-            <button type="button" role="tab" aria-selected="true" data-sort="hot">共鸣最高</button>
-            <button type="button" role="tab" aria-selected="false" data-sort="new">最新上架</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="filter-chips" id="galaxyChips" role="group" aria-label="按分类筛选"></div>
-
-      <div class="planet-grid" id="planetGrid" aria-busy="true"></div>
-
-      <div class="load-more" id="loadMoreWrap" hidden>
-        <button type="button" class="pagebtn" id="loadMore">
-          <span class="pagebtn__label">继续翻阅</span>
-          <span class="pagebtn__num" id="loadMoreNum">— 2 —</span>
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ 共鸣榜 ============ -->
-  <section class="section" id="rank" aria-labelledby="rankTitle">
-    <div class="wrap">
-      <header class="explore-head" data-reveal>
-        <div>
-          <p class="chap"><span class="chap__no">04</span>共鸣榜</p>
-          <h2 class="explore-head__title" id="rankTitle">共鸣榜</h2>
-          <p class="explore-head__desc">按共鸣数排出的总榜。共鸣会累计，名次实时变化。</p>
-        </div>
-        <a class="btn btn--sm" href="submit.html#mine">查看我的位置</a>
-      </header>
-
-      <div class="rank-layout" data-reveal>
-        <div class="exlibris rank-plate">
-          <p class="exlibris__top">EX LIBRIS · 共鸣总榜</p>
-          <span class="exlibris__line rank-plate__line" aria-hidden="true"></span>
-          <div class="rank" id="rankList"><div class="skel-card"><span class="skel skel--orb"></span><span class="skel skel--line"></span><span class="skel skel--line"></span></div></div>
-        </div>
-        <aside class="exlibris mine-card" id="mineCard">
-          <p class="exlibris__top">EX LIBRIS · MY PLACE</p>
-          <p class="exlibris__name">我的位置</p>
-          <span class="exlibris__line" aria-hidden="true"></span>
-          <div class="mine-card__body" id="mineBody">
-            <p class="muted tiny">正在加载…</p>
-          </div>
-        </aside>
-      </div>
-    </div>
-  </section>
-  <!-- ============ 本页页码 ============ -->
-  <div class="wrap page-end">
-    <p class="pagenum">第二章 · 推荐 · 12</p>
-  </div>
+  <noscript><p class="wrap explore-noscript">Enable JavaScript to browse this feed.</p></noscript>
 </main>
 
-<footer class="site-foot">
-  <div class="site-foot__grid">
-    <div>
-      <p class="site-foot__brand">COSMO 读书月</p>
-      <p class="site-foot__desc">把读书月做成一段旅程：一本书是一个停靠点，推荐语是它留下的路标。校图书馆 · 学生会学习部。</p>
-    </div>
-    <div>
-      <p class="site-foot__title">SITEMAP</p>
-      <div class="site-foot__links">
-        <a href="index.html">首页</a>
-        <a href="explore.html">推荐 · 展示区</a>
-        <a href="submit.html">投稿 · 推荐一本书</a>
-        <a href="quiz.html">趣味问答 · 翻一页</a>
-        <a href="book.html">查书 · 百科词条</a>
-        <a href="report.html">我的阅读报告 · 勋章</a>
-      </div>
-    </div>
-    <div>
-      <p class="site-foot__title">SYSTEM</p>
-      <div class="site-foot__links">
-        <span class="muted tiny">数据来源：COSMO 读书月内容接口</span>
-        <span class="muted tiny">纯静态页面 · 无构建</span>
-        <span class="muted tiny">© <span data-year>2026</span> 校图书馆</span>
-      </div>
-    </div>
-  </div>
-  <div class="site-foot__bottom">
-    <span>MADE FOR READERS · NOT FOR ALGORITHMS</span>
-    <span>校图书馆 · 读书月展台</span>
-  </div>
-</footer>
+<footer class="site-foot" data-site-footer></footer>
 
-<noscript><div class="noscript">这个站点需要 JavaScript 才能读取推荐数据。请开启后刷新。</div></noscript>
-
-<script src="js/config.js?v=20261205a"></script>
+<template data-site-scripts>
+<script src="js/config.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/site-chrome.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/api.js"></script>
 <script src="js/fx.js"></script>
-<script src="js/explore.js"></script>
-<script src="js/tour.js" defer></script>
-<script src="js/clock.js" defer></script>
-<script src="js/music.js" defer></script>
+<script src="js/feed.js"></script>
+<script src="js/tour.js"></script>
+</template>
 </body>
 </html>

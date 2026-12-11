@@ -13,6 +13,7 @@
   const UI = RM.ui;
   const API = RM.api;
   const PATHS = RM.PATHS;
+  const COMMENT_MAX = 300;
 
   const root = document.getElementById('postRoot');
   const postId = new URLSearchParams(location.search).get('id');
@@ -27,12 +28,33 @@
    * ==================================================================== */
   const esc = UI.esc;
 
-  function hueOf(p) {
-    return (p && p.galaxy && p.galaxy.hue != null) ? p.galaxy.hue : 190;
+  function copy(path, vars) {
+    return RM.copy('post.runtime.' + path, '', vars);
+  }
+
+  function htmlCopy(path, vars) {
+    return esc(copy(path, vars));
+  }
+
+  function emptyValue() {
+    return RM.copy('shared.emptyValue', '');
+  }
+
+  function hueOf(galaxy) {
+    const hue = galaxy && galaxy.hue;
+    return hue != null && Number.isFinite(Number(hue)) ? Number(hue) : 190;
   }
 
   function bookName(p) {
-    return (p && p.book && p.book.name) || '未命名书籍';
+    return (p && p.book && p.book.name) || copy('book.untitled');
+  }
+
+  function bookTitleHtml(p) {
+    return htmlCopy('book.formatTitle', { book: bookName(p) });
+  }
+
+  function shareTitle(p) {
+    return copy('meta.shareTitle', { book: bookName(p), title: p.title || '' });
   }
 
   function applyHue(hue) {
@@ -60,7 +82,7 @@
   /* 本地点赞/留言时如果 token 已失效，后端会回 401：这时直接引导重新登录。 */
   function handleAuthFailure(err) {
     if (err && Number(err.status) === 401) {
-      UI.toast('登录已过期，请重新登录', 'warn');
+      UI.toast(copy('auth.expired'), 'warn');
       RM.auth.login();
       return true;
     }
@@ -69,11 +91,14 @@
 
   function setMeta(p) {
     const book = bookName(p);
-    const desc = '《' + book + '》的推荐语：' + (p.title || '') +
-      '。' + String(p.preview || '').slice(0, 80);
-    document.title = '《' + book + '》· 推荐语 | COSMO 读书月';
+    const desc = copy('meta.description', {
+      book: book,
+      title: p.title || '',
+      preview: String(p.preview || '').slice(0, 80),
+    });
+    document.title = copy('meta.title', { book: book });
     setContent('meta[name="description"]', desc);
-    setContent('meta[property="og:title"]', '《' + book + '》· ' + (p.title || '') + ' | COSMO 读书月');
+    setContent('meta[property="og:title"]', shareTitle(p));
     setContent('meta[property="og:description"]', desc);
     setContent('meta[property="og:url"]', location.href.split('#')[0]);
   }
@@ -103,7 +128,7 @@
 
   function proseHtml(blocks, dropcap) {
     if (!blocks.length) {
-      return '<p class="post-prose__none">' + esc('作者只留下了推荐语，没有留下正文。') + '</p>';
+      return '<p class="post-prose__none">' + htmlCopy('article.noBody') + '</p>';
     }
     return blocks.map(function (t, i) {
       const cls = (dropcap && i === 0) ? ' class="dropcap"' : '';
@@ -114,7 +139,7 @@
   function quoteHtml(lead, authorName) {
     if (!lead) return '';
     return '<blockquote class="quote-lead post-quote">' + esc(lead) +
-        '<span class="quote-lead__by">— ' + esc(authorName) + ' 的推荐语</span>' +
+        '<span class="quote-lead__by">' + htmlCopy('article.quoteByline', { author: authorName }) + '</span>' +
       '</blockquote>';
   }
 
@@ -126,7 +151,7 @@
     let bars = '';
     for (let i = 0; i < 6; i++) bars += '<span class="skel"></span>';
     root.innerHTML =
-      pageHeadHtml('RECOMMENDATION / …', PATHS.explore) +
+      pageHeadHtml(copy('head.loading'), PATHS.explore) +
       '<div class="wrap post-skel" aria-hidden="true">' +
         '<div class="skel-card sheet">' +
           '<span class="skel skel--orb"></span>' +
@@ -141,7 +166,8 @@
   function pageHeadHtml(label, backHref) {
     return '<section class="page-head">' +
         '<div class="wrap page-head__bar">' +
-          '<a class="post-back" href="' + esc(backHref || PATHS.explore) + '">← 返回推荐</a>' +
+          '<a class="post-back" href="' + esc(backHref || PATHS.explore) + '">' +
+            '<span aria-hidden="true">←</span> ' + esc(RM.copy('post.back', '')) + '</a>' +
           '<p class="chap"><span class="chap__no">00</span>' + esc(label) + '</p>' +
         '</div>' +
       '</section>';
@@ -165,16 +191,16 @@
   function emptyBookHtml(opts) {
     let action = '';
     if (opts.retry) {
-      action = '<button type="button" class="btn btn--ghost post-empty__act js-retry">' + esc(opts.label || '重试') + '</button>';
+      action = '<button type="button" class="btn btn--ghost post-empty__act js-retry">' + htmlCopy('actions.retry') + '</button>';
     } else if (opts.login) {
-      action = '<button type="button" class="btn btn--ghost post-empty__act js-login">' + esc(opts.label || '去登录') + '</button>';
+      action = '<button type="button" class="btn btn--ghost post-empty__act js-login">' + htmlCopy('actions.login') + '</button>';
     } else if (opts.href) {
       action = '<a class="btn btn--ghost post-empty__act" href="' + esc(opts.href) + '">' + esc(opts.label) + '</a>';
     }
     return '<div class="post-empty">' +
         '<div class="sheet post-empty__card">' +
           bookStackHtml() +
-          '<p class="pagenum">第 ' + esc(opts.page) + ' 页</p>' +
+          '<p class="pagenum">' + htmlCopy('article.pageNumber', { page: opts.page }) + '</p>' +
           '<h1 class="post-empty__title">' + esc(opts.title) + '</h1>' +
           '<p class="post-empty__desc">' + esc(opts.desc) + '</p>' +
           action +
@@ -183,46 +209,44 @@
   }
 
   function renderMissing() {
-    document.title = '这条推荐不存在 | COSMO 读书月';
-    setContent('meta[name="description"]', '这个链接指向的推荐可能已被作者收回，或者链接不完整。回到推荐页重新找一条。');
+    document.title = copy('meta.missingTitle');
+    setContent('meta[name="description"]', copy('meta.missingDescription'));
     root.setAttribute('aria-busy', 'false');
-    root.innerHTML = pageHeadHtml('RECOMMENDATION / 404') +
+    root.innerHTML = pageHeadHtml(copy('head.missing')) +
       '<div class="wrap">' +
         emptyBookHtml({
           page: '404',
-          title: '这一页被撕掉了',
-          desc: '这条推荐可能已被作者收回，或者链接少写了一截。去推荐页里重新找一本想读的书。',
+          title: copy('errors.missingTitle'),
+          desc: copy('errors.missingDescription'),
           href: PATHS.explore,
-          label: '回到推荐',
+          label: copy('actions.backToFeed'),
         }) +
       '</div>';
     RM.fx.reveal(document);
   }
 
   function renderError(err) {
-    document.title = '推荐数据加载失败 | COSMO 读书月';
+    document.title = copy('meta.errorTitle');
     const needLogin = !!err && Number(err.status) === 401;
     const opts = needLogin
       ? {
-          page: '—',
-          title: '先登录再翻开',
-          desc: '这本册子要登录后才能读，登录完成后会自动回到这一页。',
+          page: emptyValue(),
+          title: copy('errors.loginTitle'),
+          desc: copy('errors.loginDescription'),
           login: true,
-          label: '去登录',
         }
       : {
-          page: '—',
-          title: '这本册子暂时翻不开',
-          desc: ((err && err.message) ? err.message : '稍后重试') + '。检查网络后再试一次。',
+          page: emptyValue(),
+          title: copy('errors.loadTitle'),
+          desc: copy('errors.loadDescription', { reason: (err && err.message) || copy('errors.loadReason') }),
           retry: true,
-          label: '重试',
         };
     root.setAttribute('aria-busy', 'false');
-    root.innerHTML = pageHeadHtml('RECOMMENDATION / LOAD FAILED') +
+    root.innerHTML = pageHeadHtml(copy('head.error')) +
       '<div class="wrap">' +
         emptyBookHtml(opts) +
         '<p class="wrap muted tiny" style="margin-top:-8px">' +
-          '<a href="' + PATHS.explore + '">或者先回推荐页</a></p>' +
+          '<a href="' + esc(PATHS.explore) + '">' + htmlCopy('actions.backInstead') + '</a></p>' +
       '</div>';
     const retry = root.querySelector('.js-retry');
     if (retry) retry.addEventListener('click', function () { retryLoad(); });
@@ -242,25 +266,21 @@
   function noticeHtml(p) {
     if (p.status === 'pending') {
       return '<div class="post-notice post-notice--pending" role="status">' +
-          '<span class="stamp stamp--pending">待审</span>' +
+          '<span class="stamp stamp--pending">' + htmlCopy('review.pendingStamp') + '</span>' +
           '<div class="marginalia post-notice__body">' +
-            '<p class="post-notice__title">这条推荐正在审核中，只有你自己能看到</p>' +
-            '<p class="post-notice__text">' +
-              esc('审核通过后它会出现在推荐页；在那之前，只有拿着这个链接的你能读到它。') +
-            '</p>' +
+            '<p class="post-notice__title">' + htmlCopy('review.pendingTitle') + '</p>' +
+            '<p class="post-notice__text">' + htmlCopy('review.pendingDescription') + '</p>' +
           '</div>' +
         '</div>';
     }
     if (p.status === 'rejected') {
-      const reason = (p.reviewStatus && p.reviewStatus.reason)
-        ? p.reviewStatus.reason
-        : '内容不符合推荐语要求';
+      const reason = (p.reviewStatus && p.reviewStatus.reason) || copy('review.rejectedReason');
       return '<div class="post-notice post-notice--rejected" role="status">' +
-          '<span class="stamp stamp--bad">退稿</span>' +
+          '<span class="stamp stamp--bad">' + htmlCopy('review.rejectedStamp') + '</span>' +
           '<div class="marginalia post-notice__body">' +
-            '<p class="post-notice__title">这条推荐没通过审核</p>' +
+            '<p class="post-notice__title">' + htmlCopy('review.rejectedTitle') + '</p>' +
             '<p class="post-notice__text">' + esc(reason) + '</p>' +
-            '<a class="post-notice__link" href="' + esc(PATHS.submit) + '#mine">回去修改 →</a>' +
+            '<a class="post-notice__link" href="' + esc(PATHS.submit) + '#mine">' + htmlCopy('actions.edit') + '</a>' +
           '</div>' +
         '</div>';
     }
@@ -271,14 +291,14 @@
   function actsHtml(p) {
     const liked = p.liked ? ' data-liked="1" aria-pressed="true"' : ' aria-pressed="false"';
     return '<div class="post-acts">' +
-        '<p class="post-acts__caption marginalia">读到这儿，给这一页夹一枚书签</p>' +
+        '<p class="post-acts__caption marginalia">' + htmlCopy('article.bookmarkCaption') + '</p>' +
         '<button type="button" class="like js-like"' + liked + '>' +
           UI.icon('like') +
           '<span class="like__num">' + esc(UI.num(p.likeCount)) + '</span>' +
-          '<span class="like__label">共鸣</span>' +
+          '<span class="like__label">' + htmlCopy('actions.like') + '</span>' +
         '</button>' +
-        '<button type="button" class="btn btn--ghost js-share">' + UI.icon('send') + '分享</button>' +
-        '<span class="post-acts__note">共 ' + esc(UI.num(comments.length)) + ' 条评论</span>' +
+        '<button type="button" class="btn btn--ghost js-share">' + UI.icon('send') + htmlCopy('actions.share') + '</button>' +
+        '<span class="post-acts__note">' + htmlCopy('comments.count', { count: UI.num(comments.length) }) + '</span>' +
       '</div>';
   }
 
@@ -286,8 +306,8 @@
     if (!comments.length) {
       return '<div class="post-log__empty">' +
           bookStackHtml(true) +
-          '<p class="post-log__empty-title">这一页还没有批注</p>' +
-          '<p class="marginalia post-log__empty-desc">你可以做第一个 · 写下你读到这一段时的感觉。</p>' +
+          '<p class="post-log__empty-title">' + htmlCopy('comments.emptyTitle') + '</p>' +
+          '<p class="marginalia post-log__empty-desc">' + htmlCopy('comments.emptyDescription') + '</p>' +
         '</div>';
     }
     return '<ul class="post-comment-list">' +
@@ -296,32 +316,34 @@
   }
 
   function commentsHtml(pageNo) {
-    return '<section class="post-comments" id="comments" aria-label="评论">' +
+    const title = htmlCopy('comments.title');
+    return '<section class="post-comments" id="comments" aria-label="' + title + '">' +
         '<header class="post-comments__head">' +
           '<div>' +
-            '<p class="chap"><span class="chap__no">03</span>COMMENTS · 评论</p>' +
-            '<h2 class="post-section__title">评论 ' +
-              '<span class="post-comments__count">/ <span id="cmtCount">' + esc(comments.length) + '</span> 条</span>' +
+            '<p class="chap"><span class="chap__no">03</span>' + htmlCopy('comments.chapter') + '</p>' +
+            '<h2 class="post-section__title">' + title + ' ' +
+              '<span class="post-comments__count" id="cmtCount">' +
+                htmlCopy('comments.headingCount', { count: comments.length }) + '</span>' +
             '</h2>' +
           '</div>' +
-          '<p class="post-comments__hint">留一句话，让写的人知道你读到了。</p>' +
+          '<p class="post-comments__hint">' + htmlCopy('comments.hint') + '</p>' +
         '</header>' +
         '<div class="post-log sheet sheet--bound">' +
           '<div id="cmtListHost">' + commentsListHtml() + '</div>' +
           '<form class="post-comment-form" id="cmtForm" novalidate>' +
             '<label class="field">' +
-              '<span class="field__label">YOUR LOG <em>留言</em></span>' +
-              '<textarea class="textarea" id="cmtInput" name="content" rows="4" maxlength="300" ' +
-                'placeholder="写下你读到这一段时的感觉…"></textarea>' +
+              '<span class="field__label">' + htmlCopy('comments.formHeading') + ' <em>' + htmlCopy('comments.formLabel') + '</em></span>' +
+              '<textarea class="textarea" id="cmtInput" name="content" rows="4" maxlength="' + COMMENT_MAX + '" ' +
+                'placeholder="' + htmlCopy('comments.placeholder') + '"></textarea>' +
             '</label>' +
             '<div class="post-comment-form__foot">' +
-              '<span class="post-comment-form__hint">最多 300 字 · 留言会公开显示</span>' +
+              '<span class="post-comment-form__hint">' + htmlCopy('comments.formHint', { max: COMMENT_MAX }) + '</span>' +
               '<button type="submit" class="btn btn--primary" id="cmtSubmit">' +
-                UI.icon('send') + '发送留言' +
+                UI.icon('send') + htmlCopy('comments.submit') +
               '</button>' +
             '</div>' +
           '</form>' +
-          '<p class="pagenum post-log__end">第 ' + esc(pageNo) + ' 页</p>' +
+          '<p class="pagenum post-log__end">' + htmlCopy('article.pageNumber', { page: pageNo }) + '</p>' +
         '</div>' +
       '</section>';
   }
@@ -342,47 +364,48 @@
   }
 
   function statusStamp(p) {
-    if (p.status === 'pending') return '<span class="stamp stamp--pending post-index__stamp">待审</span>';
-    if (p.status === 'rejected') return '<span class="stamp stamp--bad post-index__stamp">退稿</span>';
-    return '<span class="stamp stamp--ok post-index__stamp">已入藏</span>';
+    if (p.status === 'pending') return '<span class="stamp stamp--pending post-index__stamp">' + htmlCopy('review.pendingStamp') + '</span>';
+    if (p.status === 'rejected') return '<span class="stamp stamp--bad post-index__stamp">' + htmlCopy('review.rejectedStamp') + '</span>';
+    return '<span class="stamp stamp--ok post-index__stamp">' + htmlCopy('review.approvedStamp') + '</span>';
   }
 
   /* 侧栏：小书脊立在书架上 + 图书馆索引卡 */
   function sidebarHtml(p) {
     const g = p.galaxy || RM.galaxyOf(p.category);
     const book = p.book || {};
-    return '<aside class="post-side" aria-label="关于这本书">' +
+    const empty = emptyValue();
+    return '<aside class="post-side" aria-label="' + htmlCopy('sidebar.label') + '">' +
       '<div class="post-bookcard" data-reveal>' +
         '<div class="post-bookcard__spine" aria-hidden="true">' +
           '<span class="book-spine">' +
             '<span class="book-spine__title">' + esc(bookName(p)) + '</span>' +
-            '<span class="book-spine__sub">' + esc(book.author || '—') + '</span>' +
+            '<span class="book-spine__sub">' + esc(book.author || empty) + '</span>' +
           '</span>' +
           '<span class="bookshelf__plank"></span>' +
         '</div>' +
         '<div class="index-card post-index">' +
           statusStamp(p) +
-          '<p class="index-card__head">CATALOG CARD · 借阅卡</p>' +
+          '<p class="index-card__head">' + htmlCopy('sidebar.catalog') + '</p>' +
           '<div class="index-card__body">' +
             '<div class="post-facts">' +
-              fact('书名', '《' + esc(bookName(p)) + '》') +
-              fact('作者', esc(book.author || '—')) +
-              fact('出版', esc(book.publisher || '—')) +
-              fact('ISBN', esc(book.isbn || '—')) +
-              fact('分类',
-                '<span class="chip chip--galaxy chip--sm" style="--hue:' + g.hue + '">' +
+              fact(copy('sidebar.bookTitle'), bookTitleHtml(p)) +
+              fact(copy('sidebar.author'), esc(book.author || empty)) +
+              fact(copy('sidebar.publisher'), esc(book.publisher || empty)) +
+              fact(copy('sidebar.isbn'), esc(book.isbn || empty)) +
+              fact(copy('sidebar.category'),
+                '<span class="chip chip--galaxy chip--sm" style="--hue:' + hueOf(g) + '">' +
                   '<span class="dot"></span>' + esc(g.name) + '</span>') +
-              fact('推荐人', esc(p.author.name)) +
+              fact(copy('sidebar.recommender'), esc(p.author.name)) +
             '</div>' +
           '</div>' +
         '</div>' +
       '</div>' +
       '<div class="sheet post-card" data-reveal>' +
-        '<p class="chap"><span class="chap__no">02</span>EX LIBRIS · 借阅记录</p>' +
+        '<p class="chap"><span class="chap__no">02</span>' + htmlCopy('sidebar.chapter') + '</p>' +
         '<div class="post-stats">' +
-          miniStat('RESONANCE', '共鸣', p.likeCount, 'statLikes') +
-          miniStat('LOGS', '评论', comments.length, 'statComments') +
-          miniStat('VIEWS', '浏览', p.viewCount, 'statViews') +
+          miniStat(copy('sidebar.likesHeading'), copy('actions.like'), p.likeCount, 'statLikes') +
+          miniStat(copy('sidebar.commentsHeading'), copy('comments.title'), comments.length, 'statComments') +
+          miniStat(copy('sidebar.viewsHeading'), copy('sidebar.views'), p.viewCount, 'statViews') +
         '</div>' +
         '<div id="nearBlock"></div>' +
       '</div>' +
@@ -395,7 +418,7 @@
   function renderPost(p) {
     post = p;
     comments = (p.comments || []).slice();
-    applyHue(hueOf(p));
+    applyHue(hueOf(p.galaxy));
     setMeta(p);
     root.setAttribute('aria-busy', 'false');
 
@@ -405,53 +428,55 @@
     const backHref = PATHS.explore + (gKnown ? '?g=' + encodeURIComponent(g.id) : '');
     const book = p.book || {};
     const metaBits = [];
-    if (book.author) metaBits.push('<span class="post-book__bit">' + esc(book.author) + ' 著</span>');
+    if (book.author) metaBits.push('<span class="post-book__bit">' + htmlCopy('book.formatAuthor', { author: book.author }) + '</span>');
     if (book.publisher) metaBits.push('<span class="post-book__bit">' + esc(book.publisher) + '</span>');
-    if (book.isbn) metaBits.push('<span class="post-book__bit">ISBN ' + esc(book.isbn) + '</span>');
+    if (book.isbn) metaBits.push('<span class="post-book__bit">' + htmlCopy('book.formatIsbn', { isbn: book.isbn }) + '</span>');
     const bookMeta = metaBits.length
       ? metaBits.join('<span class="post-book__dot" aria-hidden="true"></span>')
-      : esc('书目信息待补全');
+      : htmlCopy('book.noDetails');
 
     const statusChip = p.status !== 'approved' ? UI.statusChip(p) : '';
-    const timeHtml = p.time
-      ? '<time datetime="' + esc(new Date(p.time).toISOString()) + '">' + esc(UI.dateText(p.time)) + '</time>'
-      : '<span>时间未知</span>';
+    const date = p.time ? new Date(p.time) : null;
+    const hasDate = date && Number.isFinite(date.getTime());
+    const dateLabel = hasDate ? UI.dateText(p.time) : copy('article.unknownTime');
+    const timeHtml = hasDate
+      ? '<time datetime="' + esc(date.toISOString()) + '">' + esc(dateLabel) + '</time>'
+      : '<span>' + esc(dateLabel) + '</span>';
 
     const lead = splitLead(p.content);
-    const sign = '— 这一页由 ' + p.author.name + ' 抄给《' + bookName(p) + '》· ' +
-      (p.time ? UI.dateText(p.time) : '时间未知');
+    const sign = htmlCopy('article.signature', { author: p.author.name, book: bookName(p), date: dateLabel });
 
     root.innerHTML =
-      pageHeadHtml('RECOMMENDATION / NO.' + p.id, backHref) +
+      pageHeadHtml(copy('head.detail', { id: p.id }), backHref) +
       '<div class="wrap post-layout">' +
         '<article class="post-main">' +
           '<section class="sheet sheet--ruled post-sheet" data-reveal>' +
             '<header class="post-hero">' +
               '<span class="post-hero__orb">' +
-                UI.planet(p.id, hueOf(p), null, { cls: 'planet--xl' }) +
+                UI.planet(p.id, hueOf(g), null, { cls: 'planet--xl' }) +
               '</span>' +
               '<div class="post-book">' +
                 '<div class="post-book__chips">' + UI.galaxyChip(p.category) + statusChip + '</div>' +
-                '<p class="post-book__name">《' + esc(bookName(p)) + '》</p>' +
+                '<p class="post-book__name">' + bookTitleHtml(p) + '</p>' +
                 '<p class="post-book__meta">' + bookMeta + '</p>' +
               '</div>' +
             '</header>' +
             '<div class="rule-orn post-sheet__orn" aria-hidden="true">' +
-              '<span class="rule-orn__mark">✦</span>' +
+              '<span class="rule-orn__mark">◆</span>' +
             '</div>' +
             '<header class="post-head">' +
-              '<p class="chap"><span class="chap__no">01</span>RECOMMENDATION · 推荐语</p>' +
+              '<p class="chap"><span class="chap__no">01</span>' + htmlCopy('article.chapter') + '</p>' +
               '<h1 class="post-title">' + esc(p.title) + '</h1>' +
               '<div class="post-submeta">' +
                 '<span class="meta-item">' + UI.icon('user') + '<b>' + esc(p.author.name) + '</b></span>' +
                 '<span class="meta-item">' + UI.icon('clock') + timeHtml + '</span>' +
-                '<span class="meta-item">' + UI.icon('eye') + esc(UI.num(p.viewCount)) + ' 次浏览</span>' +
+                '<span class="meta-item">' + UI.icon('eye') + htmlCopy('article.viewCount', { count: UI.num(p.viewCount) }) + '</span>' +
               '</div>' +
             '</header>' +
             noticeHtml(p) +
             quoteHtml(lead.lead, p.author.name) +
             '<div class="prose post-prose">' + proseHtml(lead.body, true) + '</div>' +
-            '<p class="marginalia post-sheet__sign">' + esc(sign) + '</p>' +
+            '<p class="marginalia post-sheet__sign">' + sign + '</p>' +
           '</section>' +
           actsHtml(p) +
         '</article>' +
@@ -477,16 +502,15 @@
       }).slice(0, 3);
       if (!list.length) { host.remove(); return; }
       host.innerHTML =
-        '<div class="rule-orn post-near__orn" aria-hidden="true"><span class="rule-orn__mark">✦</span></div>' +
-        '<p class="chap">NEARBY · 同分类</p>' +
+        '<div class="rule-orn post-near__orn" aria-hidden="true"><span class="rule-orn__mark">◆</span></div>' +
+        '<p class="chap">' + htmlCopy('sidebar.nearby') + '</p>' +
         '<ul class="post-near-list">' +
           list.map(function (x) {
-            const gx = x.galaxy || RM.galaxyOf(x.category);
             return '<li>' +
               '<a class="post-near" href="' + esc(PATHS.post) + '?id=' + encodeURIComponent(x.id) + '">' +
-                UI.planet(x.id, gx.hue, 28) +
+                UI.planet(x.id, hueOf(x.galaxy || RM.galaxyOf(x.category)), 28) +
                 '<span class="post-near__body">' +
-                  '<span class="post-near__book">《' + esc((x.book && x.book.name) || '未命名书籍') + '》</span>' +
+                  '<span class="post-near__book">' + bookTitleHtml(x) + '</span>' +
                   '<span class="post-near__title">' + esc(x.title) + '</span>' +
                 '</span>' +
                 '<span class="post-near__likes">' + UI.icon('like') + esc(UI.num(x.likeCount)) + '</span>' +
@@ -509,8 +533,8 @@
     const noteEl = document.querySelector('.post-acts__note');
     const statEl = document.getElementById('statComments');
     if (host) host.innerHTML = commentsListHtml();
-    if (countEl) countEl.textContent = String(comments.length);
-    if (noteEl) noteEl.textContent = '共 ' + UI.num(comments.length) + ' 条评论';
+    if (countEl) countEl.textContent = copy('comments.headingCount', { count: comments.length });
+    if (noteEl) noteEl.textContent = copy('comments.count', { count: UI.num(comments.length) });
     if (statEl) statEl.textContent = UI.num(comments.length);
     if (post) post.commentCount = comments.length;
   }
@@ -523,32 +547,32 @@
 
     const text = input.value.trim();
     if (!text) {
-      UI.toast('先写点什么再发送', 'warn');
+      UI.toast(copy('comments.emptyInput'), 'warn');
       input.focus();
       return;
     }
     if (!RM.auth.isLoggedIn()) {
-      const ok = await RM.auth.requireLogin({ reason: '登录后才能留言' });
+      const ok = await RM.auth.requireLogin({ reason: copy('auth.comment') });
       if (!ok) return;
     }
 
-    const prevLabel = btn.innerHTML;
+    const prevLabel = Array.from(btn.childNodes);
     btn.disabled = true;
-    btn.textContent = '发送中…';
+    btn.textContent = copy('comments.sending');
     try {
       const created = await API.publishComment(post.id, text);
       comments.unshift(created);
       input.value = '';
       paintComments();
-      toastOnce('留言已记录', 'ok');
+      toastOnce(copy('comments.sent'), 'ok');
       const host = document.getElementById('cmtListHost');
       if (host) RM.fx.reveal(host);
     } catch (err) {
       if (handleAuthFailure(err)) return;
-      UI.toast((err && err.message) || '留言没发出去，稍后再试', 'error');
+      UI.toast((err && err.message) || copy('comments.sendFailed'), 'error');
     } finally {
       btn.disabled = false;
-      btn.innerHTML = prevLabel;
+      btn.replaceChildren.apply(btn, prevLabel);
     }
   }
 
@@ -557,10 +581,10 @@
    * ==================================================================== */
   async function onPostLike(btn) {
     if (!post) return;
-    if (post.liked) { UI.toast('已经送过共鸣了', 'info'); return; }
+    if (post.liked) { UI.toast(copy('like.duplicate'), 'info'); return; }
     if (likeBusy) return;
     if (!RM.auth.isLoggedIn()) {
-      const ok = await RM.auth.requireLogin({ reason: '登录后才能送出共鸣' });
+      const ok = await RM.auth.requireLogin({ reason: copy('auth.like') });
       if (!ok) return;
     }
     likeBusy = true;
@@ -575,10 +599,10 @@
       if (numEl) numEl.textContent = UI.num(post.likeCount);
       const statEl = document.getElementById('statLikes');
       if (statEl) statEl.textContent = UI.num(post.likeCount);
-      toastOnce('已送出共鸣', 'ok');
+      toastOnce(copy('like.sent'), 'ok');
     } catch (err) {
       if (handleAuthFailure(err)) return;
-      UI.toast((err && err.message) || '共鸣没送出去，稍后再试', 'error');
+      UI.toast((err && err.message) || copy('like.failed'), 'error');
     } finally {
       likeBusy = false;
       btn.disabled = false;
@@ -588,9 +612,9 @@
   async function onCommentLike(btn) {
     const cid = btn.getAttribute('data-cid');
     const target = comments.filter(function (c) { return String(c.id) === String(cid); })[0];
-    if (target && target.liked) { UI.toast('已经送过共鸣了', 'info'); return; }
+    if (target && target.liked) { UI.toast(copy('like.duplicate'), 'info'); return; }
     if (!RM.auth.isLoggedIn()) {
-      const ok = await RM.auth.requireLogin({ reason: '登录后才能给留言点赞' });
+      const ok = await RM.auth.requireLogin({ reason: copy('auth.commentLike') });
       if (!ok) return;
     }
     btn.disabled = true;
@@ -604,10 +628,10 @@
       btn.setAttribute('aria-pressed', 'true');
       const numEl = btn.querySelector('span');
       if (numEl && target) numEl.textContent = UI.num(target.likeCount);
-      toastOnce('已给这条评论送出共鸣', 'ok');
+      toastOnce(copy('comments.liked'), 'ok');
     } catch (err) {
       if (handleAuthFailure(err)) return;
-      UI.toast((err && err.message) || '点赞没成功，稍后再试', 'error');
+      UI.toast((err && err.message) || copy('comments.likeFailed'), 'error');
     } finally {
       btn.disabled = false;
     }
@@ -644,7 +668,7 @@
   async function onShare() {
     if (!post) return;
     const url = location.href.split('#')[0];
-    const title = '《' + bookName(post) + '》· ' + post.title + ' | COSMO 读书月';
+    const title = shareTitle(post);
     const text = post.preview || '';
     if (navigator.share) {
       try {
@@ -655,7 +679,7 @@
       }
     }
     const ok = await copyText(url);
-    UI.toast(ok ? '链接已复制' : '复制失败，请手动复制地址栏链接', ok ? 'ok' : 'warn');
+    UI.toast(copy(ok ? 'share.copied' : 'share.copyFailed'), ok ? 'ok' : 'warn');
   }
 
   /* ======================================================================

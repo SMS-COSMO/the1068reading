@@ -6,9 +6,5 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
 
-# 音频是内容固定的静态资源（整首 mp3 与 6 s 分段都不会变），
-# 让浏览器和边缘长期缓存：回拖已听过的段落、重复访问都不再回源。
-# 分段格式见 assets/music/README.md；如果重新切段/换歌，改文件名或加版本号目录。
-# 一条规则盖住整首与分段：CF Pages 的 `*` 会跨目录匹配，分开写会重复下发同一个头。
-/assets/music/*
-  Cache-Control: public, max-age=31536000, immutable
+/data/content.json
+  Cache-Control: public, max-age=0, must-revalidate

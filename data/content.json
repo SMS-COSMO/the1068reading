@@ -1,0 +1,1119 @@
+{
+  "chrome": {
+    "brand": {
+      "home": "COSMO 读书月首页",
+      "name": "COSMO 读书月",
+      "full": "COSMO ",
+      "short": "读书月",
+      "sub": "READING MONTH · 2026",
+      "ogImageAlt": "COSMO 读书月活动封面"
+    },
+    "nav": {
+      "label": "主导航",
+      "home": "首页",
+      "explore": "读书推荐",
+      "submit": "投稿",
+      "quiz": "趣味问答",
+      "book": "查书",
+      "report": "阅读报告"
+    },
+    "footer": {
+      "description": "分享喜欢的书，看看同学们在读什么。",
+      "sitemap": "站点地图",
+      "sitemapTitle": "SITEMAP · 站点地图",
+      "colophon": "© 2026 COSMO 读书月",
+      "powered": "Powered by deepseek flash 1017&GPT 6.1 Sol"
+    }
+  },
+  "shared": {
+    "skipLink": "跳至正文",
+    "emptyValue": "—",
+    "noScript": "请开启 JavaScript 并刷新页面。"
+  },
+  "auth": {
+    "login": "登录",
+    "reader": "读者",
+    "signedIn": "登录成功",
+    "needLogin": "请先登录。"
+  },
+  "theme": {
+    "switchToLight": "切换到浅色模式",
+    "switchToDark": "切换到深色模式"
+  },
+  "notFound": {
+    "code": "404",
+    "seoTitle": "页面未找到 · COSMO 读书月",
+    "title": "这一页找不到了",
+    "description": "链接可能已失效。你可以回首页，或去看看同学们的读书推荐。",
+    "home": "回首页",
+    "explore": "看读书推荐"
+  },
+  "post": {
+    "seo": {
+      "title": "推荐详情 · COSMO 读书月",
+      "description": "阅读同学写下的书籍推荐，留下你的共鸣与评论。"
+    },
+    "back": "返回读书推荐",
+    "loading": "正在加载推荐…",
+    "runtime": {
+      "meta": {
+        "title": "《{book}》· 推荐语 | COSMO 读书月",
+        "description": "《{book}》的推荐语：{title}。{preview}",
+        "shareTitle": "《{book}》· {title} | COSMO 读书月",
+        "missingTitle": "这条推荐不存在 | COSMO 读书月",
+        "missingDescription": "这个链接指向的推荐可能已被作者收回，或者链接不完整。回到推荐页重新找一条。",
+        "errorTitle": "推荐数据加载失败 | COSMO 读书月"
+      },
+      "head": {
+        "loading": "RECOMMENDATION / …",
+        "missing": "RECOMMENDATION / 404",
+        "error": "RECOMMENDATION / LOAD FAILED",
+        "detail": "RECOMMENDATION / NO.{id}"
+      },
+      "actions": {
+        "retry": "重试",
+        "login": "去登录",
+        "backToFeed": "回到推荐",
+        "backInstead": "或者先回推荐页",
+        "edit": "回去修改 →",
+        "like": "共鸣",
+        "share": "分享"
+      },
+      "errors": {
+        "missingTitle": "这一页被撕掉了",
+        "missingDescription": "这条推荐可能已被作者收回，或者链接少写了一截。去推荐页里重新找一本想读的书。",
+        "loginTitle": "先登录再翻开",
+        "loginDescription": "登录后才能查看这条推荐。登录完成后会自动回到这一页。",
+        "loadTitle": "这本册子暂时翻不开",
+        "loadDescription": "{reason}。检查网络后再试一次。",
+        "loadReason": "推荐暂时无法加载"
+      },
+      "auth": {
+        "expired": "登录已过期，请重新登录",
+        "comment": "登录后才能留言",
+        "like": "登录后才能送出共鸣",
+        "commentLike": "登录后才能给留言点赞"
+      },
+      "review": {
+        "pendingStamp": "待审",
+        "rejectedStamp": "退稿",
+        "approvedStamp": "已入藏",
+        "pendingTitle": "这条推荐正在审核中，只有你自己能看到",
+        "pendingDescription": "审核通过后它会出现在推荐页；在那之前，只有拿着这个链接的你能读到它。",
+        "rejectedTitle": "这条推荐没通过审核",
+        "rejectedReason": "内容不符合推荐语要求"
+      },
+      "article": {
+        "chapter": "RECOMMENDATION · 推荐语",
+        "noBody": "作者只留下了推荐语，没有留下正文。",
+        "quoteByline": "— {author} 的推荐语",
+        "signature": "— 这一页由 {author} 抄给《{book}》· {date}",
+        "unknownTime": "时间未知",
+        "viewCount": "{count} 次浏览",
+        "bookmarkCaption": "读到这儿，给这一页夹一枚书签",
+        "pageNumber": "第 {page} 页"
+      },
+      "book": {
+        "untitled": "未命名书籍",
+        "formatTitle": "《{book}》",
+        "formatAuthor": "{author} 著",
+        "formatIsbn": "ISBN {isbn}",
+        "noDetails": "书目信息待补全"
+      },
+      "sidebar": {
+        "label": "关于这本书",
+        "catalog": "CATALOG CARD · 借阅卡",
+        "bookTitle": "书名",
+        "author": "作者",
+        "publisher": "出版",
+        "isbn": "ISBN",
+        "category": "分类",
+        "recommender": "推荐人",
+        "chapter": "EX LIBRIS · 借阅记录",
+        "likesHeading": "RESONANCE",
+        "commentsHeading": "LOGS",
+        "viewsHeading": "VIEWS",
+        "views": "浏览",
+        "nearby": "NEARBY · 同分类"
+      },
+      "comments": {
+        "title": "评论",
+        "chapter": "COMMENTS · 评论",
+        "count": "共 {count} 条评论",
+        "headingCount": "/ {count} 条",
+        "emptyTitle": "这一页还没有批注",
+        "emptyDescription": "你可以做第一个 · 写下你读到这一段时的感觉。",
+        "hint": "留一句话，让写的人知道你读到了。",
+        "formHeading": "YOUR LOG",
+        "formLabel": "留言",
+        "placeholder": "写下你读到这一段时的感觉…",
+        "formHint": "最多 {max} 字 · 留言会公开显示",
+        "submit": "发送留言",
+        "sending": "发送中…",
+        "emptyInput": "先写点什么再发送",
+        "sent": "留言已记录",
+        "sendFailed": "留言没发出去，稍后再试",
+        "liked": "已给这条评论送出共鸣",
+        "likeFailed": "点赞没成功，稍后再试"
+      },
+      "like": {
+        "duplicate": "已经送过共鸣了",
+        "sent": "已送出共鸣",
+        "failed": "共鸣没送出去，稍后再试"
+      },
+      "share": {
+        "copied": "链接已复制",
+        "copyFailed": "复制失败，请手动复制地址栏链接"
+      }
+    }
+  },
+  "book": {
+    "seo": {
+      "title": "查书 · COSMO 读书月",
+      "description": "用书名、作者或 ISBN 查书，查看百科资料和站内推荐。"
+    },
+    "head": {
+      "number": "05",
+      "chapter": "第五章 · 查书",
+      "title": "查一本书",
+      "lede": "按书名、作者或 ISBN 查书，看看站里有没有同学推荐过。"
+    },
+    "search": {
+      "label": "书目检索",
+      "fields": "书名 / 作者 / ISBN",
+      "mode": "在线查询",
+      "inputLabel": "输入书名、作者或 ISBN",
+      "placeholder": "例如：三体、鲁迅",
+      "hint": "结果包含书籍资料和站内推荐。",
+      "heading": "搜索结果"
+    },
+    "history": {
+      "title": "最近搜索",
+      "clear": "清空"
+    },
+    "runtime": {
+      "suggestions": {
+        "dune": "沙丘",
+        "threeBody": "三体",
+        "toLive": "活着",
+        "sapiens": "人类简史"
+      },
+      "history": {
+        "repeat": "再查一次：{query}",
+        "cleared": "搜索历史已清空"
+      },
+      "search": {
+        "submit": "查一查",
+        "busy": "查询中…",
+        "loadingStatus": "正在查百科…",
+        "queryRequired": "先输入书名、作者或 ISBN",
+        "loadingHeading": "正在查「{query}」…",
+        "resultsHeading": "「{query}」的百科结果",
+        "failedHeading": "「{query}」没查到",
+        "resultCount": "{count} 条百科结果",
+        "initialTitle": "先搜一本书",
+        "initialDescription": "书名、作者、ISBN 都能查。站里收录过的会同时列出同学写的书评；没收录的也能看百科摘要。"
+      },
+      "hit": {
+        "noSummary": "这个词条暂时没有摘要，可以去百科看原文。",
+        "siteCount": "站内已有 {count} 篇书评",
+        "bookTitle": "《{book}》",
+        "reviewTitle": " · {title}",
+        "more": "还有 {count} 篇，去推荐页看全部 →",
+        "noReviews": "站里还没收录这本书，欢迎推荐给更多读者。",
+        "submit": "投稿推荐语",
+        "source": "百度百科 · 词条摘要",
+        "openSource": "去百科看"
+      },
+      "actions": {
+        "retry": "重试",
+        "explore": "去推荐页翻翻"
+      },
+      "errors": {
+        "siteTitle": "站内书目暂时取不到",
+        "siteDescription": "暂时连不上校园接口，无法显示站内书评；仍可查询百科。",
+        "proxyTitle": "百科代理没接上",
+        "proxyDescription": "百科查询服务没有响应。可以稍后重试，也可以先到推荐页翻翻站内书评。",
+        "emptyTitle": "百科里没找到「{query}」",
+        "emptyDescription": "换个书名、作者或 ISBN 试试。",
+        "timeoutTitle": "百科那边有点慢",
+        "timeoutDescription": "等了一会儿没等到回应，再试一次。",
+        "blockedTitle": "百科暂时查不了",
+        "blockedDescription": "对方要求人机验证，代理也过不去。稍后再试一次。"
+      }
+    }
+  },
+  "quiz": {
+    "seo": {
+      "title": "趣味问答 · COSMO 读书月",
+      "description": "看 Emoji 猜书名，或补全诗词。每轮十五题，成绩仅保存在当前浏览器。"
+    },
+    "head": {
+      "number": "04",
+      "chapter": "第四章 · 趣味问答",
+      "title": "猜书名，补诗词",
+      "lede": "选一种玩法开始。每轮 15 题，答对自动进入下一题，答错会显示答案。",
+      "bank": "题库",
+      "round": "题 · 每轮 15 题"
+    },
+    "modes": {
+      "label": "选择玩法",
+      "emoji": {
+        "description": "根据表情猜书名",
+        "title": "这些表情指的是哪本书？",
+        "inputLabel": "输入书名或成语，按回车提交",
+        "placeholder": "例如：三体"
+      },
+      "fill": {
+        "description": "补上诗词里缺的字",
+        "title": "选字填空",
+        "options": "填空选项"
+      }
+    },
+    "loading": "正在加载题目…",
+    "submit": "提交",
+    "continue": "下一题",
+    "result": {
+      "title": "本轮成绩",
+      "record": "刷新了本机纪录",
+      "share": "分享成绩",
+      "again": "再玩一轮"
+    },
+    "stats": {
+      "label": "答题统计",
+      "score": "本轮得分",
+      "maxScore": "满分 15",
+      "best": "最高分",
+      "local": "保存在当前浏览器"
+    },
+    "instructions": {
+      "title": "玩法说明",
+      "emoji": "根据表情和文字提示填写答案。部分题目猜的是成语。",
+      "fill": "从四个选项里选出缺的字。同分时，用时较短的一轮排在前面。",
+      "local": "成绩只保存在当前浏览器，不会上传或同步到其他设备。"
+    },
+    "runtime": {
+      "modes": {
+        "emoji": "Emoji 猜书名",
+        "fill": "金句填空"
+      },
+      "time": {
+        "seconds": "{seconds} 秒",
+        "clock": "{minutes}:{seconds}",
+        "long": "{minutes} 分 {seconds} 秒"
+      },
+      "rail": {
+        "emoji": {
+          "liveHeading": "STREAK / 连胜",
+          "liveDescription": "连续答对的题数",
+          "recordHeading": "RECORD / 最长连胜",
+          "recordDescription": "本机历史最长连胜"
+        },
+        "fill": {
+          "liveHeading": "CLOCK / 本轮用时",
+          "liveDescription": "从第一题开始计",
+          "recordHeading": "RECORD / 最快一轮",
+          "recordDescription": "最高分那一轮的用时"
+        }
+      },
+      "question": {
+        "counter": "第 {index} / {total} 题",
+        "hint": "提示 · {hint}",
+        "defaultHint": "想想读书月里出现过的书名",
+        "answerRequired": "先写一个答案，再按提交",
+        "blankLabel": "空位",
+        "source": "—— {source}"
+      },
+      "options": {
+        "a": "A",
+        "b": "B",
+        "c": "C",
+        "d": "D"
+      },
+      "feedback": {
+        "emojiCorrect": "答对了 · 就是《{answer}》",
+        "emojiWrong": "正确答案是《{answer}》（你写的是「{guess}」）",
+        "fillCorrect": "答对了 · 「{answer}」",
+        "fillWrong": "正确答案是「{answer}」，马上翻下一题"
+      },
+      "score": {
+        "fraction": "{score} / {total}",
+        "fullStamp": "满分级",
+        "passStamp": "及格了",
+        "tryAgainStamp": "再练练",
+        "summary": "本轮答对 {score} / {total} 题 · 最长连胜 {streak} 题 · 用时 {time} · 本机最高分 {best} / {total} · 历史最长连胜 {bestStreak} 题",
+        "saveFailed": "这轮成绩没能存进浏览器（可能是隐私模式）"
+      },
+      "share": {
+        "title": "COSMO 读书月 · 趣味问答",
+        "summary": "我在 COSMO 读书月「{mode}」拿了 {score}/{total} 分，连胜 {streak} 题，用时 {time}。来试试？{url}",
+        "manualTip": "自动复制没成功。下面的文字已经全选好，长按或按 Ctrl/⌘+C 复制，发给同学就行。",
+        "manualLabel": "要分享的成绩文字",
+        "manualTitle": "手动复制成绩",
+        "copyFailed": "复制失败，可以手动记下这串文字",
+        "shared": "成绩发出去了",
+        "copied": "成绩已复制，去发给同学吧"
+      },
+      "load": {
+        "failureDetail": "题库没读出来：{reason}",
+        "unknownError": "未知错误",
+        "retry": "题库没有加载成功，刷新一下再试。",
+        "unavailable": "题库没有加载成功。",
+        "failureToast": "题库读取失败，刷新试试",
+        "httpError": "HTTP {status}",
+        "invalidBank": "题库格式不对"
+      }
+    }
+  },
+  "report": {
+    "seo": {
+      "title": "我的阅读报告 · COSMO 读书月",
+      "description": "查看你的投稿、共鸣、评论和勋章，生成阅读报告分享图。"
+    },
+    "head": {
+      "number": "06",
+      "chapter": "第六章 · 我的阅读报告",
+      "title": "我的阅读报告",
+      "description": "汇总你在读书月的投稿、收到的共鸣与评论。",
+      "viewBadges": "查看勋章",
+      "date": "{year} 年 {month} 月 {day} 日",
+      "activity": "活动周期 {start} – {end}"
+    },
+    "stats": {
+      "label": "阅读概况",
+      "posts": "我的投稿",
+      "likes": "获得共鸣",
+      "comments": "收到评论",
+      "badges": "勋章",
+      "notes": {
+        "login": "登录后查看",
+        "unavailable": "暂时无法读取",
+        "posts": "你的推荐语",
+        "likes": "同学送出的共鸣",
+        "comments": "同学留下的评论",
+        "badges": "已获得 / 总数",
+        "complete": "已集齐全部勋章"
+      },
+      "count": "{current} / {total}",
+      "unit": "/ {total}"
+    },
+    "badges": {
+      "mark": "章",
+      "title": "我获得的勋章",
+      "description": "每枚勋章下方写有获得条件和当前进度。",
+      "earnedCount": "已获得 {current} / {total} 枚",
+      "progress": {
+        "earned": "已获得",
+        "posts": "已投稿 {current} / {total} 条",
+        "likes": "已获共鸣 {current} / {total} 次",
+        "maxLikes": "单条最高 {current} / {total} 次",
+        "comments": "已收评论 {current} / {total} 条",
+        "books": "已推荐 {current} / {total} 本"
+      },
+      "items": {
+        "first": {
+          "mark": "初",
+          "name": "初投一条",
+          "condition": "投稿 {total} 条推荐语"
+        },
+        "three": {
+          "mark": "三",
+          "name": "三条推荐",
+          "condition": "投稿 {total} 条推荐语"
+        },
+        "echo": {
+          "mark": "鸣",
+          "name": "初得共鸣",
+          "condition": "累计获得 {total} 次共鸣"
+        },
+        "resonate": {
+          "mark": "响",
+          "name": "共鸣回响",
+          "condition": "单条推荐获得 {total} 次共鸣"
+        },
+        "talk": {
+          "mark": "评",
+          "name": "有人回应",
+          "condition": "收到 {total} 条评论"
+        },
+        "hot": {
+          "mark": "热",
+          "name": "热门推荐",
+          "condition": "单条推荐获得 {total} 次共鸣"
+        },
+        "shelf": {
+          "mark": "藏",
+          "name": "书架三格",
+          "condition": "推荐 {total} 本不同的书"
+        }
+      }
+    },
+    "share": {
+      "mark": "图",
+      "kicker": "分享",
+      "title": "把报告分享给同学",
+      "description": "分享图汇总你的投稿、共鸣、评论与勋章。",
+      "make": "生成分享图",
+      "remake": "重新生成",
+      "save": "保存图片",
+      "copy": "复制文案",
+      "share": "分享",
+      "imageAlt": "我的阅读报告分享图，含投稿数、共鸣数、评论数与勋章",
+      "caption": "长按图片也能保存。",
+      "login": "登录后才能分享你的报告。",
+      "loading": "正在读取阅读报告…",
+      "unavailable": "暂时无法读取报告，请稍后刷新。",
+      "hint": "生成后可下载图片，也可直接复制文案。",
+      "generating": "正在生成分享图…",
+      "wechat": "长按图片保存，再发到朋友圈。",
+      "ready": "分享图已生成，可以保存或分享。",
+      "failed": "没能生成分享图，请重试。",
+      "saveRequested": "已请求下载。如未下载，可长按上方图片保存。",
+      "copied": "文案已复制。",
+      "copyFailed": "没能自动复制，请长按选取：{text}",
+      "message": "我在 COSMO 读书月投了 {posts} 条推荐语，收到 {likes} 次共鸣、{comments} 条评论，获得 {earned} / {total} 枚勋章。{site}"
+    },
+    "canvas": {
+      "brand": "COSMO READING MONTH · 2026",
+      "site": "sms-cosmo.github.io/the1068reading",
+      "label": "读书月小结",
+      "caption": "我的投稿、共鸣与评论",
+      "summary": "推荐过的书",
+      "bookCount": "共推荐了 {count} 本不同的书"
+    },
+    "next": {
+      "mark": "续",
+      "title": "继续参加读书月",
+      "description": "读到喜欢的书？写一条推荐语，分享给同学。"
+    }
+  },
+  "submit": {
+    "seo": {
+      "title": "投稿 · COSMO 读书月",
+      "description": "推荐一本书，写下你想分享的读后感。提交后，你可以在「我的投稿」里查看审核结果；通过后，推荐会出现在展示页。"
+    },
+    "chapter": {
+      "number": "03",
+      "label": "第三章 · 投稿"
+    },
+    "heading": "推荐一本你喜欢的书",
+    "intro": "写下书名和推荐语，再选一个分类。提交后可以在这页查看审核结果；审核通过，推荐才会公开展示。",
+    "links": {
+      "explore": "去看推荐",
+      "mine": "查看我的投稿",
+      "login": "去登录",
+      "write": "去写一篇"
+    },
+    "gate": {
+      "mark": "证",
+      "kicker": "校园账号",
+      "title": "登录后可以投稿",
+      "description": "可以先在下面写推荐语。用希悦校园账号登录后会回到这一页，在同一浏览器里继续填写。",
+      "login": "用希悦账号登录",
+      "required": "登录后才能投稿"
+    },
+    "form": {
+      "mark": "稿",
+      "kicker": "投稿单",
+      "title": "填写书籍和推荐语",
+      "description": "带 <b>*</b> 的是必填项。写写你为什么想推荐这本书，不必复述它的内容。",
+      "submit": "提交推荐",
+      "sending": "提交中…",
+      "note": "请确认书名、作者和出版社无误。提交后将进入审核。",
+      "counter": "{count} / {max}",
+      "bodyMinimum": "至少写 {min} 字",
+      "bodyRemaining": "还差 {count} 字",
+      "bodyReady": "已达到最少字数"
+    },
+    "fields": {
+      "required": "* 必填",
+      "optional": "选填",
+      "book": {
+        "label": "书名",
+        "placeholder": "例：三体"
+      },
+      "author": {
+        "label": "作者",
+        "placeholder": "例：刘慈欣"
+      },
+      "publisher": {
+        "label": "出版社",
+        "placeholder": "例：重庆出版社"
+      },
+      "isbn": {
+        "label": "ISBN",
+        "placeholder": "例：9787536692930",
+        "hint": "填 10 或 13 位数字，可省略。"
+      },
+      "category": {
+        "label": "分类",
+        "constraint": "* 选一项"
+      },
+      "tags": {
+        "label": "标签",
+        "constraint": "选填 · 至多选三项"
+      },
+      "title": {
+        "label": "推荐语标题",
+        "constraint": "* 4–40 字",
+        "placeholder": "用一句话说说你为什么推荐它"
+      },
+      "body": {
+        "label": "推荐语正文",
+        "constraint": "* 20–800 字",
+        "placeholder": "哪一页让你停下来？哪句话让你想起了谁？"
+      }
+    },
+    "tags": {
+      "selected": "已选 {count} / {max} 个标签。",
+      "full": "已选满 {max} 个标签。想更换，请先取消一个。",
+      "limit": "最多选 {max} 个标签，请先取消一个。"
+    },
+    "validation": {
+      "book": "请填写书名。",
+      "author": "请填写作者。",
+      "publisher": "请填写出版社。",
+      "isbn": "ISBN 需要 10 或 13 位数字，也可以留空。",
+      "category": "请选择一个分类。",
+      "titleShort": "推荐语标题至少写 {min} 字。",
+      "titleLong": "推荐语标题不要超过 {max} 字。",
+      "bodyShort": "推荐语至少写 {min} 字。",
+      "bodyLong": "推荐语正文不要超过 {max} 字。",
+      "failed": "提交失败，请稍后再试。"
+    },
+    "success": {
+      "mark": "收",
+      "kicker": "投稿回执",
+      "stamp": "待审核",
+      "title": "推荐已提交",
+      "summary": "《{book}》 · {category} · 等待审核",
+      "description": "你可以在下方查看审核进度。通过后，这篇推荐会出现在展示页。",
+      "again": "再写一篇",
+      "toast": "投稿已提交，等待审核。"
+    },
+    "brief": {
+      "mark": "附",
+      "kicker": "交稿前",
+      "title": "投稿须知",
+      "approval": "<b>审核通过后展示。</b> 在「我的投稿」里可以查看进度。",
+      "rejection": "<b>未通过时可以看原因。</b> 如果需要修改，可以用原稿再投。",
+      "category": "<b>分类选一项。</b> 标签是选填项，最多选三项。",
+      "originality": "<b>请写自己的读后感。</b> 不要复制别人的书评。"
+    },
+    "mine": {
+      "mark": "卡",
+      "kicker": "投稿记录",
+      "title": "我的投稿",
+      "intro": "查看审核结果、共鸣数和排名。需要修改时，可以从原稿继续写。",
+      "filterLabel": "按审核状态筛选投稿",
+      "filters": {
+        "all": "全部",
+        "pending": "审核中",
+        "approved": "已上架",
+        "rejected": "未通过"
+      },
+      "loading": "正在读取投稿…",
+      "loggedOut": "未登录",
+      "count": "共 {total} 篇 · 已上架 {approved} 篇",
+      "loadFailed": "读取失败",
+      "guest": {
+        "title": "登录后查看自己的投稿",
+        "description": "在这里查看审核结果、共鸣数和排名。"
+      },
+      "noMatch": {
+        "title": "没有这个状态的投稿",
+        "description": "试试切换筛选，或者写一篇新的。"
+      },
+      "empty": {
+        "title": "还没有投稿",
+        "description": "写下第一篇推荐语，提交后就能在这里查看审核进度。"
+      },
+      "error": {
+        "title": "暂时无法读取投稿",
+        "description": "请检查网络连接，稍后再试。"
+      },
+      "retry": "重新读取",
+      "pendingNote": "正在审核。通过后会出现在展示页。",
+      "reasonLabel": "未通过的原因",
+      "reasonMissing": "没有附上审核说明。你可以向学习部询问。",
+      "rejectedNote": "可以把原稿填回表单，修改后再投。",
+      "refill": "用原稿修改",
+      "rank": "共鸣榜第 {rank} 名，共 {total} 篇",
+      "unranked": "尚未进入共鸣榜",
+      "view": "查看推荐",
+      "index": "索引 {id}",
+      "untitledBook": "未命名书籍",
+      "book": "《{book}》",
+      "bookWithAuthor": "《{book}》 · {author}",
+      "likes": "{count} 次共鸣",
+      "comments": "{count} 条评论"
+    },
+    "reader": {
+      "loading": "正在读取你的投稿记录…",
+      "guest": "登录后可以在这里查看自己的投稿和共鸣记录。",
+      "kicker": "读者藏书票",
+      "role": "可投稿与共鸣",
+      "pending": "有 {count} 篇投稿正在审核",
+      "posts": "投稿",
+      "approved": "已上架 {count} 篇",
+      "likes": "收到的共鸣",
+      "likesDetail": "读者送出的共鸣",
+      "rank": "最好名次",
+      "rankValue": "第 {rank} 名",
+      "rankDetail": "共鸣榜共 {total} 篇",
+      "unranked": "暂未上榜"
+    },
+    "draft": {
+      "restored": "登录完成，刚才写的内容已经填回表单。",
+      "refilled": "原稿已填回表单，修改后可以重新提交。"
+    }
+  },
+  "tags": {
+    "growth": {
+      "name": "成长",
+      "description": "成长路上的选择、变化与告别。"
+    },
+    "healing": {
+      "name": "治愈",
+      "description": "读完觉得被理解，或得到一些安慰。"
+    },
+    "thought": {
+      "name": "思考",
+      "description": "读完还想继续琢磨的问题。"
+    },
+    "youth": {
+      "name": "青春",
+      "description": "校园、友谊与走出少年时代。"
+    },
+    "suspense": {
+      "name": "悬疑",
+      "description": "藏起来的线索，等着读者揭开。"
+    },
+    "history": {
+      "name": "历史",
+      "description": "过去的人物、事件和日常生活。"
+    },
+    "science": {
+      "name": "科普",
+      "description": "把科学原理讲得明白好懂。"
+    },
+    "figure": {
+      "name": "人物",
+      "description": "值得细读的人物和他们的经历。"
+    },
+    "life": {
+      "name": "生活",
+      "description": "从日常的小事看见新的东西。"
+    },
+    "classic": {
+      "name": "经典",
+      "description": "经得起重读的作品。"
+    },
+    "scifi": {
+      "name": "科幻",
+      "description": "借科学想象追问另一个世界的可能。"
+    },
+    "social": {
+      "name": "社会",
+      "description": "人与群体怎样相处，社会怎样变化。"
+    }
+  },
+  "config": {
+    "categories": {
+      "fiction": {
+        "name": "小说",
+        "en": "FICTION",
+        "blurb": "借故事看见别人的生活。"
+      },
+      "prose": {
+        "name": "散文",
+        "en": "PROSE",
+        "blurb": "随笔、游记与日常观察。"
+      },
+      "biography": {
+        "name": "传记",
+        "en": "BIOGRAPHY",
+        "blurb": "从一个人的经历读到一个时代。"
+      },
+      "history": {
+        "name": "历史",
+        "en": "HISTORY",
+        "blurb": "读过往的事件与生活。"
+      },
+      "science": {
+        "name": "科普",
+        "en": "POPULAR SCIENCE",
+        "blurb": "用容易理解的方式讲清科学。"
+      },
+      "philosophy": {
+        "name": "哲学",
+        "en": "PHILOSOPHY",
+        "blurb": "追问那些不容易回答的问题。"
+      },
+      "social": {
+        "name": "社科",
+        "en": "SOCIAL SCIENCE",
+        "blurb": "理解社会怎样运转，人与人如何相处。"
+      },
+      "other": {
+        "name": "其他",
+        "en": "OTHERS",
+        "blurb": "暂时不属于以上分类的书。"
+      },
+      "unknown": {
+        "name": "未分类",
+        "en": "UNKNOWN",
+        "blurb": "尚未归入预设分类。"
+      }
+    }
+  },
+  "explore": {
+    "seo": {
+      "title": "推荐目录 · COSMO 读书月",
+      "description": "浏览 COSMO 读书月的读者推荐。按综合、最新或最热排序，点开一条读全文，给喜欢的推荐送出共鸣。"
+    },
+    "chapter": {
+      "number": "02",
+      "label": "读者推荐"
+    },
+    "title": "推荐目录",
+    "intro": "翻阅读者写下的荐书短文。<strong>综合</strong>兼顾共鸣与投稿时间，也可按<strong>最新</strong>或<strong>最热</strong>浏览。点开任意一篇即可读全文。"
+  },
+  "feed": {
+    "sort": {
+      "label": "推荐排序",
+      "all": {
+        "label": "综合",
+        "title": "综合考虑共鸣数与投稿时间"
+      },
+      "new": {
+        "label": "最新",
+        "title": "按投稿时间从新到旧排列"
+      },
+      "hot": {
+        "label": "最热",
+        "title": "按共鸣数从多到少排列"
+      }
+    },
+    "stats": {
+      "label": "近期推荐概览",
+      "posts": "推荐篇数",
+      "likes": "收到共鸣",
+      "authors": "投稿读者",
+      "galaxies": "涉及分类"
+    },
+    "card": {
+      "open": "查看《{book}》的推荐：{title}",
+      "openWithoutBook": "查看推荐：{title}",
+      "book": "《{book}》",
+      "rank": "第 {rank} 名",
+      "tags": "标签",
+      "like": "共鸣",
+      "likeLabel": "共鸣：{title}",
+      "likeCount": "已有 {count} 次共鸣",
+      "comments": "{count} 条评论",
+      "views": "浏览 {count}"
+    },
+    "more": {
+      "label": "继续翻阅",
+      "page": "第 {page} 页",
+      "loading": "正在读取下一页…",
+      "error": "下一页没有加载成功，请重试。"
+    },
+    "status": {
+      "loading": "正在读取推荐…",
+      "results": "{sort}推荐，已显示 {count} 篇。"
+    },
+    "empty": {
+      "title": "暂时还没有推荐",
+      "description": "审核通过的推荐会收录在这里。你也可以先写一篇。",
+      "submit": "去投稿"
+    },
+    "error": {
+      "loginTitle": "登录后再看推荐",
+      "loadTitle": "未能加载推荐",
+      "description": "请检查网络，再试一次。",
+      "login": "去登录",
+      "retry": "重试"
+    },
+    "like": {
+      "alreadySent": "已经给这条推荐送过共鸣了。",
+      "needLogin": "登录后才能送出共鸣。",
+      "expired": "登录已过期，请重新登录。",
+      "error": "共鸣没有送出，请稍后重试。"
+    }
+  },
+  "api": {
+    "error": {
+      "request": "请求失败",
+      "badRequest": "请求格式有问题，请检查后再试",
+      "unauthorized": "需要先登录",
+      "forbidden": "当前账号没有权限执行此操作",
+      "notFound": "内容不存在，或已经被删除",
+      "rateLimit": "操作太频繁，请稍等片刻",
+      "server": "服务暂时不可用，请稍后重试",
+      "http": "请求失败（HTTP {status}）",
+      "invalidResponse": "服务端返回了无法识别的数据",
+      "timeout": "请求超时",
+      "network": "连不上后端（{host}），请稍后重试"
+    },
+    "unnamed": {
+      "book": "未命名书籍",
+      "post": "未命名推荐",
+      "commentAuthor": "匿名",
+      "reader": "匿名读者"
+    },
+    "validation": {
+      "postTitle": "请填写推荐语标题",
+      "postCategory": "请选择一个分类",
+      "bookName": "请填写书名",
+      "postLength": "推荐语至少需要 {count} 字",
+      "comment": "评论不能为空",
+      "bookSearch": "先输入书名、作者或 ISBN"
+    }
+  },
+  "home": {
+    "meta": {
+      "title": "COSMO 读书月 2026",
+      "description": "翻开书页，读一读同学们的推荐。COSMO 读书月邀你分享喜欢的书、为有共鸣的文字点赞。",
+      "event": {
+        "@context": "https://schema.org",
+        "@type": "Event",
+        "name": "COSMO 读书月 2026",
+        "description": "分享喜欢的书，读一读同学们的推荐。",
+        "startDate": "2026-11-15",
+        "endDate": "2026-12-15",
+        "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
+        "location": {
+          "@type": "VirtualLocation",
+          "url": "https://sms-cosmo.github.io/the1068reading/"
+        }
+      }
+    },
+    "skip": "跳到读书推荐",
+    "nav": {
+      "feed": "信息流"
+    },
+    "hero": {
+      "kicker": "COSMO · 2026 校园读书月",
+      "label": "COSMO 读书月 2026 · READING MONTH",
+      "reading": "READING",
+      "month": "MONTH",
+      "name": "读书月",
+      "subtitle": "阅 尽 人 间 书 卷",
+      "motto": "翻开书页<br>遇见更好的自己",
+      "hint": "下滑，把这本书翻开",
+      "open": "读同学的推荐",
+      "cover": {
+        "top": "以书为舟",
+        "bottom": "阅尽人间",
+        "seal": "读书",
+        "edition": "COSMO / 2026"
+      },
+      "spread": {
+        "title": "把书读成一段旅程",
+        "byline": "一本推荐语，是作者与你之间的一次照面。",
+        "contents": "目录 · CONTENTS",
+        "item1": "一、同学们在读什么",
+        "item2": "二、书架上的六件奖品",
+        "item3": "三、怎样写下一条推荐语"
+      },
+      "seal": "读书"
+    },
+    "feed": {
+      "kicker": "同学的书页 / READING NOTES",
+      "title": "大家正在读",
+      "description": "这里是同学们写下的读书推荐。按时间或共鸣数翻阅，也可以看看综合推荐。"
+    },
+    "shelf": {
+      "seal": "藏",
+      "kicker": "奖品书架 / SHELF",
+      "title": "活动奖品",
+      "description": "点一本书脊，查看奖品和领取条件。",
+      "label": "奖品书架",
+      "detailLabel": "奖品说明",
+      "conditions": "获取方式",
+      "itemLabel": "第 {number} 件奖品：{name}",
+      "items": {
+        "ticket": {
+          "name": "登船票根",
+          "en": "BOARDING PASS",
+          "description": "可撕下的副券印着你的读者编号，背面是本届读书月纪念印记。",
+          "condition": "投稿通过后领取"
+        },
+        "goggles": {
+          "name": "护目镜",
+          "en": "GOGGLES",
+          "description": "夜间读纸质书时可用的滤光眼镜。",
+          "condition": "推荐语获得 50 次共鸣"
+        },
+        "card": {
+          "name": "提词透卡",
+          "en": "TRANSPARENT CARD",
+          "description": "把喜欢的一句话印在透明卡上，也可夹在书里当书签。",
+          "condition": "累计 3 篇通过审核"
+        },
+        "holder": {
+          "name": "乘客牌卡套",
+          "en": "PASSENGER CARD",
+          "description": "学生证尺寸的卡套，印着你的读者编号。",
+          "condition": "参加一次线下读书夜"
+        },
+        "bookmark": {
+          "name": "标记书签",
+          "en": "BOOKMARK",
+          "description": "金属书签，用来标记你读到的那一页。",
+          "condition": "在任意推荐下留言 3 条"
+        },
+        "manual": {
+          "name": "阅读手册",
+          "en": "READING JOURNAL",
+          "description": "封皮印有专属二维码，内页可登记读过的书。",
+          "condition": "集齐 8 个分类"
+        }
+      }
+    },
+    "flow": {
+      "seal": "序",
+      "kicker": "投稿流程 / GUIDE",
+      "title": "一本书怎样被推荐？",
+      "steps": {
+        "signIn": {
+          "title": "登录账号",
+          "text": "用学校账号登录后，可以投稿、送出共鸣，也能查看自己的审核状态。"
+        },
+        "write": {
+          "title": "写下推荐语",
+          "text": "选一个分类，填书名和推荐语。需要时可再加最多三个标签。"
+        },
+        "review": {
+          "title": "等待审核",
+          "text": "审核通过后，推荐会刊登在信息流里。未通过可查看原因，修改后再投。"
+        },
+        "like": {
+          "title": "收获共鸣",
+          "text": "同学可为喜欢的推荐送出共鸣；共鸣数计入排名。"
+        }
+      }
+    },
+    "cta": {
+      "kicker": "EX LIBRIS · 藏书票",
+      "title": "哪一页让你停了下来？",
+      "text": "不必写成书评。可以是一段让你停下来的文字，也可以是你想把这本书递给朋友的理由。",
+      "submit": "写一条推荐语",
+      "explore": "先读大家的推荐"
+    }
+  },
+  "ui": {
+    "time": {
+      "now": "刚刚",
+      "minute": "{count} 分钟前",
+      "hour": "{count} 小时前",
+      "yesterday": "昨天",
+      "day": "{count} 天前"
+    },
+    "status": {
+      "pending": "审核中",
+      "rejected": "未通过",
+      "approved": "已上架"
+    },
+    "commentLike": "为这条评论送出共鸣，当前 {count} 次",
+    "empty": "这里还没有推荐",
+    "dialog": {
+      "label": "对话框",
+      "close": "关闭",
+      "cancel": "取消",
+      "confirm": "确认"
+    },
+    "account": {
+      "loading": "登录中…",
+      "role": "投稿人 · 可投稿与共鸣",
+      "label": "读者身份",
+      "logout": "退出登录",
+      "logoutBody": "退出后，需要重新登录才能投稿或送出共鸣。",
+      "logoutConfirm": "确认退出",
+      "logoutCancel": "暂不退出",
+      "signedOut": "已退出登录"
+    },
+    "error": {
+      "noToken": "登录后就能继续。",
+      "unauthorized": "登录状态失效了，请重新登录。",
+      "backendDown": "暂时连不上服务，请稍后重试。"
+    },
+    "content": {
+      "failed": "页面文案没有加载成功。",
+      "retry": "重新加载"
+    }
+  },
+  "tour": {
+    "skip": "我不想看",
+    "prev": "上一步",
+    "next": "下一步",
+    "done": "完成",
+    "close": "关闭引导",
+    "help": "重看页面引导",
+    "step": "第 {current} 步 / 共 {total} 步",
+    "empty": {
+      "title": "这里暂时没有可介绍的内容",
+      "desc": "你可以随时点右上角的「?」重看引导。"
+    },
+    "home": {
+      "welcome": {
+        "title": "欢迎来到 COSMO 读书月",
+        "desc": "把书读成一段旅程：推荐一本书、写一段推荐语，浏览大家的推荐，按下共鸣。下面用几分钟带你认一下路。"
+      },
+      "book": {
+        "title": "这本大书会摊开",
+        "desc": "往下滑动，这本大书会摊开，平滑过渡带你进入信息流，全程不用跳转。"
+      },
+      "feed": {
+        "title": "信息流",
+        "desc": "顶部有三个标签：综合、最新、最热。综合把最新与最热合并去重，按加权分排序，随时可以切换。"
+      },
+      "cta": {
+        "title": "投稿入口",
+        "desc": "想写自己的推荐语，从这里进入投稿页：选分类、填书名、写下推荐语，提交后等待审核。"
+      },
+      "hud": {
+        "title": "顶栏与登录",
+        "desc": "顶栏可以切换推荐与投稿，右边是登录。登录后才能投稿、送出共鸣、查看自己的审核状态。"
+      },
+      "footer": {
+        "title": "页脚",
+        "desc": "页脚汇总了全站入口和说明。找不到路的时候，先来这儿看看。"
+      },
+      "done": {
+        "title": "引导到此结束",
+        "desc": "接下来就交给你自己探索了。随时点右上角的「?」，可以重新看一遍引导。"
+      }
+    },
+    "submit": {
+      "form": {
+        "title": "投稿表单",
+        "desc": "在这里写下你的推荐：书名、作者、出版社、分类和推荐语。带 * 的是必填项。"
+      },
+      "tags": {
+        "title": "标签选择",
+        "desc": "可以为这条推荐选 0 到 3 个标签，帮助它被更多同好看见。"
+      },
+      "review": {
+        "title": "提交后进入审核",
+        "desc": "提交后这条推荐进入待审核，审核在后端完成。通过后它才会出现在推荐页；被驳回会写明原因，改好可以再投。"
+      }
+    },
+    "generic": {
+      "welcome": {
+        "title": "页面导览",
+        "desc": "这是本页的导览。右上角的「?」可以随时重看，按 Esc 或点关闭即可结束。"
+      },
+      "footer": {
+        "title": "页脚",
+        "desc": "页脚汇总了全站入口和说明，找不到路的时候先来这儿看看。"
+      },
+      "done": {
+        "title": "引导到此结束",
+        "desc": "随时点右上角的「?」可以重新看一遍引导。"
+      }
+    }
+  }
+}

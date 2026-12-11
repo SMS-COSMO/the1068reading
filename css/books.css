@@ -1,633 +1,146 @@
-/* ==========================================================================
- * books.css —— 读书元素组件库（书 / 纸 / 书架 / 印章 / 目录 / 藏书票）
- *
- * 这个文件只放「一眼看出是书」的装饰件，不放布局和业务样式。
- * 页面 CSS 负责摆放，这里负责造型；颜色一律用 --hue / --accent / --paper 系。
- *
- * 清单：
- *   .obook            摊开的书（首屏主视觉）
- *   .book-spine       书脊（书架上的竖排书）
- *   .bookshelf        书架（层板 + 一排放书）
- *   .book-stack       一摞书（横放）
- *   .sheet            纸页（带装订孔与横格）
- *   .ribbon           垂下的书签丝带
- *   .stamp            印章（通过 / 待审 / 驳回）
- *   .exlibris         藏书票
- *   .toc / .toc__row  目录（标题 …… 页码）
- *   .pagenum          页码「— 12 —」
- *   .chap             章节号「第一章 · 星图」
- *   .quote-lead       大引号引文
- *   .rule-orn         花饰分隔线
- *   .marginalia       页边小注
- *   .dropcap          首字下沉（配 .prose）
- *   .lamp-pool        台灯光池
- *   .index-card       图书馆索引卡
- * ========================================================================== */
-
-/* ============================== 摊开的书 ============================== */
-.obook {
-  position: relative;
-  width: min(660px, 100%);
-  aspect-ratio: 16 / 9;
-  perspective: 1200px;
-  perspective-origin: 50% 40%;
-  pointer-events: none;
-}
-/* 两页：左右各一张纸，向中缝微微立起 */
-.obook__page {
-  position: absolute;
-  top: 12%;
-  height: 76%;
-  width: 46%;
-  border-radius: 4px 8px 8px 4px;
-  background:
-    linear-gradient(180deg, rgb(255 253 246 / 0.96), rgb(246 237 219 / 0.92));
-  box-shadow:
-    0 18px 40px -26px rgb(86 62 24 / 0.6),
-    inset 0 0 0 1px rgb(120 96 60 / 0.12);
-  transform-style: preserve-3d;
-}
-.obook__page--l {
-  left: 3%;
-  transform: rotateY(16deg) rotateZ(-0.6deg);
-  transform-origin: 100% 50%;
-  border-radius: 8px 4px 4px 8px;
-}
-.obook__page--r {
-  right: 3%;
-  transform: rotateY(-16deg) rotateZ(0.6deg);
-  transform-origin: 0% 50%;
-}
-/* 页码文字线：一条条淡墨横线，像印好的字行 */
-.obook__page::before {
-  content: "";
-  position: absolute;
-  inset: 12% 12% 16%;
-  background-image: repeating-linear-gradient(
-    180deg,
-    rgb(70 56 34 / 0.2) 0 2px,
-    transparent 2px 11px
-  );
-  border-radius: 2px;
-  opacity: 0.75;
-  mask-image: linear-gradient(180deg, #000 0 62%, transparent 100%);
-  -webkit-mask-image: linear-gradient(180deg, #000 0 62%, transparent 100%);
-}
-/* 页眉的花饰小线 */
-.obook__page::after {
-  content: "";
-  position: absolute;
-  left: 12%;
-  right: 12%;
-  top: 8%;
-  height: 3px;
-  background: linear-gradient(90deg, hsl(var(--hue) 42% 42% / 0.55), hsl(var(--hue) 42% 42% / 0));
-  border-radius: 2px;
-}
-/* 中缝阴影 */
-.obook__gutter {
-  position: absolute;
-  left: 50%;
-  top: 12%;
-  width: 8%;
-  height: 76%;
-  transform: translateX(-50%);
-  background: radial-gradient(60% 100% at 50% 50%, rgb(96 72 36 / 0.22), transparent 72%);
-  filter: blur(2px);
-}
-/* 书脊厚度（底部一条深色书页叠层） */
-.obook__block {
-  position: absolute;
-  left: 6%;
-  right: 6%;
-  bottom: 6%;
-  height: 7%;
-  border-radius: 50% 50% 6px 6px / 100% 100% 6px 6px;
-  background: linear-gradient(180deg, hsl(var(--hue) 30% 74% / 0.7), hsl(var(--hue) 26% 58% / 0.55));
-  filter: blur(3px);
-}
-/* 从书页里升起来的星点 */
-.obook__mote {
-  position: absolute;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: hsl(var(--hue) 55% 40%);
-  box-shadow: 0 0 6px hsl(var(--hue) 60% 50% / 0.7);
-  opacity: 0;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .obook__mote {
-    animation: mote-rise 7s var(--ease) infinite;
-  }
-  .obook__mote:nth-child(2) { animation-delay: 1.4s; }
-  .obook__mote:nth-child(3) { animation-delay: 3.1s; }
-  .obook__mote:nth-child(4) { animation-delay: 4.6s; }
-  .obook__mote:nth-child(5) { animation-delay: 5.8s; }
-}
-@keyframes mote-rise {
-  0%   { opacity: 0; transform: translate(0, 0) scale(0.6); }
-  18%  { opacity: 0.9; }
-  70%  { opacity: 0.5; }
-  100% { opacity: 0; transform: translate(var(--dx, 18px), -140px) scale(1.1); }
-}
-
-/* ============================== 书脊 ============================== */
-.book-spine {
-  --book-w: 56px;
-  --book-h: 268px;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: var(--book-w);
-  height: var(--book-h);
-  padding: 12px 0;
-  border-radius: 3px 4px 4px 3px;
-  background:
-    linear-gradient(90deg, hsl(var(--hue) 34% 26%) 0 6%, hsl(var(--hue) 36% 34%) 8% 92%, hsl(var(--hue) 34% 24%) 100%);
-  color: var(--paper);
-  box-shadow:
-    0 14px 26px -20px rgb(70 50 22 / 0.85),
-    inset 0 1px 0 hsl(var(--hue) 40% 62% / 0.5);
-  transition: transform 0.5s var(--ease-out), box-shadow 0.5s var(--ease-out);
-  transform-origin: 50% 100%;
-  text-decoration: none;
-  overflow: hidden;
-}
-/* 书脊上的烫金细线 */
-.book-spine::before,
-.book-spine::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: hsl(40 60% 72% / 0.55);
-}
-.book-spine::before { top: 14px; }
-.book-spine::after { bottom: 14px; }
-.book-spine__title {
-  writing-mode: vertical-rl;
-  text-orientation: upright;
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.16em;
-  line-height: 1.1;
-  max-height: 100%;
-  overflow: hidden;
-}
-.book-spine__sub {
-  writing-mode: vertical-rl;
-  text-orientation: upright;
-  position: absolute;
-  right: 5px;
-  bottom: 22px;
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.2em;
-  opacity: 0.75;
-}
-@media (hover: hover) {
-  .book-spine:hover,
-  .book-spine:focus-visible {
-    transform: translateY(-12px) rotate(-1.2deg);
-    box-shadow: 0 22px 34px -22px rgb(70 50 22 / 0.9);
-  }
-}
-.book-spine--w2 { --book-w: 46px; }
-.book-spine--w3 { --book-w: 68px; }
-.book-spine--h2 { --book-h: 236px; }
-.book-spine--h3 { --book-h: 296px; }
-
-/* ============================== 书架 ============================== */
-.bookshelf {
-  position: relative;
-  padding-bottom: 18px;
-}
-.bookshelf__row {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 7px;
-  padding: 26px clamp(6px, 2vw, 22px) 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.bookshelf__row::-webkit-scrollbar { display: none; }
-/* 木板：一条有厚度的层板 */
-.bookshelf__plank {
-  position: relative;
-  height: 14px;
-  border-radius: 3px;
-  background: linear-gradient(180deg, hsl(28 34% 62%), hsl(28 30% 44%));
-  box-shadow:
-    0 10px 18px -12px rgb(72 52 22 / 0.8),
-    inset 0 1px 0 hsl(34 46% 78% / 0.9);
-}
-.bookshelf__plank::before,
-.bookshelf__plank::after {
-  content: "";
-  position: absolute;
-  top: 4px;
-  bottom: -6px;
-  width: 12px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, hsl(28 30% 50%), hsl(28 26% 36%));
-}
-.bookshelf__plank::before { left: -2px; }
-.bookshelf__plank::after { right: -2px; }
-
-/* ============================== 一摞书 ============================== */
-.book-stack {
-  position: relative;
-  width: 168px;
-  height: 118px;
-}
-.book-stack__item {
-  position: absolute;
-  left: 50%;
-  height: 16px;
-  border-radius: 3px 6px 6px 3px;
-  transform: translateX(-50%) rotate(var(--rot, 0deg));
-  background: linear-gradient(90deg, hsl(var(--hue) 36% 30%), hsl(var(--hue) 34% 42%));
-  box-shadow: 0 8px 14px -10px rgb(70 50 22 / 0.8), inset 0 -2px 0 rgb(255 255 255 / 0.16);
-}
-.book-stack__item::after {
-  content: "";
-  position: absolute;
-  inset: 3px 8px;
-  border-radius: 2px;
-  background: repeating-linear-gradient(90deg, hsl(40 60% 80% / 0.5) 0 2px, transparent 2px 9px);
-  opacity: 0.5;
-}
-
-/* ============================== 纸页 ============================== */
+/* 印刷件：书脊、线装纸页、索引卡与朱印。 */
 .sheet {
   position: relative;
-  border-radius: 4px;
-  background:
-    linear-gradient(180deg, var(--surface-1), var(--surface-2));
-  box-shadow:
-    var(--shadow-1),
-    inset 0 0 0 1px var(--line);
-  padding: clamp(20px, 3.4vw, 38px) clamp(18px, 3vw, 34px);
-  overflow: hidden;
+  min-width: 0;
+  padding: clamp(16px, 3.5vw, 38px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--surface-1) var(--grain);
 }
-/* 装订孔：左边一列小圆点 */
-.sheet--bound { padding-left: clamp(34px, 5vw, 58px); }
+.sheet--ruled { border-top-color: var(--line-2); }
+.sheet--bound { padding-inline-start: clamp(28px, 4.6vw, 54px); }
 .sheet--bound::before {
   content: "";
   position: absolute;
-  left: clamp(14px, 2.4vw, 24px);
-  top: 12%;
-  bottom: 12%;
-  width: 1px;
-  background: repeating-linear-gradient(
-    180deg,
-    transparent 0 10px,
-    rgb(120 96 60 / 0.3) 10px 18px
-  );
-}
-/* 横格纸 */
-.sheet--ruled::after {
-  content: "";
-  position: absolute;
-  inset: 0;
+  inset: 16px auto 16px clamp(10px, 1.8vw, 21px);
+  width: 3px;
+  border-inline-start: 1px solid var(--line);
+  border-inline-end: 1px dashed var(--line-2);
   pointer-events: none;
-  background-image: repeating-linear-gradient(
-    180deg,
-    transparent 0 33px,
-    rgb(96 78 48 / 0.1) 33px 34px
-  );
-  opacity: 0.7;
 }
-/* 折角：右上角一个卷起来的纸角 */
-.dogear::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 2;
-  width: 26px;
-  height: 26px;
-  background: linear-gradient(225deg, var(--paper) 46%, var(--paper-4) 50%, var(--paper-2) 54%);
-  clip-path: polygon(100% 0, 0 0, 100% 100%);
-  filter: drop-shadow(-2px 2px 3px rgb(96 72 36 / 0.25));
-}
-
-/* ============================== 书签丝带 ============================== */
 .ribbon {
   position: absolute;
-  top: 0;
-  right: clamp(14px, 3vw, 26px);
-  z-index: 3;
-  width: 18px;
-  height: 54px;
-  background: linear-gradient(180deg, hsl(var(--hue) 46% 44%), hsl(var(--hue) 44% 34%));
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
-  box-shadow: 0 6px 12px -8px rgb(70 50 22 / 0.7);
+  inset: -1px clamp(12px, 2vw, 22px) auto auto;
+  width: 11px;
+  height: 32px;
+  background: var(--seal);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
   pointer-events: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .ribbon { animation: ribbon-sway 6s ease-in-out infinite; transform-origin: 50% 0; }
-}
-@keyframes ribbon-sway {
-  0%, 100% { transform: rotate(0deg); }
-  35% { transform: rotate(2.4deg); }
-  70% { transform: rotate(-1.8deg); }
-}
-.ribbon--long { height: 78px; }
+.ribbon--long { height: 44px; }
+.lamp-pool, .obook__mote { display: none; }
 
-/* ============================== 印章 ============================== */
-.stamp {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border: 2px solid currentColor;
-  border-radius: 3px;
-  color: hsl(6 62% 44%);
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  line-height: 1.2;
-  text-transform: uppercase;
-  transform: rotate(-7deg);
-  opacity: 0.88;
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.5);
-  /* 印泥不匀的斑驳感 */
-  background-image: radial-gradient(circle at 30% 40%, rgb(166 56 52 / 0.14) 0 38%, transparent 42%);
-}
-.stamp--ok { color: hsl(150 42% 30%); }
-.stamp--pending { color: hsl(34 70% 36%); }
-.stamp--bad { color: hsl(2 58% 42%); }
-.stamp--lg { font-size: 15px; padding: 8px 16px; border-width: 2.5px; }
-@media (prefers-reduced-motion: no-preference) {
-  .stamp[data-stamp-in] { animation: stamp-in 0.6s var(--ease-out) both; }
-}
-@keyframes stamp-in {
-  0% { transform: rotate(-7deg) scale(1.5); opacity: 0; }
-  60% { transform: rotate(-7deg) scale(0.94); opacity: 1; }
-  100% { transform: rotate(-7deg) scale(1); opacity: 0.88; }
-}
-
-/* ============================== 藏书票 ============================== */
-.exlibris {
-  position: relative;
-  padding: clamp(18px, 3vw, 28px);
-  border: 1px solid var(--line-2);
-  background:
-    repeating-linear-gradient(45deg, rgb(120 96 60 / 0.04) 0 6px, transparent 6px 12px),
-    var(--surface-1);
-  text-align: center;
-}
-.exlibris::before {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1px solid var(--line);
-  pointer-events: none;
-}
-.exlibris__top {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.34em;
-  text-transform: uppercase;
-  color: var(--ink-4);
-}
-.exlibris__name {
-  margin-top: 10px;
-  font-family: var(--font-serif);
-  font-weight: 900;
-  font-size: clamp(20px, 3.4vw, 28px);
-  letter-spacing: 0.1em;
-}
-.exlibris__line {
-  margin: 12px auto 0;
-  width: 42px;
-  height: 1px;
-  background: hsl(var(--hue) 40% 44% / 0.6);
-}
-.exlibris__meta {
-  margin-top: 10px;
-  font-size: 12px;
-  color: var(--ink-3);
-  line-height: 1.7;
-}
-
-/* ============================== 目录 ============================== */
-.toc { display: flex; flex-direction: column; }
-.toc__row {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 11px 0;
-  border-bottom: 1px solid var(--line);
-  text-decoration: none;
-  color: var(--ink-2);
-  transition: color 0.25s, padding-left 0.3s var(--ease);
-}
-.toc__row:last-child { border-bottom: 0; }
-.toc__row:hover { color: var(--ink); padding-left: 6px; }
-.toc__no {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  color: var(--ink-4);
-  flex: 0 0 auto;
-}
-.toc__title {
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: clamp(15px, 2vw, 17px);
-  flex: 0 0 auto;
-}
-/* 中间的点线，把标题和页码连起来 —— 目录的灵魂 */
-.toc__dots {
-  flex: 1 1 auto;
-  min-width: 18px;
-  height: 0;
-  border-bottom: 1px dotted var(--line-3);
-  transform: translateY(-4px);
-}
-.toc__page {
-  flex: 0 0 auto;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ============================== 页码 / 章节号 ============================== */
-.pagenum {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.3em;
-  color: var(--ink-4);
-}
-.pagenum::before,
-.pagenum::after {
-  content: "";
-  width: clamp(18px, 6vw, 54px);
-  height: 1px;
-  background: currentColor;
-  opacity: 0.5;
-}
 .chap {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: 12.5px;
-  letter-spacing: 0.12em;
-  color: hsl(var(--hue) 42% 38%);
+  gap: 8px;
+  max-width: 100%;
+  color: var(--seal);
+  font: 700 13px/1.4 var(--font-serif);
+  letter-spacing: .09em;
+  overflow-wrap: anywhere;
 }
 .chap__no {
   display: inline-grid;
+  flex: 0 0 auto;
   place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px 5px;
   border: 1px solid currentColor;
-  border-radius: 2px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  opacity: 0.9;
-}
-
-/* ============================== 引文 ============================== */
-.quote-lead {
-  position: relative;
-  padding-left: clamp(26px, 4vw, 44px);
-  font-family: var(--font-serif);
-  font-size: clamp(15.5px, 2.1vw, 19px);
-  line-height: 1.95;
-  color: var(--ink-2);
-}
-.quote-lead::before {
-  content: "“";
-  position: absolute;
-  left: 0;
-  top: -0.12em;
-  font-family: var(--font-serif);
-  font-size: clamp(40px, 6vw, 64px);
-  line-height: 1;
-  color: hsl(var(--hue) 42% 42% / 0.4);
-}
-.quote-lead__by {
-  display: block;
-  margin-top: 10px;
-  font-family: var(--font-sans);
+  border-radius: var(--r-xs);
   font-size: 12px;
-  letter-spacing: 0.08em;
-  color: var(--ink-4);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
 }
-
-/* ============================== 花饰分隔 ============================== */
-.rule-orn {
-  display: flex;
+.stamp {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  color: var(--ink-4);
-}
-.rule-orn::before,
-.rule-orn::after {
-  content: "";
-  flex: 1 1 auto;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--line-2), transparent);
-}
-.rule-orn__mark {
-  font-family: var(--font-serif);
-  font-size: 13px;
-  letter-spacing: 0.3em;
-  color: hsl(var(--hue) 38% 44%);
+  gap: 5px;
+  padding: 3px 7px;
+  border: 1px solid currentColor;
+  border-radius: var(--r-xs);
+  color: var(--seal);
+  font: 700 13px/1.3 var(--font-serif);
+  letter-spacing: .12em;
   white-space: nowrap;
 }
+.stamp--ok { color: var(--seal); }
+.stamp--pending { color: var(--amber); }
+.stamp--bad { color: var(--seal); border-style: dashed; }
+.stamp--lg { padding: 6px 10px; font-size: 15px; }
 
-/* ============================== 页边小注 ============================== */
-.marginalia {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.8;
-  letter-spacing: 0.04em;
-  color: var(--ink-4);
-  padding-left: 10px;
-  border-left: 1px solid var(--line-2);
-}
-
-/* ============================== 首字下沉 ============================== */
-.dropcap::first-letter {
-  float: left;
-  font-family: var(--font-serif);
-  font-weight: 900;
-  font-size: 3.3em;
-  line-height: 0.86;
-  padding: 0.06em 0.14em 0 0;
-  color: hsl(var(--hue) 46% 36%);
-}
-
-/* ============================== 台灯光池 ============================== */
-.lamp-pool {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(46% 34% at 50% 8%, rgb(255 214 148 / 0.5), transparent 68%),
-    radial-gradient(30% 22% at 22% 12%, rgb(255 236 198 / 0.34), transparent 70%);
-}
-
-/* ============================== 索引卡 ============================== */
-.index-card {
+.index-card, .exlibris {
   position: relative;
-  padding: 16px 16px 14px;
-  border: 1px solid var(--line-2);
-  border-radius: 3px;
-  background: var(--surface-1);
-  box-shadow: 0 1px 0 var(--paper-4);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
+  min-width: 0;
+  padding: clamp(12px, 2vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--surface-1) var(--grain);
+  overflow-wrap: anywhere;
+}
+.index-card__head, .exlibris__top { color: var(--ink-3); font-size: 12px; letter-spacing: .08em; }
+.index-card__body { margin-top: 10px; }
+.exlibris { padding-block: clamp(20px, 4vw, 36px); border: 3px double var(--line-2); text-align: center; }
+.exlibris__name { margin-top: 8px; color: var(--ink); font: 700 clamp(24px, 4vw, 36px)/1.3 var(--font-serif); }
+.exlibris__line { display: block; width: 42px; margin: 10px auto; border-top: 1px solid var(--seal); }
+.exlibris__meta { color: var(--ink-3); font-size: 14px; }
+.pagenum, .rule-orn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
   color: var(--ink-3);
-  line-height: 1.7;
+  font-size: 12px;
+  letter-spacing: .1em;
 }
-.index-card::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 22px;
-  border-bottom: 1px solid var(--line);
-  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 34px);
-}
-.index-card__head {
-  position: relative;
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ink-4);
-}
-.index-card__body { margin-top: 12px; }
+.pagenum::before, .pagenum::after, .rule-orn::before, .rule-orn::after { content: ""; border-top: 1px solid var(--line); }
+.pagenum::before, .pagenum::after { width: min(8vw, 38px); }
+.rule-orn::before, .rule-orn::after { flex: 1 1 auto; }
+.rule-orn__mark { color: var(--seal); font: 700 13px/1.4 var(--font-serif); }
+.marginalia { padding-inline-start: 10px; border-inline-start: 1px solid var(--line-2); color: var(--ink-3); font-size: 13px; line-height: 1.75; }
+.quote-lead { padding-inline-start: clamp(12px, 2vw, 20px); border-inline-start: 2px solid var(--seal); color: var(--ink); font: 400 clamp(17px, 2.3vw, 22px)/1.85 var(--font-serif); overflow-wrap: anywhere; }
+.quote-lead__by { display: block; margin-top: 8px; color: var(--ink-3); font: 13px/1.6 var(--font-sans); }
+.dropcap::first-letter { float: left; padding: .1em .14em 0 0; color: var(--accent); font: 700 2.65em/.92 var(--font-serif); }
 
-/* ============================== 小屏收敛 ============================== */
-@media (max-width: 640px) {
-  .book-spine { --book-w: 44px; --book-h: 210px; }
-  .book-spine--w3 { --book-w: 54px; }
-  .book-spine__title { font-size: 12.5px; letter-spacing: 0.1em; }
-  .obook__page::before { opacity: 0.6; }
-  .exlibris { padding: 16px; }
+/* 书架保留真实书脊比例；列表允许局部滚动，不移动整页。 */
+.bookshelf { min-width: 0; }
+.bookshelf__row { display: flex; align-items: flex-end; gap: 6px; padding: 6px 6px 4px; overflow-x: auto; }
+.bookshelf__row > * { flex: 0 0 auto; }
+.bookshelf__plank { display: block; min-height: 5px; border-top: 1px solid var(--line-3); border-bottom: 1px solid var(--line-2); background: var(--surface-4); }
+.book-spine {
+  --book-w: 43px;
+  --book-h: clamp(140px, 18vw, 202px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--book-w);
+  min-width: 40px;
+  height: var(--book-h);
+  padding: 11px 4px 20px;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-inline-start: 3px double var(--line-2);
+  border-radius: var(--r-xs);
+  background: var(--surface-2) var(--grain);
+  color: var(--accent);
+  text-decoration: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .obook__mote { animation: none; opacity: 0.5; }
-  .ribbon { animation: none; }
-}
+button.book-spine:hover, .book-spine[aria-pressed="true"], .book-spine.is-active { border-color: var(--seal); color: var(--seal); background-color: var(--surface-1); }
+.book-spine--w2 { --book-w: 47px; }
+.book-spine--w3 { --book-w: 53px; }
+.book-spine--h2 { --book-h: clamp(152px, 19vw, 215px); }
+.book-spine--h3 { --book-h: clamp(164px, 20vw, 230px); }
+.book-spine__title { writing-mode: vertical-rl; max-height: 100%; color: inherit; font: 700 14px/1.2 var(--font-serif); letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.book-spine__sub { position: absolute; inset: auto 3px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-3); font: 10px/1.3 var(--font-mono); text-align: center; }
+.book-stack { position: relative; width: 164px; max-width: 100%; height: 78px; margin-inline: auto; }
+.book-stack__item { position: absolute; left: 50%; height: 15px; transform: translateX(-50%) rotate(var(--rot, 0deg)); border: 1px solid var(--line-2); border-inline-start: 4px double var(--line-3); border-radius: var(--r-xs); background: var(--surface-3); }
+.book-stack__item:nth-child(even) { background: var(--surface-1); }
+
+.toc { display: grid; }
+.toc__row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+.toc__row:hover { color: var(--accent); }
+.toc__title { font: 700 16px/1.5 var(--font-serif); }
+.toc__no, .toc__page { color: var(--ink-3); font-size: 12px; }
+.toc__dots { flex: 1 1 auto; border-bottom: 1px dotted var(--line-2); }

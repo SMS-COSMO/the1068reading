@@ -1,62 +1,46 @@
 /* ==========================================================================
- * tour.js —— 游客导览（需求 3：优化导览，现在游客进去很迷惑）
+ * tour.js —— 页面引导（零依赖，v-onboarding 式）
  *
- * 要解决的问题：第一次进来的人不知道「这是哪一章、能做什么、下一步去哪」。
+ * 参考 btdz-map components/guide.vue 的交互，自己用原生 DOM 实现，不引任何
+ * CDN / 库 / 构建步骤：
  *
- * 行为（只打扰第一次来的游客，且不挡内容）：
- *   1) 首次进站（localStorage['rm-tour-v1'] 不是 'done'）且没登录：
- *      等页面稳定 0.7s，在音乐条上方浮出一条纸签：
- *      「第一次来？30 秒看懂这里」+ 「开始」+ 关闭键。它只有一行高，不盖正文。
- *   2) 点「开始」才展开导览：4 步纸卡（当前这一页是哪一章 → 两条主路 →
- *      音乐在下面 → 阅读时钟和我的阅读报告），每步都有「下一步 / 上一步」，
- *      底部固定「跳过 / 不再显示」。
- *   3) 走完 4 步 = 完成，写 rm-tour-v1='done'，从此不再自动弹；
- *      「跳过」也写 done（不再自动弹，但保留右下角很小的「?」按钮）；
- *      「不再显示」= done + rm-tour-help='hide'，连「?」一起收掉；
- *      关闭键 / Esc / 点遮罩 = 这一趟先不看（不写 done，下次进站还会出现）。
- *   4) 已登录用户（RM.auth 有用户 / 本地有 token）完全不打扰，也不写任何键。
+ *   - 首次访问（首页）自动开始：localStorage 键 rm-guide-done，值存版本号；
+ *     版本升级（VERSION 变化）会重新触发一次。
+ *   - 全屏遮罩 + 目标元素镂空高亮：遮罩用 clip-path 挖出目标矩形（真实命中
+ *     测试，挖掉的区域不挡点击），目标加一圈蓝色描边；目标自动滚动到视口内
+ *     并居中，窗口缩放 / 滚动后重算。
+ *   - 说明卡：序号、标题、描述、上一步 / 下一步（首页第一步是「我不想看」，
+ *     最后一步是「完成）、右上角关闭键；Esc 关闭、← / → 切换、Tab 焦点在卡片
+ *     内循环；role="dialog" aria-modal，aria-live 播报当前步骤。
+ *   - 移动端（<640px）卡片贴底、不溢出、不挡顶栏登录按钮。
+ *   - 目标元素不存在（首页正在改版，锚点陆续到位）时自动跳过该步，并在
+ *     RM.tour.state().missing 里列出。
+ *   - 每步可选 scrollTo（先滚到某个锚点再展示）与 highlight:false（只出卡不高亮）。
+ *   - 右上角固定「?」按钮随时重看；引导结束 / 关闭后写 localStorage。
  *
- * 无障碍与移动端：
- *   - role="dialog" aria-modal="true" + aria-labelledby，打开时焦点进卡片，
- *     Tab 在卡片内循环，Esc 关，关掉后焦点还给触发它的那个按钮；
- *   - 关闭键 44px；所有按钮触屏 ≥40px；
- *   - 只定位在 fixed 层：底边用 --rm-dock-off（音乐条顶部离视口的距离）
- *     让开音乐条，360px 也不会横向溢出（宽度 min(420px, 100vw - 24px)）；
- *   - 不锁 body 滚动，不往页面里插占位块。
- *
- * 运行位置：只在「最外层」跑一次——装了 js/shell.js 时页面跑在同源 iframe 里，
- * 顶层的这篇才是用户看见的那一层（和 js/music.js 同一条约定）。
- * 引导内容按 location.pathname 取（外壳会把地址栏同步成当前页），
- * 所以每一步讲的都是「你现在这一页」。
- *
- * 自注入：DOM 全部由本脚本创建；CSS 若页面没引，会自己补一个
- * <link rel="stylesheet" href="css/page-tour.css">（以及 css/fx-extra.css）。
+ * 写作域：只改本文件与 css/page-tour.css。
  * ========================================================================== */
 (function () {
   'use strict';
 
-  /* 只在最外层跑：外壳的 iframe 里不再来一份（否则会看到两套导览） */
+  /* 只在最外层跑：即便有人把页面塞进 iframe，也只有顶层这一份引导 */
   if (window.top !== window.self) return;
 
-  var DONE_KEY = 'rm-tour-v1';
-  var HELP_KEY = 'rm-tour-help';
-  var SESSION_KEY = 'rm-tour-session';
+  var DONE_KEY = 'rm-guide-done';
+  var VERSION = '2';
+  var MOBILE_BP = 640;   /* 与 page-tour.css 的断点一致 */
 
-  var root = null;        /* 整块的根（fixed 覆盖层） */
-  var bar = null;         /* 纸签引导条 */
-  var modal = null;       /* 导览弹层 */
-  var helpBtn = null;     /* 右下角小「?」 */
-  var scrim = null;
-  var card = null;
-  var titleEl = null, leadEl = null, listEl = null, eyebrowEl = null, chapEl = null;
-  var dotsEl = null, prevBtn = null, nextBtn = null, goEl = null, skipBtn = null, neverBtn = null;
-  var closeBtn = null;
-
-  var autoTimer = 0;
+  /* ------------------------------------------------------------------ 状态 */
+  var els = {};
+  var allSteps = [];       /* 当前页面的原始步骤定义 */
+  var steps = [];          /* 过滤掉缺目标后、真正会走的步骤 */
   var stepIndex = 0;
-  var steps = [];
-  var lastFocus = null;
   var opened = false;
+  var lastFocus = null;
+  var missing = [];        /* 找不到的目标选择器 */
+  var layoutTimer = 0;
+  var locked = false;
+  var savedPadding = '';
 
   /* ------------------------------------------------------------------ 工具 */
   function storeGet(k) {
@@ -64,12 +48,6 @@
   }
   function storeSet(k, v) {
     try { window.localStorage.setItem(k, v); } catch (e) { /* 隐私模式：忽略 */ }
-  }
-  function sessionGet(k) {
-    try { return window.sessionStorage.getItem(k); } catch (e) { return null; }
-  }
-  function sessionSet(k, v) {
-    try { window.sessionStorage.setItem(k, v); } catch (e) { /* 忽略 */ }
   }
   function reduceMotion() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -79,6 +57,33 @@
     if (cls) n.className = cls;
     if (text != null) n.textContent = text;
     return n;
+  }
+  /* 文案统一走 RM.copy（copy owner 后期接入），没接上就用这里的兜底文案 */
+  function copy(key, fallback, vars) {
+    try {
+      if (window.RM && typeof window.RM.copy === 'function') {
+        var v = window.RM.copy(key, fallback, vars);
+        if (v) return v;
+      }
+    } catch (e) { /* 忽略，走兜底 */ }
+    return fallback;
+  }
+  function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
+  function isUsable(node) {
+    if (!node || !node.getClientRects) return false;
+    if (!node.getClientRects().length) return false;
+    var cs = window.getComputedStyle(node);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    if (cs.opacity !== undefined && Number(cs.opacity) === 0) return false;
+    var r = node.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+  function borderRadiusOf(node) {
+    try {
+      var cs = window.getComputedStyle(node);
+      var v = parseFloat(cs.borderTopLeftRadius);
+      return isFinite(v) && v > 0 ? v : 0;
+    } catch (e) { return 0; }
   }
 
   /* 页面没引 CSS 时自己补一份（页面正常引了就不会重复插） */
@@ -95,499 +100,648 @@
     (document.head || document.documentElement).appendChild(l);
   }
 
-  /* ------------------------------------------------- 音乐条让位（底边预算） */
-  function measureDock() {
-    var off = 0;
-    var dock = document.querySelector('[data-music-dock]');
-    if (dock) {
-      var r = dock.getBoundingClientRect();
-      var h = window.innerHeight || document.documentElement.clientHeight;
-      off = Math.round(h - r.top);
-    }
-    if (!(off > 0) || off > 420) {
-      var v = parseInt(window.getComputedStyle(document.documentElement).getPropertyValue('--music-dock-h'), 10);
-      off = isFinite(v) && v > 0 ? v : 64;
-    }
-    document.documentElement.style.setProperty('--rm-dock-off', off + 'px');
-    return off;
-  }
-
-  function onViewport() { measureDock(); }
-
-  /* ------------------------------------------------------------- 登录判断 */
-  function loggedIn() {
-    var RM = window.RM || {};
-    try {
-      if (RM.auth && typeof RM.auth.isLoggedIn === 'function' && RM.auth.isLoggedIn()) return true;
-      if (RM.auth && typeof RM.auth.user === 'function' && RM.auth.user()) return true;
-    } catch (e) { /* 忽略 */ }
-    /* 兜底：直接看本机存的登录 token（有些页不加载 auth.js） */
-    if (storeGet('rm-token')) return true;
-    return false;
-  }
-
-  /* --------------------------------------------------------- 这一页讲什么 */
+  /* 当前页面是哪一个（index.html / / 都算首页） */
   function pageKey() {
-    var path = (location.pathname || '/').split('/').pop() || 'index';
+    var path = (location.pathname || '/').split('/').pop() || '';
     path = path.replace(/\.html$/i, '');
-    if (!path) path = 'index';
-    return path;
+    return path || 'index';
   }
 
-  var CHAPTERS = {
-    index: {
-      no: '01',
-      chapter: '第一章 · 台灯下的书桌',
-      title: '你正站在书桌前',
-      lead: '首屏那本书可以拖、可以翻开：按住左右拖动（或按方向键），轻点一下就打开封面。往下翻是目录、书架和四步流程。',
-      bullets: [
-        '「目录」有两个入口：推荐（看别人的推荐语）和投稿（写自己的）',
-        '书架上立着六本书，点每一本，右边的说明会跟着换',
-        '找不到路就回页脚，SITEMAP 里有全部页面'
-      ],
-      go: { href: 'explore.html', text: '先去推荐页看看' }
-    },
-    explore: {
-      no: '02',
-      chapter: '第二章 · 推荐',
-      title: '这里是所有人的推荐语',
-      lead: '左边一直在滚动推荐纸条，每一条都是一条推荐语。点一条，右边就是详情。',
-      bullets: [
-        '推荐纸条 → 详情：书名、分类、推荐人、共鸣都在这里',
-        '分类书架八张卡 = 八个分类，点一下就只看这一类',
-        '全部推荐能搜书名、按共鸣或时间排序',
-        '共鸣榜是总榜，你的名字在「我的位置」里'
-      ],
-      go: { href: 'submit.html', text: '我也想写一条' }
-    },
-    submit: {
-      no: '03',
-      chapter: '第三章 · 投稿',
-      title: '在这里写下你的推荐语',
-      lead: '这是稿纸：选一个分类、写清书名和一段话，提交后进入审核，通过就会上架一条推荐。',
-      bullets: [
-        '没登录先点右上角「登录」，登录后会自动回到这一页',
-        '表格下面是「我的投稿」，三种状态一眼看清',
-        '被驳回会写原因，改完可以再交一次'
-      ],
-      go: { href: 'quiz.html', text: '先去热个身' }
-    },
-    quiz: {
-      no: '04',
-      chapter: '第四章 · 趣味问答',
-      title: '十五题，试试手气',
-      lead: 'Emoji 猜书名和金句填空两种玩法，一轮 15 题，答完出成绩。最高分只存在你这台手机上。',
-      bullets: [
-        '答对自动翻题，答错会显示正确答案',
-        '成绩卡能一键复制，发给同学比一比',
-        '刷新页面最高分还在'
-      ],
-      go: { href: 'book.html', text: '去查书看看' }
-    },
-    book: {
-      no: '05',
-      chapter: '第五章 · 查书',
-      title: '没收录的书也能查',
-      lead: '搜书名或关键词：站内收了的直接看书评，没收的看百度百科的词条摘要。',
-      bullets: [
-        '站内命中会显示「已有 N 篇书评」，点进去就是详情',
-        '百科查不到时，换个书名、作者或 ISBN 再试',
-        '搜索框在页面最上面'
-      ],
-      go: { href: 'explore.html', text: '回推荐页看看' }
-    },
-    report: {
-      no: '06',
-      chapter: '第六章 · 我的阅读报告',
-      title: '这是你这一届的成绩单',
-      lead: '阅读时长、连续天数、勋章和读过的书都在这页，可以生成一张竖版分享图发朋友圈。',
-      bullets: [
-        '勋章按本机真实数据算：亮的是已获得，灰的是还差一点',
-        '「生成分享图」出一张 750×1334 的竖图，可以直接保存',
-        '微信里长按图片就能保存'
-      ],
-      go: { href: 'index.html', text: '回目录' }
-    },
-    post: {
-      no: '·',
-      chapter: '推荐详情',
-      title: '这是一整页书',
-      lead: '首字下沉的正文、页边的批注、下面的留言，页脚还有这条推荐的书目信息。',
-      bullets: [
-        '喜欢就点「共鸣」，未登录会先让你登录',
-        '留言发出去立刻就能看到',
-        '右上角可以直接分享这一页'
-      ],
-      go: { href: 'explore.html', text: '回推荐页继续逛' }
-    }
-  };
-
-  function buildSteps() {
-    var key = pageKey();
-    var info = CHAPTERS[key] || {
-      no: '·',
-      chapter: '这一页',
-      title: '先认一下路',
-      lead: '这个站一共六章：首页是书桌，推荐页能逛，投稿页能投稿，问答能玩，查书能搜，最后是阅读报告。',
-      bullets: ['顶栏两个入口：推荐 / 投稿', '底部的音乐条点开就是播放详情', '右下角的小钟能记阅读时长'],
-      go: { href: 'index.html', text: '回目录' }
-    };
-
+  /* ------------------------------------------------------------ 步骤定义 */
+  function homeSteps() {
     return [
       {
-        eyebrow: '导览 · 第 1 步',
-        title: info.title,
-        lead: info.lead,
-        bullets: info.bullets,
-        chapter: info.chapter,
-        go: info.go
+        id: 'welcome',
+        selector: '#heroTitle',
+        fallback: '#hero',
+        tk: 'tour.home.welcome.title',
+        dk: 'tour.home.welcome.desc',
+        title: '',
+        desc: ''
       },
       {
-        eyebrow: '导览 · 第 2 步',
-        chapter: '两条主路',
-        title: '想逛 / 想写，各走一条',
-        lead: '顶栏只有两个入口，其余都在页脚，不用记。',
-        bullets: [
-          '推荐：看所有人的推荐语、送出共鸣、看共鸣榜',
-          '投稿：写下你的推荐语，审核通过就上架',
-          '查书：搜书名、作者或 ISBN，看百科词条与站内书评',
-          '问答与阅读报告：玩十五道猜书题，看自己的记录'
-        ],
-        go: { href: 'explore.html', text: '从推荐开始' }
+        id: 'book',
+        selector: '#heroBook',
+        scrollTo: '#hero',
+        tk: 'tour.home.book.title',
+        dk: 'tour.home.book.desc',
+        title: '',
+        desc: ''
       },
       {
-        eyebrow: '导览 · 第 3 步',
-        chapter: '音乐在下面',
-        title: '底栏是「灯下音乐」',
-        lead: '每一页底部都有一条播放条，默认不播放，不会自己响。',
-        bullets: [
-          '点唱片或曲名 → 展开播放详情（大唱片、进度、四种模式）',
-          '歌曲列表里可以自己勾一个「自定义歌单」',
-          '翻页时音乐不会断'
-        ]
+        id: 'feed',
+        selector: '#feedTabs',
+        scrollTo: '#feed',
+        delay: 500,
+        tk: 'tour.home.feed.title',
+        dk: 'tour.home.feed.desc',
+        title: '',
+        desc: ''
       },
       {
-        eyebrow: '导览 · 第 4 步',
-        chapter: '把读过的记下来',
-        title: '阅读时钟 + 我的阅读报告',
-        lead: '右下角那枚小钟可以给阅读记时；记录会累成你的第六章。',
-        bullets: [
-          '点小钟 → 开始 / 暂停 / 结束，可选 25 / 45 / 60 分钟番茄',
-          '面板里能看到今天读了多久、最近 7 天的小柱子',
-          '第六章把时长、连续天数和勋章摊成一张报告，能生成分享图'
-        ],
-        go: { href: 'report.html', text: '看看我的阅读报告' }
+        id: 'cta',
+        selector: '[data-guide="home-cta"]',
+        tk: 'tour.home.cta.title',
+        dk: 'tour.home.cta.desc',
+        title: '',
+        desc: ''
+      },
+      {
+        id: 'hud',
+        selector: '#hud',
+        highlight: false,
+        tk: 'tour.home.hud.title',
+        dk: 'tour.home.hud.desc',
+        title: '',
+        desc: ''
+      },
+      {
+        id: 'footer',
+        selector: '[data-site-footer]',
+        scrollTo: '[data-site-footer]',
+        tk: 'tour.home.footer.title',
+        dk: 'tour.home.footer.desc',
+        title: '',
+        desc: ''
+      },
+      {
+        id: 'done',
+        highlight: false,
+        tk: 'tour.home.done.title',
+        dk: 'tour.home.done.desc',
+        title: '',
+        desc: ''
       }
     ];
   }
 
-  /* ------------------------------------------------------------- DOM 搭建 */
-  function buildDom() {
-    root = el('div', 'tour rm-shell-ui');
-    root.setAttribute('data-rm-tour', '');
+  function submitSteps() {
+    return [
+      {
+        id: 'form',
+        selector: '#submitForm',
+        tk: 'tour.submit.form.title',
+        dk: 'tour.submit.form.desc',
+        title: '',
+        desc: ''
+      },
+      {
+        id: 'tags',
+        selector: '#tagPicker',
+        tk: 'tour.submit.tags.title',
+        dk: 'tour.submit.tags.desc',
+        title: '',
+        desc: ''
+      },
+      {
+        id: 'review',
+        highlight: false,
+        tk: 'tour.submit.review.title',
+        dk: 'tour.submit.review.desc',
+        title: '',
+        desc: ''
+      }
+    ];
+  }
 
-    /* ---- 纸签引导条（不打断） ---- */
-    bar = el('div', 'tour__bar');
-    bar.setAttribute('role', 'region');
-    bar.setAttribute('aria-label', '新手导览提示');
-    bar.hidden = true;   /* 先收着，0.7s 后再浮出来（免得它挡着首屏） */
+  /* 其它页面没有专属步骤，给一套通用的：顶栏 → 页脚 → 结束 */
+  function genericSteps() {
+    return [
+      {
+        id: 'welcome',
+        selector: '#hud',
+        highlight: false,
+        tk: 'tour.generic.welcome.title',
+        dk: 'tour.generic.welcome.desc',
+        title: '',
+        desc: ''
+      },
+      {
+        id: 'footer',
+        selector: '[data-site-footer]',
+        scrollTo: '[data-site-footer]',
+        tk: 'tour.generic.footer.title',
+        dk: 'tour.generic.footer.desc',
+        title: '',
+        desc: ''
+      },
+      {
+        id: 'done',
+        highlight: false,
+        tk: 'tour.generic.done.title',
+        dk: 'tour.generic.done.desc',
+        title: '',
+        desc: ''
+      }
+    ];
+  }
 
-    var tag = el('span', 'tour__tag', '导');
-    tag.setAttribute('aria-hidden', 'true');
-    bar.appendChild(tag);
-    bar.appendChild(el('p', 'tour__bar-text', '第一次来？30 秒看懂这里'));
+  function buildSteps() {
+    var key = pageKey();
+    if (key === 'index') return homeSteps();
+    if (key === 'submit') return submitSteps();
+    return genericSteps();
+  }
 
-    var barGo = el('button', 'tour__bar-go', '开始');
-    barGo.type = 'button';
-    bar.appendChild(barGo);
+  /* ------------------------------------------------------------------ DOM */
+  function build() {
+    var root = el('div', 'tour');
+    root.setAttribute('data-tour', '');
 
-    var barX = el('button', 'tour__bar-x');
-    barX.type = 'button';
-    barX.setAttribute('aria-label', '关闭这条提示');
-    barX.appendChild(el('span', 'tour__x-mark', '×'));
-    bar.appendChild(barX);
-
-    /* ---- 遮罩 ---- */
-    scrim = el('div', 'tour__scrim');
+    /* 遮罩：四条带围出真实镂空（clip-path 打不出洞，只能靠四块遮住） */
+    var scrim = el('div', 'tour__scrim');
     scrim.setAttribute('aria-hidden', 'true');
+    var shades = ['top', 'right', 'bottom', 'left'].map(function (side) {
+      var band = el('div', 'tour__shade tour__shade--' + side);
+      scrim.appendChild(band);
+      return band;
+    });
 
-    /* ---- 弹层 ---- */
-    modal = el('div', 'tour__modal');
-    modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
-    modal.setAttribute('aria-labelledby', 'tourTitle');
-    modal.hidden = true;
+    /* 目标描边 */
+    var ring = el('div', 'tour__ring');
+    ring.setAttribute('aria-hidden', 'true');
+    ring.hidden = true;
 
-    card = el('div', 'tour__card');
+    /* 脉冲标记：贴在目标右上角的一枚朱印 */
+    var pin = el('span', 'tour__pin');
+    pin.setAttribute('aria-hidden', 'true');
+    pin.hidden = true;
 
-    closeBtn = el('button', 'tour__close');
+    /* 方向标注：从说明卡指向目标的领线与箭头 */
+    var leader = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    leader.setAttribute('class', 'tour__leader');
+    leader.setAttribute('aria-hidden', 'true');
+    leader.hidden = true;
+    leader.innerHTML = '<path class="tour__leader-line" fill="none" />' +
+      '<path class="tour__leader-head" fill="none" />';
+
+    /* 说明卡容器 */
+    var panel = el('div', 'tour__panel');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-labelledby', 'tourTitle');
+
+    var card = el('div', 'tour__card');
+
+    var closeBtn = el('button', 'tour__close');
     closeBtn.type = 'button';
-    closeBtn.setAttribute('aria-label', '关闭导览');
-    closeBtn.appendChild(el('span', 'tour__x-mark', '×'));
+    closeBtn.setAttribute('aria-label', copy('tour.close', ''));
+    closeBtn.appendChild(el('span', 'tour__x', '×'));
     card.appendChild(closeBtn);
 
-    eyebrowEl = el('p', 'tour__eyebrow');
-    card.appendChild(eyebrowEl);
+    var stepNum = el('p', 'tour__step', copy('tour.step', '', { current: 1, total: 1 }));
+    card.appendChild(stepNum);
 
-    /* 这一页是哪一章：小方框里的章节号 + 章节名，单独一行，不跟「第几步」挤在一起 */
-    chapEl = el('p', 'tour__chap');
-    card.appendChild(chapEl);
+    var title = el('h2', 'tour__title');
+    title.id = 'tourTitle';
+    title.tabIndex = -1;
+    card.appendChild(title);
 
-    titleEl = el('h2', 'tour__title');
-    titleEl.id = 'tourTitle';
-    titleEl.tabIndex = -1;   /* 换步时把焦点放这里，读屏会念出新标题 */
-    card.appendChild(titleEl);
-
-    leadEl = el('p', 'tour__lead');
-    card.appendChild(leadEl);
-
-    listEl = el('ul', 'tour__list');
-    card.appendChild(listEl);
-
-    dotsEl = el('div', 'tour__dots');
-    dotsEl.setAttribute('aria-hidden', 'true');
-    card.appendChild(dotsEl);
+    var desc = el('p', 'tour__desc');
+    desc.setAttribute('aria-live', 'polite');
+    card.appendChild(desc);
 
     var foot = el('div', 'tour__foot');
-    prevBtn = el('button', 'tour__btn tour__btn--ghost', '上一步');
-    prevBtn.type = 'button';
-    nextBtn = el('button', 'tour__btn tour__btn--primary', '下一步');
-    nextBtn.type = 'button';
-    foot.appendChild(prevBtn);
-    foot.appendChild(nextBtn);
+    var prev = el('button', 'tour__btn tour__btn--ghost', copy('tour.prev', ''));
+    prev.type = 'button';
+    var next = el('button', 'tour__btn tour__btn--primary', copy('tour.next', ''));
+    next.type = 'button';
+    foot.appendChild(prev);
+    foot.appendChild(next);
     card.appendChild(foot);
 
-    var extras = el('div', 'tour__extras');
-    goEl = el('a', 'tour__go');
-    goEl.setAttribute('href', '#');
-    extras.appendChild(goEl);
-    extras.appendChild(el('span', 'tour__sep', '·'));
-    skipBtn = el('button', 'tour__link', '跳过');
-    skipBtn.type = 'button';
-    extras.appendChild(skipBtn);
-    extras.appendChild(el('span', 'tour__sep', '·'));
-    neverBtn = el('button', 'tour__link', '不再显示');
-    neverBtn.type = 'button';
-    extras.appendChild(neverBtn);
-    card.appendChild(extras);
+    panel.appendChild(card);
 
-    modal.appendChild(card);
-
-    /* ---- 右下角「?」：随时重看 ---- */
-    helpBtn = el('button', 'tour__help');
-    helpBtn.type = 'button';
-    helpBtn.setAttribute('aria-label', '重看新手导览');
-    helpBtn.appendChild(el('span', 'tour__help-mark', '?'));
-    helpBtn.hidden = true;
+    /* 右上角「?」：随时重看 */
+    var help = el('button', 'tour__help');
+    help.type = 'button';
+    help.setAttribute('aria-label', copy('tour.help', ''));
+    help.appendChild(el('span', 'tour__help-mark', '?'));
 
     root.appendChild(scrim);
-    root.appendChild(bar);
-    root.appendChild(modal);
-    root.appendChild(helpBtn);
+    root.appendChild(ring);
+    root.appendChild(leader);
+    root.appendChild(pin);
+    root.appendChild(panel);
+    root.appendChild(help);
     document.body.appendChild(root);
 
-    /* ---- 事件 ---- */
-    barGo.addEventListener('click', function () { open(0, barGo); });
-    barX.addEventListener('click', function () { hideBar(); showHelp(); });
-    helpBtn.addEventListener('click', function () { open(0, helpBtn); });
-    closeBtn.addEventListener('click', function () { close('soft'); });
-    scrim.addEventListener('click', function () { close('soft'); });
-    prevBtn.addEventListener('click', function () { goto(stepIndex - 1); });
-    nextBtn.addEventListener('click', function () {
-      if (stepIndex >= steps.length - 1) close('finish');
+    /* 事件 */
+    closeBtn.addEventListener('click', function () { close(); });
+    prev.addEventListener('click', function () {
+      if (stepIndex === 0) close();
+      else goto(stepIndex - 1);
+    });
+    next.addEventListener('click', function () {
+      if (stepIndex >= steps.length - 1) close();
       else goto(stepIndex + 1);
     });
-    skipBtn.addEventListener('click', function () { close('skip'); });
-    neverBtn.addEventListener('click', function () { close('never'); });
-    goEl.addEventListener('click', onGoClick);
+    help.addEventListener('click', function () { if (opened) goto(0); else open(0); });
     document.addEventListener('keydown', onKeydown);
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onResize, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    /* 打开时锁住页面滚动（卡片内部仍可滚动） */
+    document.addEventListener('wheel', onScrollGate, { passive: false });
+    document.addEventListener('touchmove', onScrollGate, { passive: false });
 
-    window.addEventListener('resize', onViewport, { passive: true });
-    window.addEventListener('orientationchange', onViewport, { passive: true });
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', onViewport, { passive: true });
+    els = {
+      root: root, scrim: scrim, ring: ring, panel: panel, card: card,
+      close: closeBtn, stepNum: stepNum, title: title, desc: desc,
+      prev: prev, next: next, help: help, pin: pin, leader: leader,
+      shades: { top: shades[0], right: shades[1], bottom: shades[2], left: shades[3] }
+    };
+    layoutHelp();
+  }
+
+  /* ------------------------------------------------------------ 目标与几何 */
+  /* 目标解析：先按 selector 找，找不到（或不可见）再用 fallback（如 #hero → body）。
+     注意不能用 '#hero, body' 这种选择器列表：querySelector 按文档顺序返回，
+     body 是祖先、永远排在最前，fallback 就永远不生效。 */
+  function resolveTarget(step) {
+    if (!step) return null;
+    if (step.selector) {
+      var node = document.querySelector(step.selector);
+      if (isUsable(node)) return node;
     }
-    /* 音乐条高度会变：盯着 body 的类名与尺寸 */
+    if (step.fallback) {
+      var fb = document.querySelector(step.fallback);
+      if (isUsable(fb)) return fb;
+    }
+    return null;
+  }
+
+  function currentTarget() {
+    var step = steps[stepIndex];
+    if (!step || step.highlight === false || !step.selector) return null;
+    return resolveTarget(step);
+  }
+
+  function scrollIntoView(node) {
+    if (!node || node === document.body || node === document.documentElement) return false;
+    var r = node.getBoundingClientRect();
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    if (r.top >= 8 && r.bottom <= vh - 8) return false;
+    /* html 上有 scroll-behavior:smooth，平滑滚动是异步的，锁滚动后布局会拿到
+       滚动前的矩形。这里临时改成 auto，同步滚到位，滚动锁仍然生效。 */
+    var prevBehavior = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = 'auto';
     try {
-      if (window.MutationObserver) {
-        new MutationObserver(onViewport).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-      }
-    } catch (e) { /* 忽略 */ }
+      node.scrollIntoView({ block: 'center', inline: 'center' });
+    } catch (e) {
+      try { node.scrollIntoView(); } catch (e2) { /* 忽略 */ }
+    }
+    document.documentElement.style.scrollBehavior = prevBehavior;
+    return true;
   }
 
-  /* --------------------------------------------------------------- 渲染步骤 */
-  function render() {
-    var s = steps[stepIndex] || steps[0];
-    if (!s) return;
-    eyebrowEl.textContent = '导览 · 第 ' + (stepIndex + 1) + ' / ' + steps.length + ' 步';
-    chapEl.textContent = '';
-    if (s.chapter) {
-      chapEl.appendChild(el('span', 'tour__no', chapterNo(s.chapter)));
-      chapEl.appendChild(el('span', 'tour__chap-text', s.chapter));
-      chapEl.hidden = false;
-    } else {
-      chapEl.hidden = true;
+  function scrollForStep(step) {
+    var moved = false;
+    if (step && step.scrollTo) {
+      var anchor = document.querySelector(step.scrollTo);
+      if (anchor) moved = scrollIntoView(anchor) || moved;
     }
-
-    titleEl.textContent = s.title || '';
-    leadEl.textContent = s.lead || '';
-
-    listEl.textContent = '';
-    (s.bullets || []).forEach(function (t) {
-      var li = el('li', 'tour__item');
-      li.appendChild(el('span', 'tour__dot', '·'));
-      li.appendChild(el('span', 'tour__item-text', t));
-      listEl.appendChild(li);
-    });
-
-    dotsEl.textContent = '';
-    for (var i = 0; i < steps.length; i++) {
-      var d = el('span', 'tour__dot-mark' + (i === stepIndex ? ' is-on' : ''));
-      d.textContent = String(i + 1);
-      dotsEl.appendChild(d);
-    }
-
-    prevBtn.hidden = stepIndex === 0;
-    nextBtn.textContent = stepIndex >= steps.length - 1 ? '看完了' : '下一步';
-
-    if (s.go && s.go.href) {
-      goEl.hidden = false;
-      goEl.textContent = s.go.text + ' →';
-      goEl.setAttribute('href', s.go.href);
-    } else {
-      goEl.hidden = true;
-      goEl.setAttribute('href', '#');
-    }
-    /* 键盘用户：tab 顺序按视觉顺序重排（DOM 顺序里 go/skip/never 在按钮之后） */
+    var target = currentTarget();
+    if (target) moved = scrollIntoView(target) || moved;
+    return moved;
   }
 
-  function two(n) { return n < 10 ? '0' + n : String(n); }
+  /* 高亮落位的延迟：滚动是同步的，但页面可能还有收尾动画，
+     默认滚动后 460ms、不滚动 60ms；步骤可自带 delay 覆盖。 */
+  function highlightDelay(step, moved) {
+    if (step && typeof step.delay === 'number' && step.delay >= 0) return step.delay;
+    return moved ? 460 : 60;
+  }
 
-  /* 「第一章 · 台灯下的书桌」→「01」；「推荐详情」这种没有章号的 → 用步骤序号 */
-  function chapterNo(text) {
-    var map = { '一': '01', '二': '02', '三': '03', '四': '04', '五': '05', '六': '06', '七': '07', '八': '08' };
-    var m = /^第([一二三四五六七八])章/.exec(String(text || ''));
-    if (m && map[m[1]]) return map[m[1]];
-    return two(stepIndex + 1);
+  function layout() {
+    if (!opened || !els.panel) return;
+    var step = steps[stepIndex];
+    var node = currentTarget();
+    var rect = null;
+    var noHighlight = false;
+
+    if (node && step && step.highlight !== false) {
+      rect = node.getBoundingClientRect();
+      if (node === document.body || node === document.documentElement) noHighlight = true;
+      if (rect.width >= (window.innerWidth || 0) - 2 && rect.height >= (window.innerHeight || 0) - 2) noHighlight = true;
+      if (rect.width <= 0 || rect.height <= 0) noHighlight = true;
+    }
+
+    var vw = window.innerWidth || document.documentElement.clientWidth;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+
+    if (!noHighlight && rect) {
+      var radius = borderRadiusOf(node);
+      /* 目标可能超出视口（整屏区块）：先裁到视口内。 */
+      var top = Math.max(0, rect.top);
+      var left = Math.max(0, rect.left);
+      var right = Math.min(vw, rect.right);
+      var bottom = Math.min(vh, rect.bottom);
+      shadeAround(top, left, right, bottom, vw, vh);
+      els.ring.hidden = false;
+      els.ring.style.left = left + 'px';
+      els.ring.style.top = top + 'px';
+      els.ring.style.width = Math.max(0, right - left) + 'px';
+      els.ring.style.height = Math.max(0, bottom - top) + 'px';
+      els.ring.style.borderRadius = radius + 'px';
+      placePin({ left: left, top: top, right: right, bottom: bottom });
+    } else {
+      els.shades.top.style.height = vh + 'px';
+      els.shades.left.style.width = vw + 'px';
+      els.shades.left.style.height = vh + 'px';
+      els.shades.right.style.width = '0px';
+      els.shades.bottom.style.height = '0px';
+      els.ring.hidden = true;
+      els.pin.hidden = true;
+      els.leader.hidden = true;
+    }
+
+    positionCard(rect && !noHighlight ? rect : null);
+  }
+
+  /* 四条带围出镂空：上、右、下、左。带内吃掉点击，带外点击直接落到目标。 */
+  function shadeAround(top, left, right, bottom, vw, vh) {
+    var bands = els.shades;
+    if (!bands) return;
+    bands.top.style.left = '0px';
+    bands.top.style.top = '0px';
+    bands.top.style.width = vw + 'px';
+    bands.top.style.height = top + 'px';
+
+    bands.bottom.style.left = '0px';
+    bands.bottom.style.top = bottom + 'px';
+    bands.bottom.style.width = vw + 'px';
+    bands.bottom.style.height = Math.max(0, vh - bottom) + 'px';
+
+    bands.left.style.left = '0px';
+    bands.left.style.top = top + 'px';
+    bands.left.style.width = left + 'px';
+    bands.left.style.height = Math.max(0, bottom - top) + 'px';
+
+    bands.right.style.left = right + 'px';
+    bands.right.style.top = top + 'px';
+    bands.right.style.width = Math.max(0, vw - right) + 'px';
+    bands.right.style.height = Math.max(0, bottom - top) + 'px';
+  }
+
+  /* 脉冲标记贴在目标右上角：朱印小方块加一圈呼吸的描边。 */
+  function placePin(rect) {
+    var pin = els.pin;
+    if (!pin) return;
+    pin.hidden = false;
+    var size = 14;
+    var vw = window.innerWidth || document.documentElement.clientWidth;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var left = Math.min(Math.max(rect.right - size / 2, 8), Math.max(8, vw - size - 8));
+    var top = Math.min(Math.max(rect.top - size / 2, 8), Math.max(8, vh - size - 8));
+    pin.style.left = left + 'px';
+    pin.style.top = top + 'px';
+  }
+
+  /* 领线：说明卡与目标之间的引线加箭头，写清「说的是哪个按钮」。 */
+  function drawLeader(rect) {
+    var leader = els.leader;
+    if (!leader) return;
+    if (!rect) { leader.hidden = true; return; }
+    var panel = els.panel;
+    if (!panel) { leader.hidden = true; return; }
+    var pr = panel.getBoundingClientRect();
+    var vw = window.innerWidth || document.documentElement.clientWidth;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+
+    /* 起点取卡片靠近目标的一侧，终点取目标中心。 */
+    var l = Math.max(0, rect.left);
+    var t = Math.max(0, rect.top);
+    var r = Math.min(vw, rect.right);
+    var b = Math.min(vh, rect.bottom);
+    var cx = (l + r) / 2;
+    var cy = (t + b) / 2;
+    var sx = pr.left + pr.width / 2;
+    var sy = pr.bottom > cy ? pr.top : pr.bottom;
+    if (pr.left > r) sx = pr.left;
+    else if (pr.right < l) sx = pr.right;
+    else sx = cx;
+
+    var dx = cx - sx;
+    var dy = cy - sy;
+    var len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 26) { leader.hidden = true; return; }
+
+    var pad = 10;
+    leader.setAttribute('viewBox', '0 0 ' + vw + ' ' + vh);
+    leader.setAttribute('width', vw);
+    leader.setAttribute('height', vh);
+    leader.style.left = '0px';
+    leader.style.top = '0px';
+    leader.hidden = false;
+
+    var line = leader.querySelector('.tour__leader-line');
+    var head = leader.querySelector('.tour__leader-head');
+    /* 线段在离目标 pad 距离处收笔，箭头指向目标。 */
+    var ux = dx / len;
+    var uy = dy / len;
+    var ex = cx - ux * pad;
+    var ey = cy - uy * pad;
+    line.setAttribute('d', 'M ' + sx + ' ' + sy + ' L ' + ex + ' ' + ey);
+    var hx = ux * 7;
+    var hy = uy * 7;
+    head.setAttribute('d',
+      'M ' + (ex - hx + uy * 4) + ' ' + (ey - hy - ux * 4) +
+      ' L ' + ex + ' ' + ey +
+      ' L ' + (ex - hx - uy * 4) + ' ' + (ey - hy + ux * 4));
+  }
+
+  function positionCard(rect) {
+    var panel = els.panel;
+    var card = els.card;
+    var vw = window.innerWidth || document.documentElement.clientWidth;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var pad = 16;
+    var mobile = vw < MOBILE_BP;
+
+    panel.classList.toggle('is-bottom', mobile);
+    if (mobile) {
+      panel.style.width = '';
+      panel.style.left = '';
+      panel.style.top = '';
+      /* 贴底时领线从卡片上沿指向目标。 */
+      drawLeader(rect);
+      return;
+    }
+
+    var width = clamp(340, 280, vw - pad * 2);
+    panel.style.width = width + 'px';
+    var ch = card.offsetHeight || 120;
+    var left, top;
+
+    if (rect) {
+      left = rect.left + rect.width / 2 - width / 2;
+      var below = rect.bottom + 14;
+      var above = rect.top - ch - 14;
+      if (below + ch <= vh - pad) top = below;
+      else if (above >= pad) top = above;
+      else top = clamp(rect.bottom + 14, pad, Math.max(pad, vh - ch - pad));
+    } else {
+      left = (vw - width) / 2;
+      top = clamp((vh - ch) / 2, pad, Math.max(pad, vh - ch - pad));
+    }
+    left = clamp(left, pad, Math.max(pad, vw - width - pad));
+    top = clamp(top, pad, Math.max(pad, vh - ch - pad));
+
+    panel.style.left = left + 'px';
+    panel.style.top = top + 'px';
+    drawLeader(rect);
+  }
+
+  function layoutHelp() {
+    var top = 12;
+    var hud = document.getElementById('hud');
+    if (hud) {
+      var r = hud.getBoundingClientRect();
+      if (r.height > 0) top = Math.round(r.bottom) + 10;
+    }
+    document.documentElement.style.setProperty('--tour-help-top', top + 'px');
+  }
+
+  function onResize() {
+    layoutHelp();
+    if (opened) scheduleLayout(120);
+  }
+  function onScroll() {
+    layoutHelp();
+    if (opened) scheduleLayout(140);
+  }
+  function onScrollGate(e) {
+    if (!opened) return;
+    if (els.card && e.target && els.card.contains(e.target)) return;
+    e.preventDefault();
+  }
+
+  function scheduleLayout(delay) {
+    if (layoutTimer) window.clearTimeout(layoutTimer);
+    layoutTimer = window.setTimeout(function () {
+      layoutTimer = 0;
+      layout();
+    }, delay);
+  }
+
+  /* ------------------------------------------------------------------ 滚动锁 */
+  function lockScroll() {
+    if (locked || !document.body) return;
+    var sb = window.innerWidth - document.documentElement.clientWidth;
+    if (sb > 0) {
+      savedPadding = document.body.style.paddingRight;
+      document.body.style.paddingRight = sb + 'px';
+    }
+    document.documentElement.classList.add('rm-guide-locked');
+    locked = true;
+  }
+  function unlockScroll() {
+    if (!locked) return;
+    document.documentElement.classList.remove('rm-guide-locked');
+    if (savedPadding !== '') document.body.style.paddingRight = savedPadding;
+    else document.body.style.paddingRight = '';
+    savedPadding = '';
+    locked = false;
+  }
+
+  /* ------------------------------------------------------------------ 渲染 */
+  function renderStep() {
+    var step = steps[stepIndex];
+    if (!step) return;
+    els.stepNum.textContent = copy('tour.step', '', { current: stepIndex + 1, total: steps.length });
+    els.title.textContent = copy(step.tk, step.title);
+    els.desc.textContent = copy(step.dk, step.desc);
+    els.card.setAttribute('data-step', step.id || '');
+    var isFirst = stepIndex === 0;
+    var isLast = stepIndex === steps.length - 1;
+    els.prev.textContent = isFirst ? copy('tour.skip', '') : copy('tour.prev', '');
+    els.next.textContent = isLast ? copy('tour.done', '') : copy('tour.next', '');
+  }
+
+  function focusPrimary() {
+    if (!els.next) return;
+    try { els.next.focus({ preventScroll: true }); } catch (e) { try { els.next.focus(); } catch (e2) { /* 忽略 */ } }
   }
 
   /* ------------------------------------------------------------------ 开关 */
-  /* 点「去某页看看」：外壳开着的时候不要整页重载（那样音乐就断了）。
-   * 外壳的换页协议是：记一条 history 状态，然后让 iframe 自己 location.replace。
-   * 这里照同样的形状做一次；任何一步不成立就退回普通跳转。 */
-  function onGoClick(e) {
-    var href = goEl.getAttribute('href') || '';
-    if (!href || href.charAt(0) === '#') return;
-    if (window.__RM_SHELL_TOP__ !== true) return;   /* 没有外壳：让浏览器正常跳 */
-    var frame = document.querySelector('iframe.rm-shell-frame');
-    var url;
-    try { url = new URL(href, location.href).href; } catch (err) { return; }
-    try {
-      history.pushState({ __rm: 1, url: url, scrollY: 0 }, '', url);
-      frame.contentWindow.location.replace(url);
-      e.preventDefault();
-      close('soft');
-    } catch (err) {
-      try { location.assign(url); } catch (e2) { /* 交给浏览器默认行为 */ }
+  function open(index) {
+    if (opened || !els.panel) return;
+    allSteps = buildSteps();
+    steps = [];
+    missing = [];
+    allSteps.forEach(function (s) {
+      if (s.selector && !resolveTarget(s)) { missing.push(s.selector); return; }
+      steps.push(s);
+    });
+    if (!steps.length) {
+      steps.push({
+        id: 'empty', highlight: false,
+        title: copy('tour.empty.title', ''),
+        desc: copy('tour.empty.desc', '')
+      });
     }
-  }
 
-  function open(index, opener) {
-    if (opened) return;
     opened = true;
-    lastFocus = opener || document.activeElement;
-    steps = buildSteps();
-    stepIndex = Math.max(0, Math.min(index || 0, steps.length - 1));
-    hideBar();
-    measureDock();
-    render();
-    modal.hidden = false;
-    root.classList.add('is-open');
-    document.documentElement.classList.add('rm-tour-open');
-    /* 焦点先进卡片：关闭键是第一个能读到的按钮 */
-    try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); }
+    lastFocus = document.activeElement;
+    stepIndex = clamp(index || 0, 0, steps.length - 1);
+    renderStep();
+
+    /* 先锁滚动，再把目标滚进视口，等滚动稳定后落高亮 */
+    lockScroll();
+    var moved = scrollForStep(steps[stepIndex]);
+    if (layoutTimer) { window.clearTimeout(layoutTimer); layoutTimer = 0; }
+    scheduleLayout(highlightDelay(steps[stepIndex], moved));
+
+    els.root.classList.add('is-open');
+    document.documentElement.classList.add('rm-guide-open');
+    /* 等一帧让卡片尺寸稳定，再淡入并定位 */
+    window.requestAnimationFrame(function () {
+      layout();
+      els.panel.classList.add('is-in');
+      focusPrimary();
+    });
   }
 
   function goto(i) {
-    if (!steps.length) return;
-    stepIndex = Math.max(0, Math.min(i, steps.length - 1));
-    render();
-    try { titleEl.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ }
+    if (!opened || !steps.length) return;
+    stepIndex = clamp(i, 0, steps.length - 1);
+    renderStep();
+    var moved = scrollForStep(steps[stepIndex]);
+    scheduleLayout(highlightDelay(steps[stepIndex], moved));
+    window.requestAnimationFrame(function () {
+      layout();
+      focusPrimary();
+    });
   }
 
-  function visible(node) {
-    if (!node || !node.getClientRects) return false;
-    if (!node.getClientRects().length) return false;
-    var cs = window.getComputedStyle(node);
-    return cs.visibility !== 'hidden' && cs.display !== 'none';
-  }
-
-  function closeHow(how) {
-    /* how: 'finish' 走完 / 'skip' 跳过 / 'never' 不再显示 / 'soft' 暂时收起 */
+  function close() {
+    if (!opened) return;
     opened = false;
-    modal.hidden = true;
-    root.classList.remove('is-open');
-    document.documentElement.classList.remove('rm-tour-open');
-    if (how === 'finish' || how === 'skip') {
-      storeSet(DONE_KEY, 'done');
-      showHelp();
-    } else if (how === 'never') {
-      storeSet(DONE_KEY, 'done');
-      storeSet(HELP_KEY, 'hide');
-      helpBtn.hidden = true;
-    } else {
-      showHelp();
-    }
-    sessionSet(SESSION_KEY, 'closed');
+    if (layoutTimer) { window.clearTimeout(layoutTimer); layoutTimer = 0; }
+    els.root.classList.remove('is-open');
+    els.panel.classList.remove('is-in');
+    els.ring.hidden = true;
+    els.pin.hidden = true;
+    els.leader.hidden = true;
+    document.documentElement.classList.remove('rm-guide-open');
+    unlockScroll();
+    storeSet(DONE_KEY, VERSION);
+
     var back = lastFocus;
     lastFocus = null;
-    /* 焦点归还：原来那个按钮还看得见就还给它是最好；看不见（比如引导条已经收起）就交给「?」 */
-    var target = visible(back) && typeof back.focus === 'function' ? back : (visible(helpBtn) ? helpBtn : null);
-    if (target) {
-      try { target.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ }
+    if (back && typeof back.focus === 'function' && document.documentElement.contains(back)) {
+      try { back.focus({ preventScroll: true }); } catch (e) { try { back.focus(); } catch (e2) { /* 忽略 */ } }
+    } else if (els.help) {
+      try { els.help.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ }
     }
   }
-  function close(how) { closeHow(how); }
 
-  function showBar() {
-    if (!bar) return;
-    bar.hidden = false;
-    /* 15 秒没人理就自己收成右下角的「?」：纸签只出现一下，不长期占着页面下沿 */
-    if (autoTimer) window.clearTimeout(autoTimer);
-    autoTimer = window.setTimeout(function () {
-      autoTimer = 0;
-      if (opened) return;
-      hideBar();
-      showHelp();
-    }, 15000);
-    /* 引导条在的时候，右下角的小钟 / 「?」先让位（同一个角不叠两个浮层） */
-    document.documentElement.classList.add('rm-tour-bar-on');
-    if (!reduceMotion()) {
-      /* 纯入场：400ms，只做透明度，不改其它样式 */
-      bar.classList.remove('is-in');
-      /* 强制一次样式计算，让动画从头播 */
-      void bar.offsetWidth;
-      bar.classList.add('is-in');
-    } else {
-      bar.classList.add('is-in');
-    }
-  }
-  function hideBar() {
-    if (autoTimer) { window.clearTimeout(autoTimer); autoTimer = 0; }
-    if (bar) bar.hidden = true;
-    document.documentElement.classList.remove('rm-tour-bar-on');
-  }
-  function showHelp() {
-    if (!helpBtn) return;
-    if (storeGet(HELP_KEY) === 'hide') { helpBtn.hidden = true; return; }
-    helpBtn.hidden = false;
-  }
-
-  /* ------------------------------------------------------------- 焦点管理 */
+  /* ------------------------------------------------------------------ 键盘 */
   function focusables() {
-    if (!card) return [];
+    if (!els.card) return [];
     return Array.prototype.slice.call(
-      card.querySelectorAll('a[href], button:not([disabled]):not([hidden])')
+      els.card.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
     ).filter(function (n) { return n.offsetParent !== null || n === document.activeElement; });
   }
 
@@ -595,57 +749,74 @@
     if (!opened) return;
     if (e.key === 'Escape' || e.key === 'Esc') {
       e.preventDefault();
-      close('soft');
+      close();
       return;
     }
-    if (e.key !== 'Tab') return;
-    var f = focusables();
-    if (!f.length) return;
-    var first = f[0];
-    var last = f[f.length - 1];
-    if (e.shiftKey) {
-      if (document.activeElement === first || !card.contains(document.activeElement)) {
+    var t = e.target;
+    var typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    if (typing) return;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (stepIndex === 0) close(); else goto(stepIndex - 1);
+      return;
+    }
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      if (stepIndex >= steps.length - 1) close(); else goto(stepIndex + 1);
+      return;
+    }
+    if (e.key === 'Tab') {
+      var f = focusables();
+      if (!f.length) return;
+      var first = f[0];
+      var last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !els.card.contains(document.activeElement))) {
         e.preventDefault();
         last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !els.card.contains(document.activeElement))) {
+        e.preventDefault();
+        first.focus();
       }
-    } else if (document.activeElement === last || !card.contains(document.activeElement)) {
-      e.preventDefault();
-      first.focus();
     }
   }
 
-  /* ---------------------------------------------------------------- 启动 */
+  /* ------------------------------------------------------------------ 启动 */
   function start() {
-    ensureCss('css/fx-extra.css');
     ensureCss('css/page-tour.css');
+    if (!document.body) return;
+    build();
+    els.help.hidden = false;
 
     var key = pageKey();
-    /* 404 不弹导览 */
     if (key === '404') return;
 
-    var done = storeGet(DONE_KEY) === 'done';
+    /* 已经看过（版本号一致）：只留「?」 */
+    if (storeGet(DONE_KEY) === VERSION) return;
 
-    /* 已登录：不打扰，也不写任何键（他本来就不困惑） */
-    if (loggedIn()) return;
+    /* 只在首页自动开始 */
+    if (key !== 'index') return;
 
-    buildDom();
-
-    if (done) {
-      showHelp();
-      return;
-    }
-    /* 这一趟已经收起来了就不再重新弹（但刷新会重新弹，让老访客仍有机会看） */
-    if (sessionGet(SESSION_KEY) === 'closed') {
-      showHelp();
-      return;
-    }
-
-    measureDock();
-    /* 等页面落稳再浮出来（避免和首屏动效抢注意力） */
+    var delay = reduceMotion() ? 200 : 600;
     window.setTimeout(function () {
       if (opened) return;
-      showBar();
-    }, reduceMotion() ? 0 : 700);
+      var feedReady = !!document.querySelector('#feedTabs') || !!document.querySelector('#feed');
+      if (feedReady) { open(0); return; }
+      /* 信息流可能还在异步渲染：等 rm:feed:ready，最多等一会儿再开 */
+      var settled = false;
+      var onReady = function () {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener('rm:feed:ready', onReady);
+        open(0);
+      };
+      document.addEventListener('rm:feed:ready', onReady);
+      window.setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener('rm:feed:ready', onReady);
+        open(0);
+      }, 1600);
+    }, delay);
   }
 
   if (document.readyState === 'loading') {
@@ -657,30 +828,30 @@
   /* 给自动化测试 / 排障用（只读，界面不显示这些） */
   window.RM = window.RM || {};
   window.RM.tour = {
-    version: 'v1',
+    version: VERSION,
     doneKey: DONE_KEY,
-    helpKey: HELP_KEY,
     state: function () {
       return {
         opened: opened,
         step: stepIndex,
         total: steps.length,
-        done: storeGet(DONE_KEY) === 'done',
-        help: storeGet(HELP_KEY),
-        barVisible: !!(bar && !bar.hidden),
-        modalVisible: !!(modal && !modal.hidden),
-        helpVisible: !!(helpBtn && !helpBtn.hidden),
-        dockOffset: window.getComputedStyle(document.documentElement).getPropertyValue('--rm-dock-off').trim(),
+        done: storeGet(DONE_KEY) === VERSION,
+        helpVisible: !!(els.help && !els.help.hidden),
+        missing: missing.slice()
       };
     },
-    open: function () { open(0, helpBtn); },
-    close: function () { close('soft'); },
-    reset: function () {
-      try {
-        window.localStorage.removeItem(DONE_KEY);
-        window.localStorage.removeItem(HELP_KEY);
-      } catch (e) { /* 忽略 */ }
-      try { window.sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* 忽略 */ }
+    open: function () { open(0); },
+    close: function () { close(); },
+    next: function () {
+      if (!opened) return;
+      if (stepIndex >= steps.length - 1) close(); else goto(stepIndex + 1);
     },
+    prev: function () {
+      if (!opened) return;
+      if (stepIndex === 0) close(); else goto(stepIndex - 1);
+    },
+    reset: function () {
+      try { window.localStorage.removeItem(DONE_KEY); } catch (e) { /* 忽略 */ }
+    }
   };
 })();

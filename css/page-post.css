@@ -1,775 +1,93 @@
-/* ==========================================================================
- * page-post.css —— 行星详情页（一篇推荐语）= 摊开的一页书
- *
- * 只写本页独有的布局与尺寸；造型件在 books.css，颜色一律走 --hue / 令牌。
- * 结构：章节眉标 → 书页（扉页 + 推荐语 + 正文 + 落款）→ 书签（点亮/分享）
- *       → 观测登记簿（评论）→ 侧栏（书脊 + 索引卡 + 借阅记录）
- * 断点：360px 起可用；≥760px 扉页横排；≥980px 两栏
- * ========================================================================== */
+/* 书评：正文为主，借阅卡和评论是页边的补充。 */
+.page-post .page-head { padding-top: calc(var(--hud-h) + clamp(16px, 3vw, 42px)); padding-bottom: 14px; }
+.page-head__bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; }
+.post-back { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; color: var(--ink-3); font-size: 13px; text-decoration: none; }
+.post-back:hover { color: var(--accent); text-decoration: underline; }
+.post-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: clamp(24px, 4vw, 44px); padding-bottom: clamp(38px, 7vw, 84px); }
+.post-main, .post-side { display: grid; gap: 14px; min-width: 0; }
+.post-main { overflow-wrap: anywhere; }
+.post-sheet { border-top: 2px solid var(--line-3); }
+.post-hero { display: flex; align-items: start; gap: 12px; }
+.post-book { min-width: 0; }
+.post-hero__orb { display: inline-flex; margin-top: 2px; }
+.post-hero__orb > .planet { width: 30px; height: 30px; }
+.post-book__chips, .post-book__meta, .post-submeta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 9px; }
+.post-book__name { margin-top: 6px; color: var(--ink); font: 700 clamp(19px, 3vw, 30px)/1.4 var(--font-serif); }
+.post-book__meta, .post-submeta { color: var(--ink-3); font-size: 13px; }
+.post-book__bit, .post-submeta .meta-item { min-width: 0; overflow-wrap: anywhere; }
+.post-book__dot { display: inline-block; width: 3px; height: 3px; align-self: center; background: var(--line-3); }
+.post-sheet__orn { margin-block: clamp(15px, 3vw, 25px); }
+.post-title { margin-top: 7px; color: var(--ink); font: 700 clamp(28px, 5.4vw, 54px)/1.23 var(--font-serif); overflow-wrap: anywhere; }
+.post-submeta { margin-top: 10px; }
+.post-submeta b { color: var(--ink-2); }
+.post-notice { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 12px; margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); background: var(--paper); }
+.post-notice__body { flex: 1 0 min(100%, 220px); min-width: 0; }
+.post-notice__title { color: var(--ink); font-weight: 700; }
+.post-notice__link { display: inline-flex; align-items: center; min-height: 40px; color: var(--accent); }
+.post-quote { margin-top: 20px; }
+.post-prose { max-width: 40em; margin-top: 20px; }
+.post-prose__none { color: var(--ink-3); }
+.post-sheet__sign { margin-top: 20px; }
+.post-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 0; border-block: 1px solid var(--line); }
+.post-acts__caption { flex-basis: 100%; }
+.post-acts :is(.btn, .like) { min-height: 44px; }
+.post-acts .like__num { font-variant-numeric: tabular-nums; }
+.post-acts__note { margin-inline-start: auto; color: var(--ink-3); font-size: 12px; }
 
-/* ---------------- 页头：返回 + 行星编号 ---------------- */
-/* base.css 的 .page-head 已自带 overflow:hidden 且氛围光不再横向外扩；
-   这里显式收一次，防止本页 ::before 以后被改动时又撑宽页面。 */
-.post-root .page-head::before { inset: -10% 0 auto; }
-
-.page-head__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-}
-
-.page-head__bar .chap { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
-
-.post-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding-right: 6px;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.12em;
-  color: var(--ink-3);
-  text-decoration: none;
-  transition: color 0.25s var(--ease), gap 0.25s var(--ease);
-}
-.post-back:hover { color: var(--ink); gap: 12px; }
-
-/* ---------------- 两栏骨架 ---------------- */
-.post-layout {
-  display: grid;
-  gap: clamp(28px, 4vw, 52px);
-  align-items: start;
-  padding-bottom: clamp(30px, 5vw, 64px);
-}
-
-.post-main {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(18px, 2.6vw, 26px);
-}
-
-.post-side {
-  min-width: 0;
-  display: grid;
-  gap: 16px;
-  align-content: start;
-}
-
-@media (min-width: 980px) {
-  .post-layout { grid-template-columns: minmax(0, 1fr) 336px; }
-  .post-main { grid-column: 1; grid-row: 1; }
-  .post-side { position: sticky; top: 96px; grid-column: 2; grid-row: 1; }
-  .post-comments { grid-column: 1; grid-row: 2; }
-}
-
-/* ==========================================================================
- * 一页书：.sheet--ruled 纸页
- * ========================================================================== */
-.post-sheet {
-  /* books.css 的横格线是 ::after 铺满整张纸，压住正文就不好读；
-     把内容抬到横格之上，就真的像「印在纸上」而不是「纸上盖了一层网」。 */
-  padding: clamp(22px, 3.6vw, 40px) clamp(18px, 3vw, 34px) clamp(24px, 3.6vw, 38px);
-  border-radius: 5px;
-}
-.post-sheet > * { position: relative; z-index: 1; }
-/* 右上折角下面留点余量，别压住扉页书名 */
-.post-sheet .post-hero { padding-right: 8px; }
-
-.post-sheet__orn { margin: clamp(18px, 3vw, 26px) 0 clamp(14px, 2.4vw, 22px); }
-
-/* ---------------- 扉页：行星墨点 + 书名 ---------------- */
-.post-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  text-align: center;
-}
-
-.post-hero__orb {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-}
-/* 行星外的一圈台灯暖光，别抢行星本身 */
-.post-hero__orb::before {
-  content: "";
-  position: absolute;
-  inset: -22%;
-  z-index: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle, hsl(var(--hue) 46% 46% / 0.16), transparent 70%);
-  filter: blur(9px);
-  pointer-events: none;
-}
-.post-hero__orb .planet { position: relative; z-index: 1; }
-/* 纸上的行星别太大：像盖在扉页上的一枚墨色星点 */
-.post-sheet .planet--xl { --size: clamp(86px, 14vw, 124px); }
-
-.post-book {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  max-width: 100%;
-}
-.post-book__chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-.post-book__name {
-  font-family: var(--font-serif);
-  font-weight: 900;
-  font-size: clamp(25px, 5.6vw, 40px);
-  line-height: 1.24;
-  letter-spacing: 0.01em;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.post-book__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 10px;
-  font-size: 12.5px;
-  line-height: 1.8;
-  color: var(--ink-4);
-}
-.post-book__bit { min-width: 0; overflow-wrap: anywhere; }
-.post-book__dot {
-  flex: 0 0 auto;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--ink-4);
-  opacity: 0.7;
-}
-/* 窄屏换行时不要留一个孤零零的分隔点，靠间距分开就够了 */
-@media (max-width: 560px) {
-  .post-book__dot { display: none; }
-}
-
-@media (min-width: 760px) {
-  .post-hero {
-    flex-direction: row;
-    align-items: center;
-    text-align: left;
-    gap: clamp(20px, 4vw, 36px);
-  }
-  .post-book { align-items: flex-start; }
-  .post-book__chips { justify-content: flex-start; }
-  .post-book__meta { justify-content: flex-start; }
-}
-
-/* ---------------- 推荐语标题与元信息 ---------------- */
-.post-head {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.post-title {
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: clamp(23px, 4.6vw, 34px);
-  line-height: 1.42;
-  letter-spacing: 0.01em;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.post-submeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.02em;
-  color: var(--ink-4);
-}
-.post-submeta .meta-item { min-width: 0; }
-.post-submeta .meta-item .ico { opacity: 0.8; }
-.post-submeta b { font-family: var(--font-sans); font-weight: 500; color: var(--ink-2); letter-spacing: 0.04em; }
-
-/* ---------------- 审核提示：印章 + 页边小注 ---------------- */
-.post-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  margin-top: 4px;
-  padding: clamp(12px, 2.2vw, 18px);
-  border: 1px dashed var(--line-2);
-  border-radius: 4px;
-  background: var(--surface-2);
-}
-.post-notice .stamp { flex: 0 0 auto; margin-top: 1px; }
-.post-notice__body { flex: 1 1 auto; min-width: 0; }
-.post-notice__title {
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: 13.5px;
-  line-height: 1.65;
-  color: var(--ink);
-}
-.post-notice__text {
-  margin-top: 6px;
-  font-size: 12px;
-  line-height: 1.85;
-  color: var(--ink-3);
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-.post-notice__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  margin-top: 4px;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.1em;
-  color: hsl(var(--hue) 52% 30%);
-  text-decoration: none;
-  border-bottom: 1px solid hsl(var(--hue) 52% 36% / 0.42);
-}
-.post-notice__link:hover { color: var(--ink); border-bottom-color: var(--line-3); }
-@media (max-width: 420px) {
-  .post-notice { gap: 10px; }
-  .post-notice .stamp { font-size: 11px; letter-spacing: 0.1em; }
-}
-
-/* ---------------- 卷首引文 ---------------- */
-.post-quote {
-  margin: clamp(16px, 2.8vw, 26px) 0 0;
-  max-width: 34em;
-}
-.post-quote .quote-lead__by { color: var(--ink-4); }
-
-/* ---------------- 正文：纸上的手写字 ---------------- */
-.post-prose {
-  max-width: 36em;
-  margin-top: clamp(16px, 2.8vw, 24px);
-  font-size: clamp(16px, 1.6vw, 17.5px);
-  line-height: 2.1;
-  color: var(--ink-2);
-}
-.post-prose p { margin-bottom: 1.2em; }
-.post-prose .dropcap::first-letter { padding-right: 0.16em; }
-.post-prose__none { color: var(--ink-4); font-style: normal; }
-
-/* 落款：页脚的一行页边小注 */
-.post-sheet__sign {
-  margin-top: clamp(20px, 3vw, 30px);
-  text-align: right;
-  color: var(--ink-4);
-}
-
-/* ==========================================================================
- * 书签：点亮 / 分享
- * ========================================================================== */
-.post-acts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
-  padding-top: 2px;
-}
-.post-acts__caption {
-  flex: 0 0 100%;
-  border-left: 0;
-  padding-left: 0;
-  color: var(--ink-4);
-}
-
-/* 两枚夹在页脚的书签：上方平口、下方剪出三角缺口 */
-.post-acts .like,
-.post-acts .btn {
-  position: relative;
-  min-height: 48px;
-  padding: 13px 24px 17px;
-  border: 0;
-  border-radius: 3px 3px 0 0;
-  background: var(--surface-1);
-  color: var(--ink-2);
-  font-size: 13.5px;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
-  box-shadow:
-    inset 0 0 0 1px var(--line-2),
-    var(--shadow-1);
-  transition: transform 0.35s var(--ease-out), background 0.25s, color 0.25s, box-shadow 0.25s;
-}
-.post-acts .like {
-  gap: 8px;
-}
-.post-acts .like .ico { width: 17px; height: 17px; color: hsl(var(--hue) 52% 38%); }
-.post-acts .like__num { font-family: var(--font-mono); font-size: 13.5px; }
-.post-acts .like__label { color: var(--ink-4); font-size: 11.5px; }
-.post-acts .btn .ico { color: hsl(var(--hue) 52% 38%); }
-
-.post-acts .like:hover,
-.post-acts .btn:hover {
-  transform: translateY(-4px) rotate(-0.6deg);
-  background: var(--surface-2);
-  color: var(--ink);
-  border-color: transparent;
-  box-shadow:
-    inset 0 0 0 1px var(--line-3),
-    var(--shadow-2);
-}
-.post-acts .like[data-liked="1"] {
-  background: var(--accent-a12);
-  color: hsl(var(--hue) 55% 28%);
-  box-shadow:
-    inset 0 0 0 1px var(--accent-a40),
-    var(--shadow-1);
-  animation: bookmark-in 0.5s var(--ease-out);
-}
-@keyframes bookmark-in {
-  0% { transform: translateY(-10px) rotate(-1.6deg); }
-  60% { transform: translateY(1px) rotate(0.4deg); }
-  100% { transform: translateY(0) rotate(0); }
-}
-.post-acts .like[data-liked="1"] .like__label { color: hsl(var(--hue) 50% 32%); }
-
-/* clip-path 会把外描边裁掉，键盘焦点改成内描边，保证看得见 */
-.post-acts .like:focus-visible,
-.post-acts .btn:focus-visible {
-  outline: none;
-  box-shadow:
-    inset 0 0 0 2px hsl(var(--hue) 52% 36%),
-    var(--shadow-1);
-}
-
-.post-acts__note {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: var(--ink-4);
-}
-@media (max-width: 560px) {
-  .post-acts__note { margin-left: 0; width: 100%; }
-}
-
-/* ==========================================================================
- * 观测登记簿（评论区）：页边批注
- * ========================================================================== */
-.post-comments {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-  padding-top: clamp(10px, 2.4vw, 18px);
-  border-top: 1px solid var(--line-2);
-  scroll-margin-top: 12px; /* 与 html 的 scroll-padding-top 叠加 ≈ 96px，避开 HUD 顶栏 */
-}
-.post-comments__head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-}
-.post-section__title {
-  margin-top: 8px;
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: clamp(20px, 3.4vw, 28px);
-  line-height: 1.3;
-}
-.post-comments__count {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0.1em;
-  color: var(--ink-4);
-}
-.post-comments__hint {
-  font-size: 11.5px;
-  line-height: 1.7;
-  color: var(--ink-4);
-}
-
-/* 登记簿：装订孔纸页 */
-.post-log {
-  padding-top: clamp(16px, 2.8vw, 26px);
-  padding-bottom: clamp(16px, 2.8vw, 24px);
-  border-radius: 5px;
-}
-.post-log__end { margin-top: clamp(16px, 3vw, 24px); }
-.post-log .empty {
-  border: 0;
-  background: transparent;
-  padding-block: clamp(18px, 4vw, 30px);
-}
-
-/* 观测簿空状态：一小摞书 + 一句说明 */
-.post-log__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding-block: clamp(18px, 4vw, 30px);
-  text-align: center;
-}
-.post-log__empty-title {
-  font-family: var(--font-serif);
-  font-size: 15.5px;
-  font-weight: 700;
-  color: var(--ink-2);
-}
-.post-log__empty-desc {
-  border-left: 0;
-  padding-left: 0;
-  color: var(--ink-4);
-}
-
-/* 小尺寸的一摞书（观测簿空状态用） */
-.post-stack--sm {
-  width: 128px;
-  height: 82px;
-}
-.post-stack--sm .book-stack__item { height: 13px; }
-.post-stack--sm .book-stack__item::after { inset: 2px 6px; }
-
-/* 单条：左边一枚小纸签头像，右边是页边批注 */
-.post-comment-list .comment {
-  position: relative;
-  display: block;
-  padding: 15px 0 15px 44px;
-  border-bottom: 1px dashed var(--line-2);
-}
-.post-comment-list .comment:last-child { border-bottom: 0; }
-.post-comment-list .comment__ava {
-  position: absolute;
-  left: 0;
-  top: 17px;
-  width: 30px;
-  height: 30px;
-  border-radius: 2px;
-  border: 1px solid var(--line-2);
-  background: var(--surface-2);
-  color: hsl(var(--hue) 46% 32%);
-  font-family: var(--font-serif);
-  font-size: 13.5px;
-  transform: rotate(-2.5deg);
-  box-shadow: 1px 1px 0 var(--paper-4);
-}
-.post-comment-list .comment__body {
-  border-left: 1px solid var(--line-2);
-  padding-left: 13px;
-  min-width: 0;
-}
-.post-comment-list .comment__head {
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  color: var(--ink-4);
-}
-.post-comment-list .comment__head b {
-  font-family: var(--font-serif);
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--ink-2);
-}
-.post-comment-list .comment__text {
-  margin: 5px 0 2px;
-  font-family: var(--font-serif);
-  font-size: 14.5px;
-  line-height: 1.9;
-  color: var(--ink-2);
-}
-/* 评论的点赞按钮在手机上是主要可点目标，别让它只有一行小字大 */
-.post-comment-list .comment__like {
-  min-height: 40px;
-  margin-left: -8px;
-  padding: 8px 10px;
-  border-radius: 3px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-}
-.post-comment-list .comment__like:hover { background: var(--accent-a12); }
-
-/* 留言框：一张待填的便笺 */
-.post-comment-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: clamp(14px, 2.4vw, 22px);
-  padding: clamp(14px, 2.6vw, 22px);
-  border: 1px dashed var(--line-2);
-  border-radius: 4px;
-  background: var(--surface-2);
-}
-.post-comment-form .textarea {
-  min-height: 116px;
-  resize: vertical;
-  border-radius: 3px;
-  background: var(--surface-1);
-}
-.post-comment-form__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-}
-.post-comment-form__hint {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  line-height: 1.7;
-  color: var(--ink-4);
-}
-.post-comment-form .btn { min-height: 44px; }
-
-/* ==========================================================================
- * 侧栏：书脊 + 索引卡 + 借阅记录
- * ========================================================================== */
-.post-bookcard {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 13px;
-  align-items: start;
-  min-width: 0;
-}
-
-/* 小书脊立在木板上 */
-.post-bookcard__spine {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 0 0 auto;
-  padding-top: 6px;
-}
-.post-bookcard__spine .book-spine {
-  --book-w: 46px;
-  --book-h: 206px;
-  max-width: 100%;
-}
-.post-bookcard__spine .bookshelf__plank {
-  width: 68px;
-  height: 10px;
-  margin-top: -2px;
-  border-radius: 2px;
-}
-.post-bookcard__spine .bookshelf__plank::before,
-.post-bookcard__spine .bookshelf__plank::after { width: 8px; top: 3px; bottom: -4px; }
-
-/* 索引卡 */
-.post-index {
-  position: relative;
-  min-width: 0;
-  padding-top: 30px;
-}
-.post-index .index-card__head { padding-right: 62px; }
-.post-index__stamp {
-  position: absolute;
-  top: 9px;
-  right: 10px;
-  z-index: 2;
-  padding: 4px 9px;
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
-}
-.post-index .post-facts {
-  gap: 7px;
-  margin-top: 0;
-}
-.post-index .post-fact {
-  display: grid;
-  grid-template-columns: 54px minmax(0, 1fr);
-  gap: 12px;
-  padding-bottom: 5px;
-  border-bottom: 1px dotted var(--line);
-  font-size: 11.5px;
-}
-.post-index .post-fact:last-child { border-bottom: 0; padding-bottom: 0; }
-.post-index .post-fact__k {
-  text-align: right;
-  font-size: 9px;
-  letter-spacing: 0.06em;
-  padding-top: 3px;
-  color: var(--ink-3);
-}
-.post-index .post-fact__v {
-  font-family: var(--font-serif);
-  font-size: 12.5px;
-  line-height: 1.65;
-  color: var(--ink-2);
-}
-.post-index .chip { vertical-align: middle; }
-
-/* 借阅记录（统计 + 同星系） */
-.post-card {
-  padding: clamp(16px, 2.6vw, 24px);
-  border-radius: 5px;
-}
-.post-card .chap { margin-bottom: 12px; }
-
-.post-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.post-stats .mini-stat {
-  align-items: center;
-  gap: 2px;
-  padding: 11px 6px;
-  text-align: center;
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  background: transparent;
-}
-.post-stats .mini-stat__label { font-size: 8.5px; letter-spacing: 0.1em; }
+/* 索引卡与同分类书目。 */
+.post-bookcard { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; gap: 10px; }
+.post-bookcard__spine { display: grid; align-content: end; align-self: stretch; }
+.post-bookcard__spine .book-spine { --book-h: 168px; }
+.post-bookcard__spine .bookshelf__plank { min-height: 5px; }
+.post-index { display: flex; flex-wrap: wrap; justify-content: space-between; align-content: flex-start; align-items: baseline; gap: 4px 8px; }
+.post-index__stamp { order: 1; font-size: 11px; }
+.post-index .index-card__body { order: 2; flex-basis: 100%; }
+.post-facts { display: grid; gap: 5px; }
+.post-fact { display: grid; grid-template-columns: 3.8em minmax(0, 1fr); align-items: baseline; gap: 4px; padding-bottom: 5px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.post-fact:last-child { border-bottom: 0; }
+.post-fact__k { color: var(--ink-3); }
+.post-fact__v { color: var(--ink-2); overflow-wrap: anywhere; }
+.post-card { padding: clamp(12px, 2vw, 22px); }
+.post-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
+.post-stats .mini-stat { min-width: 0; padding: 8px 5px; border: 0; border-top: 1px solid var(--line); background: transparent; overflow-wrap: anywhere; }
 .post-stats .mini-stat__num { font-size: 22px; }
-.post-stats .mini-stat__desc { font-size: 10.5px; letter-spacing: 0.04em; }
+.post-stats .mini-stat__desc { font-size: 11px; }
+.post-near__orn { margin-block: 13px; }
+.post-near { display: flex; align-items: center; gap: 8px; min-height: 44px; padding-block: 7px; border-bottom: 1px solid var(--line); color: var(--ink-2); text-decoration: none; }
+.post-near:hover { color: var(--accent); }
+.post-near > .planet { display: none; }
+.post-near__body { display: grid; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.post-near__book { font: 700 15px/1.5 var(--font-serif); }
+.post-near__title { color: var(--ink-3); font-size: 12px; }
+.post-near__likes { display: flex; align-items: center; gap: 3px; flex: 0 0 auto; color: var(--ink-3); font-size: 12px; }
+.post-near__likes .ico { width: 13px; height: 13px; }
 
-.post-near__orn { margin: clamp(16px, 2.4vw, 22px) 0 10px; }
-.post-card .chap + .post-near-list { margin-top: 8px; }
+/* 评论及留白（等待、无记录、接口失败）。 */
+.post-comments { min-width: 0; }
+.post-comments__head { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 10px; }
+.post-section__title { margin-top: 5px; font: 700 clamp(24px, 4vw, 36px)/1.35 var(--font-serif); }
+.post-comments__count, .post-comments__hint { color: var(--ink-3); font: 13px/1.6 var(--font-sans); }
+.post-log { padding-block: 14px; }
+.post-log__empty, .post-empty__card { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.post-log__empty { padding: 10px 0 18px; }
+.post-log__empty-title { font: 700 18px/1.4 var(--font-serif); }
+.post-log__empty-desc { padding-inline-start: 0; border: 0; }
+.post-comment-form { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.post-comment-form__foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.post-comment-form__hint { color: var(--ink-3); font-size: 12px; }
+.post-log__end { margin-top: 18px; }
+.post-stack--sm { width: 120px; height: 58px; }
+.post-stack--sm .book-stack__item { height: 12px; }
+.post-skel, .post-empty { padding-bottom: clamp(36px, 6vw, 72px); }
+.post-skel__body { display: grid; gap: 10px; max-width: 48em; padding: 20px 12px; }
+.post-skel__body .skel:nth-child(3n) { width: 70%; }
+.post-empty__card { min-height: 260px; align-content: center; }
+.post-empty__title { font: 700 clamp(24px, 4vw, 38px)/1.35 var(--font-serif); }
+.post-empty__desc { max-width: 32em; color: var(--ink-3); font-size: 14px; overflow-wrap: anywhere; }
 
-/* 同星系的其他行星 */
-.post-near-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.post-near {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 8px;
-  margin-inline: -8px;
-  border-radius: 3px;
-  color: inherit;
-  text-decoration: none;
-  transition: background 0.25s var(--ease);
-}
-.post-near:hover { background: var(--accent-a12); }
-.post-near__body {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.post-near__book {
-  font-family: var(--font-serif);
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--ink-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.post-near__title {
-  font-size: 11.5px;
-  line-height: 1.5;
-  color: var(--ink-4);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.post-near__likes {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--ink-4);
-}
-.post-near__likes .ico { width: 12px; height: 12px; }
-
-/* ==========================================================================
- * 加载骨架 / 空状态（一摞书）
- * ========================================================================== */
-.post-skel {
-  display: grid;
-  gap: clamp(16px, 3vw, 24px);
-  padding-bottom: 60px;
-}
-.post-skel .skel-card {
-  grid-template-columns: 84px minmax(0, 1fr);
-  align-items: center;
-  gap: 16px;
-  padding: clamp(18px, 3vw, 26px);
-  border-radius: 5px;
-}
-.post-skel__body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 72ch;
-}
-.post-skel__body .skel { height: 14px; }
-.post-skel__body .skel:nth-child(3n) { width: 84%; }
-.post-skel__body .skel:nth-child(4) { width: 66%; }
-
-.post-empty { padding-bottom: clamp(30px, 5vw, 60px); }
-.post-empty__card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  text-align: center;
-  padding: clamp(24px, 5vw, 46px) clamp(20px, 4vw, 44px);
-  border-radius: 5px;
-}
-.post-empty__card .book-stack { margin-bottom: 4px; }
-.post-empty__title {
-  font-family: var(--font-serif);
-  font-weight: 900;
-  font-size: clamp(24px, 5.4vw, 40px);
-  line-height: 1.26;
-  color: var(--ink);
-}
-.post-empty__desc {
-  max-width: 32em;
-  font-size: 13.5px;
-  line-height: 1.95;
-  color: var(--ink-3);
-}
-.post-empty__act { margin-top: 6px; min-height: 44px; }
-
-/* ---------------- 桌面 / 大屏微调 ---------------- */
 @media (min-width: 980px) {
-  .post-layout { row-gap: clamp(22px, 3vw, 36px); }
-  .post-comments__hint { max-width: 20em; text-align: right; }
-  .post-prose { max-width: 34em; }
-}
-
-@media (min-width: 1200px) {
-  .post-sheet { padding: clamp(30px, 3vw, 46px) clamp(24px, 3vw, 46px); }
-}
-
-/* ---------------- 小屏收一收，别让书脊挤扁索引卡 ---------------- */
-@media (max-width: 640px) {
-  .post-bookcard { gap: 10px; }
-  .post-bookcard__spine .book-spine { --book-w: 40px; --book-h: 182px; }
-  .post-bookcard__spine .bookshelf__plank { width: 58px; height: 9px; }
-  .post-index { padding: 26px 12px 12px; }
-  .post-index .index-card__head { padding-right: 52px; font-size: 9px; }
-  .post-index__stamp { top: 7px; right: 8px; padding: 3px 7px; font-size: 9.5px; }
-  .post-index .post-fact { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 10px; }
-  .post-index .post-fact__v { font-size: 12px; }
-  .post-comment-list .comment { padding-left: 38px; }
-  .post-comment-list .comment__ava { width: 26px; height: 26px; font-size: 12px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .post-back,
-  .post-near,
-  .post-acts .like,
-  .post-acts .btn { transition: none; }
-  .post-acts .like[data-liked="1"] { animation: none; }
-  .post-acts .like:hover,
-  .post-acts .btn:hover { transform: none; }
+  .post-layout { grid-template-columns: minmax(0, 1fr) minmax(280px, 31%); }
+  .post-main { grid-column: 1; grid-row: 1; }
+  .post-side { position: sticky; top: calc(var(--hud-h) + 16px); grid-column: 2; grid-row: 1 / span 2; }
+  .post-comments { grid-column: 1; }
 }

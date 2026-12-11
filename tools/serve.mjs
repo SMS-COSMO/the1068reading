@@ -2,12 +2,8 @@
  * serve.mjs —— 本地静态服务器（支持 Range）
  *
  *   node tools/serve.mjs [端口]
- *   默认 http://127.0.0.1:4173
- *
- * 为什么不用 `python3 -m http.server`：它不支持 HTTP Range，
- * 播放器把收录曲（mp3）的进度条拖到中间时，浏览器会因为拿不到 seekable 区间
- * 而把 currentTime 当成 0、从头开始播。线上 Cloudflare Pages / GitHub Pages
- * 都支持 Range，本地也用支持 Range 的服务器才能测出真实行为。
+ *   默认 http://127.0.0.1:4173；传 0 由系统分配空闲端口。
+ *   本地支持静态资源的字节范围请求，与部署环境一致。
  */
 import http from 'node:http'
 import fs from 'node:fs'
@@ -77,5 +73,5 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log('serving ' + ROOT)
-  console.log('→ http://127.0.0.1:' + PORT + '/index.html')
+  console.log('→ http://127.0.0.1:' + server.address().port + '/index.html')
 })

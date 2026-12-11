@@ -8,10 +8,7 @@
  *      同源部署时顺手写一份 client_token Cookie
  *   4) 后续请求由 api.js 带着 token（按 config.AUTH.mode：cookie / bearer / query）
  *
- * 契约里没有「用户资料」端点，所以：
- *   - /api/me 只作为契约外扩展「尽力拿一次」：404 / 失败静默忽略；
- *   - 拿不到也不阻塞页面，user() 返回 { id:0, name:'已登录同学', role:'reader' }，
- *     页面只读 name 做展示（id 0 仅表示「本机不知道」，不代表后端编号）。
+ * /api/me 暂不可用时不阻塞页面：user() 返回带默认昵称的占位身份，id 0 不是后端编号。
  *
  * 对外（window.RM.auth）：
  *   token() / user() / isLoggedIn() / login(returnTo?) / loginUrl(returnTo?)
@@ -22,6 +19,7 @@
   'use strict';
   const CFG = window.RM;
   const A = CFG.AUTH;
+  const copy = function (path) { return typeof CFG.copy === 'function' ? CFG.copy(path, '') : ''; };
 
   const apiBase = function () {
     return typeof CFG.apiBase === 'function' ? CFG.apiBase() : String(CFG.API_BASE).replace(/\/$/, '');
@@ -48,7 +46,7 @@
   /* 还没有拿到真实身份时返回一个只读占位对象，**不要写进 user**：
    * 写进去会让 refreshMe() 的 `if (user && !force)` 把占位当成真实身份，
    * 一次 /api/me 抖动就会把昵称永久锁死成默认值。 */
-  const GUEST = { id: 0, name: '已登录同学', role: 'reader' };
+  const GUEST = { id: 0, get name() { return copy('auth.reader'); }, role: 'reader' };
 
   function current() {
     if (!isLoggedIn()) return null;
@@ -105,6 +103,14 @@
     try { history.replaceState(null, '', url.pathname + clean + (url.hash || '')); } catch (e) {}
 
     if (!hadToken) setTimeout(emit, 0);
+
+    /* 登录回跳成功：进度条走满后隐藏，并给一句友好提示（身份卡随后由 paintAuth 刷新） */
+    if (window.RM.ui) {
+      if (window.RM.ui.progress) { try { window.RM.ui.progress.finish(); } catch (e) {} }
+      if (!hadToken && window.RM.ui.toast) {
+        try { window.RM.ui.toast(copy('auth.signedIn'), 'ok'); } catch (e) {}
+      }
+    }
     return true;
   }
 
@@ -136,7 +142,7 @@
         const id = Number(payload.id != null ? payload.id : payload.uid);
         user = {
           id: id > 0 ? id : 0,
-          name: typeof payload.name === 'string' && payload.name ? payload.name : '已登录同学',
+          get name() { return typeof payload.name === 'string' && payload.name ? payload.name : copy('auth.reader'); },
           /* 展示站只有「投稿人」一种身份，role 恒为 reader（供账号卡展示用） */
           role: 'reader',
         };
@@ -163,6 +169,10 @@
   }
 
   function login(returnTo) {
+    /* 进度条：跳转前显示并持续，回跳成功后由 handleRedirect() 收尾 */
+    if (window.RM.ui && window.RM.ui.progress) {
+      try { window.RM.ui.progress.start(); } catch (e) {}
+    }
     location.href = loginUrl(returnTo);
   }
 
@@ -184,8 +194,9 @@
   async function requireLogin(opts) {
     const o = opts || {};
     if (isLoggedIn()) return true;
-    if (window.RM.ui && window.RM.ui.toast && o.reason) {
-      window.RM.ui.toast(o.reason, 'warn');
+    const reason = o.reason || copy('auth.needLogin');
+    if (window.RM.ui && window.RM.ui.toast) {
+      window.RM.ui.toast(reason, 'warn');
     }
     login();
     return false;

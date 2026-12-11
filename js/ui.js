@@ -8,6 +8,7 @@
 (function () {
   'use strict';
   const CFG = window.RM;
+  const uiCopy = (key, vars) => CFG.copy('ui.' + key, '', vars);
 
   /* ---------------- 小工具 ---------------- */
   const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -34,15 +35,15 @@
   function timeText(ts) {
     if (!ts) return '';
     const diff = Date.now() - ts;
-    if (diff < 0) return '刚刚';
+    if (diff < 0) return uiCopy('time.now');
     const min = Math.floor(diff / 60000);
-    if (min < 1) return '刚刚';
-    if (min < 60) return min + ' 分钟前';
+    if (min < 1) return uiCopy('time.now');
+    if (min < 60) return uiCopy('time.minute', { count: min });
     const hour = Math.floor(min / 60);
-    if (hour < 24) return hour + ' 小时前';
+    if (hour < 24) return uiCopy('time.hour', { count: hour });
     const day = Math.floor(hour / 24);
-    if (day === 1) return '昨天';
-    if (day < 7) return day + ' 天前';
+    if (day === 1) return uiCopy('time.yesterday');
+    if (day < 7) return uiCopy('time.day', { count: day });
     const d = new Date(ts);
     return pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   }
@@ -91,69 +92,24 @@
       'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
   }
 
-  /* ---------------- 圆形装饰（推荐卡上的书脊圆章） ---------------- */
+  /* 保留旧调用名；实际渲染的是素面小章。 */
   function planet(seed, hue, size, opts) {
-    opts = opts || {};
-    const h = hash(seed);
-    const variant = h % 3;
-    const ring = opts.ring != null ? opts.ring : h % 4 === 0;
-    const tone = (hue == null) ? (h % 360) : hue;
-    const style = '--hue:' + tone + (size ? ';--size:' + size + 'px' : '');
-    const cls = 'planet planet--v' + variant + (ring ? ' planet--ring' : '') + (opts.cls ? ' ' + opts.cls : '');
-    return '<span class="' + cls + '" style="' + style + '" aria-hidden="true">' +
-      '<span class="planet__surface"></span>' + (ring ? '<span class="planet__ring"></span>' : '') +
-      '</span>';
+    const cls = opts && opts.cls ? ' ' + esc(opts.cls) : '';
+    const style = Number.isFinite(size) ? ' style="--size:' + size + 'px"' : '';
+    return '<span class="planet' + cls + '"' + style + ' aria-hidden="true"><span class="planet__surface"></span></span>';
   }
 
   /* ---------------- 状态徽章 ---------------- */
   function statusChip(post) {
     const s = post && post.status;
-    if (s === 'pending') return '<span class="chip chip--pending">' + icon('clock') + '审核中</span>';
-    if (s === 'rejected') return '<span class="chip chip--bad">' + icon('x') + '未通过</span>';
-    return '<span class="chip chip--ok">' + icon('check') + '已上架</span>';
+    if (s === 'pending') return '<span class="chip chip--pending">' + icon('clock') + esc(uiCopy('status.pending')) + '</span>';
+    if (s === 'rejected') return '<span class="chip chip--bad">' + icon('x') + esc(uiCopy('status.rejected')) + '</span>';
+    return '<span class="chip chip--ok">' + icon('check') + esc(uiCopy('status.approved')) + '</span>';
   }
   function galaxyChip(category, small) {
     const g = CFG.galaxyOf(category);
     return '<span class="chip chip--galaxy' + (small ? ' chip--sm' : '') + '" style="--hue:' + g.hue + '">' +
       '<span class="dot"></span>' + esc(g.name) + '</span>';
-  }
-
-  /* ---------------- 推荐卡 ---------------- */
-  function postCard(post, opts) {
-    opts = opts || {};
-    const g = post.galaxy || CFG.galaxyOf(post.category);
-    const href = CFG.PATHS.post + '?id=' + encodeURIComponent(post.id);
-    const book = post.book ? (post.book.name || '') : '';
-    const author = post.book && post.book.author ? post.book.author : '';
-    const orderStyle = (opts && typeof opts.i === 'number') ? ';--i:' + opts.i : '';
-    return '' +
-      '<article class="pcard" style="--hue:' + g.hue + orderStyle + '" data-id="' + esc(post.id) + '">' +
-        '<a class="pcard__hit" href="' + href + '" aria-label="查看《' + esc(book) + '》的推荐语">' +
-          '<span class="pcard__orb"><span class="pcard__orbit" aria-hidden="true"></span>' +
-            planet(post.id, g.hue, 62) + '</span>' +
-          '<span class="pcard__main">' +
-            '<span class="pcard__top">' + galaxyChip(post.category, true) +
-              (post.rank && opts.rank !== false ? '<span class="pcard__rank">NO.' + post.rank + '</span>' : '') +
-            '</span>' +
-            '<span class="pcard__book">《' + highlight(book, opts.q) + '》' + (author ? '<em>' + esc(author) + '</em>' : '') + '</span>' +
-            '<span class="pcard__title">' + highlight(post.title, opts.q) + '</span>' +
-            '<span class="pcard__excerpt">' + highlight(post.preview, opts.q) + '</span>' +
-            '<span class="pcard__meta">' +
-              '<span class="meta-item">' + icon('user') + esc(post.author.name) + '</span>' +
-              '<span class="meta-item">' + icon('clock') + esc(timeText(post.time)) + '</span>' +
-            '</span>' +
-          '</span>' +
-        '</a>' +
-        '<div class="pcard__foot">' +
-          '<button type="button" class="like js-like" data-pid="' + esc(post.id) + '"' +
-            ' aria-label="给这条推荐送出共鸣，当前 ' + num(post.likeCount) + ' 次共鸣"' +
-            (post.liked ? ' data-liked="1" aria-pressed="true"' : ' aria-pressed="false"') + '>' +
-            icon('like') + '<span class="like__num">' + num(post.likeCount) + '</span>' +
-            '<span class="like__label">共鸣</span></button>' +
-          '<a class="foot-link" href="' + href + '#comments">' + icon('comment') + num(post.commentCount) + ' 条评论</a>' +
-          '<span class="foot-item">' + icon('eye') + num(post.viewCount) + '</span>' +
-        '</div>' +
-      '</article>';
   }
 
   /* ---------------- 评论 ---------------- */
@@ -163,29 +119,13 @@
         '<span class="comment__ava" aria-hidden="true">' + esc(String(c.author.name || '?').slice(0, 1)) + '</span>' +
         '<div class="comment__body">' +
           '<p class="comment__head"><b>' + esc(c.author.name) + '</b><time>' + esc(timeText(c.time)) + '</time>' +
-            (c.status === 'pending' ? '<span class="chip chip--pending chip--xs">审核中</span>' : '') + '</p>' +
+            (c.status === 'pending' ? '<span class="chip chip--pending chip--xs">' + esc(uiCopy('status.pending')) + '</span>' : '') + '</p>' +
           '<p class="comment__text">' + esc(c.content) + '</p>' +
-          '<button type="button" class="comment__like js-clike" data-cid="' + esc(c.id) + '"' +
+          '<button type="button" class="comment__like js-clike" data-cid="' + esc(c.id) + '" aria-label="' + esc(uiCopy('commentLike', { count: num(c.likeCount) })) + '"' +
             (c.liked ? ' data-liked="1" aria-pressed="true"' : ' aria-pressed="false"') + '>' +
             icon('like') + '<span>' + num(c.likeCount) + '</span></button>' +
         '</div>' +
       '</li>';
-  }
-
-  /* ---------------- 分类卡 ---------------- */
-  function galaxyCard(g, count, opts) {
-    opts = opts || {};
-    const active = opts.active ? ' is-active' : '';
-    return '' +
-      '<button type="button" class="gcard' + active + '" data-galaxy="' + esc(g.id) + '" style="--hue:' + g.hue + '">' +
-        '<span class="gcard__neb" aria-hidden="true"></span>' +
-        '<span class="gcard__body">' +
-          '<span class="gcard__en">' + esc(g.en) + '</span>' +
-          '<span class="gcard__name">' + esc(g.name) + '</span>' +
-          '<span class="gcard__blurb">' + esc(g.blurb) + '</span>' +
-        '</span>' +
-        '<span class="gcard__count">' + (count == null ? '—' : num(count)) + ' 条推荐</span>' +
-      '</button>';
   }
 
   /* ---------------- 空态 / 骨架 ---------------- */
@@ -198,7 +138,7 @@
     opts = opts || {};
     return '<div class="empty">' +
       '<span class="empty__ico">' + icon(opts.icon || 'book') + '</span>' +
-      '<p class="empty__title">' + esc(opts.title || '这里还没有推荐') + '</p>' +
+      '<p class="empty__title">' + esc(opts.title || uiCopy('empty')) + '</p>' +
       (opts.desc ? '<p class="empty__desc">' + esc(opts.desc) + '</p>' : '') +
       (opts.action ? '<a class="btn btn--ghost" href="' + esc(opts.action.href) + '">' + esc(opts.action.label) + '</a>' : '') +
       '</div>';
@@ -244,12 +184,13 @@
   let openModal = null;
   function modal(opts) {
     opts = opts || {};
-    if (openModal) openModal.close();
+    const focusReturn = openModal ? openModal.focusReturn : document.activeElement;
+    if (openModal) openModal.close(false);
     const host = document.createElement('div');
     host.className = 'modal modal--' + (opts.tone || 'cyan');
     host.innerHTML = '<div class="modal__scrim" data-close="1"></div>' +
-      '<div class="modal__panel" role="dialog" aria-modal="true" aria-label="' + esc(opts.title || '对话框') + '">' +
-        '<button type="button" class="modal__x" data-close="1" aria-label="关闭">' + icon('close') + '</button>' +
+      '<div class="modal__panel" role="dialog" aria-modal="true" aria-label="' + esc(opts.title || uiCopy('dialog.label')) + '">' +
+        '<button type="button" class="modal__x" data-close="1" aria-label="' + esc(uiCopy('dialog.close')) + '">' + icon('close') + '</button>' +
         (opts.title ? '<h2 class="modal__title">' + esc(opts.title) + '</h2>' : '') +
         '<div class="modal__body"></div>' +
       '</div>';
@@ -259,15 +200,18 @@
     document.body.appendChild(host);
     document.documentElement.classList.add('is-locked');
 
-    const prevFocus = document.activeElement;
-    function close() {
-      if (!host.isConnected) return;
+    let closed = false;
+    function close(restore = true) {
+      if (closed) return;
+      closed = true;
+      host.inert = true;
       host.classList.remove('is-in');
       document.documentElement.classList.remove('is-locked');
       document.removeEventListener('keydown', onKey);
       setTimeout(function () { host.remove(); }, 240);
       if (openModal && openModal.el === host) openModal = null;
-      if (prevFocus && prevFocus.focus) { try { prevFocus.focus(); } catch (e) {} }
+      if (restore && focusReturn?.isConnected) focusReturn.focus();
+      if (opts.onClose) opts.onClose();
     }
     function onKey(e) {
       if (e.key === 'Escape') close();
@@ -283,68 +227,236 @@
       if (e.target.closest('[data-close]')) close();
     });
     document.addEventListener('keydown', onKey);
-    openModal = { el: host, close: close };
+    const dialog = openModal = { el: host, close: close, focusReturn: focusReturn };
     requestAnimationFrame(function () {
+      if (closed) return;
       host.classList.add('is-in');
       const first = host.querySelector('.modal__body textarea, .modal__body button, .modal__body input, .modal__x');
       if (first) first.focus();
     });
-    return openModal;
+    return dialog;
   }
 
+  /* ---------------- 顶部 3px 加载进度条 ----------------
+   * 登录跳转前 / 接口请求期间显示；结束（成功 / 失败 / 超时）一律走满后隐藏。
+   * 用 in-flight 计数，另加 20s 兜底强制收尾，保证任何情况下都不会卡死。 */
+  const _progress = (function () {
+    let el = null;
+    let inflight = 0;
+    let watchdog = 0;
+    let hideTimers = [];
+
+    function clearHideTimers() {
+      hideTimers.forEach(clearTimeout);
+      hideTimers = [];
+    }
+    function ensure() {
+      if (el && document.body.contains(el)) return el;
+      el = document.createElement('div');
+      el.className = 'rm-progress-bar';
+      el.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(el);
+      return el;
+    }
+    function show() {
+      clearHideTimers();
+      const node = ensure();
+      node.style.opacity = '';
+      node.classList.remove('is-done');
+      node.classList.add('is-on');
+      clearTimeout(watchdog);
+      watchdog = setTimeout(function () { inflight = 0; hide(); }, 20000);
+    }
+    function hide() {
+      clearTimeout(watchdog);
+      watchdog = 0;
+      clearHideTimers();
+      if (!el) return;
+      el.classList.remove('is-on');
+      el.classList.add('is-done');            /* 走满到 100% */
+      hideTimers.push(setTimeout(function () { if (el) el.style.opacity = '0'; }, 280));   /* 再淡出 */
+      hideTimers.push(setTimeout(function () {
+        if (!el) return;
+        el.classList.remove('is-done', 'is-on');
+        el.style.opacity = '';
+      }, 640));
+    }
+
+    return {
+      /* 单个请求/跳转开始 */
+      start: function () { inflight += 1; if (inflight === 1) show(); },
+      /* 单个请求/跳转结束（成功、失败、超时都算） */
+      done: function () { inflight = Math.max(0, inflight - 1); if (inflight === 0) hide(); },
+      /* 登录回跳成功：从 0 补一次「走满再隐藏」 */
+      finish: function () {
+        inflight = 0;
+        ensure();
+        show();
+        hideTimers.push(setTimeout(hide, 90));
+      },
+      /* 强制归零收尾（不显示） */
+      reset: function () {
+        inflight = 0;
+        clearHideTimers();
+        if (el) {
+          el.classList.remove('is-on', 'is-done');
+          el.style.opacity = '0';
+        }
+      },
+    };
+  })();
+
+  /* ---------------- 登录按钮 loading 态 ---------------- */
+  function setAuthLoading(btn, loading) {
+    if (!btn) return;
+    const label = btn.querySelector('.js-auth-label');
+    if (loading) {
+      if (btn.getAttribute('data-loading') === '1') return;
+      btn.setAttribute('data-loading', '1');
+      btn.classList.add('is-loading');
+      btn.setAttribute('aria-busy', 'true');
+      btn.disabled = true;
+      if (label) { btn.setAttribute('data-label', label.textContent); label.textContent = uiCopy('account.loading'); }
+      if (!btn.querySelector('.js-auth-spinner')) {
+        const sp = document.createElement('span');
+        sp.className = 'js-auth-spinner';
+        sp.setAttribute('aria-hidden', 'true');
+        sp.innerHTML = icon('refresh');
+        btn.insertBefore(sp, label || null);
+      }
+    } else {
+      if (btn.getAttribute('data-loading') !== '1') return;
+      btn.removeAttribute('data-loading');
+      btn.classList.remove('is-loading');
+      btn.removeAttribute('aria-busy');
+      btn.disabled = false;
+      const sp = btn.querySelector('.js-auth-spinner');
+      if (sp) sp.remove();
+      if (label) label.textContent = btn.getAttribute('data-label') || CFG.copy('auth.login');
+      btn.removeAttribute('data-label');
+    }
+  }
+
+  /* ---------------- 确认弹层（返回 Promise<boolean>） ---------------- */
+  function confirm(opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      const body = document.createElement('div');
+      body.className = 'confirm-box';
+      const text = document.createElement('p');
+      text.className = 'confirm-box__text';
+      text.textContent = opts.body || '';
+      const acts = document.createElement('div');
+      acts.className = 'confirm-box__acts';
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'btn btn--ghost';
+      cancel.textContent = opts.cancelLabel || uiCopy('dialog.cancel');
+      const ok = document.createElement('button');
+      ok.type = 'button';
+      ok.className = 'btn btn--primary';
+      ok.textContent = opts.confirmLabel || uiCopy('dialog.confirm');
+      acts.appendChild(cancel);
+      acts.appendChild(ok);
+      body.appendChild(text);
+      body.appendChild(acts);
+
+      let settled = false;
+      const m = modal({ title: opts.title || uiCopy('dialog.confirm'), body: body, onClose: () => finish(false) });
+      function finish(v) {
+        if (settled) return;
+        settled = true;
+        if (m) m.close();
+        resolve(v);
+      }
+      ok.addEventListener('click', function () { finish(true); });
+      cancel.addEventListener('click', function () { finish(false); });
+    });
+  }
+
+  /* 不重写后端响应；断网等本地错误由 API 分支提供文案。 */
   /* ---------------- 通用交互绑定 ---------------- */
   function paintAuth() {
     const auth = window.RM.auth;
     const user = auth ? auth.user() : null;
     document.querySelectorAll('.js-auth-label').forEach(function (el) {
-      el.textContent = user ? user.name : '登录';
+      el.textContent = user ? user.name : CFG.copy('auth.login');
     });
     document.querySelectorAll('.js-auth-state').forEach(function (el) {
       el.setAttribute('data-state', user ? 'reader' : 'guest');
       el.classList.toggle('is-in', !!user);
     });
+    /* 回跳/身份刷新后，把可能的 loading 态复位 */
+    document.querySelectorAll('.js-auth').forEach(function (btn) { setAuthLoading(btn, false); });
   }
 
+  /* ---------------- 接口请求期间显示进度条（包裹 fetch，不改 api.js） ---------------- */
+  function trackFetch() {
+    if (!window.fetch || window.__rmFetchTracked) return;
+    window.__rmFetchTracked = true;
+    const orig = window.fetch;
+    window.fetch = function () {
+      _progress.start();
+      const p = orig.apply(this, arguments);
+      const end = function () { _progress.done(); };
+      p.then(end, end);
+      return p;
+    };
+  }
+
+  let chromeBound = false;
   function bindChrome() {
     paintAuth();
+    if (chromeBound) return;
+    chromeBound = true;
+    registerMessageBridge();
 
-    /* 背景画布：页面只要放 <canvas data-sky> 就会自动跑起来，参数用 data-* 调 */
-    document.querySelectorAll('[data-sky]').forEach(function (canvas) {
-      if (canvas.dataset.skyReady || !window.RM.fx) return;
-      canvas.dataset.skyReady = '1';
-      window.RM.fx.starfield(canvas, {
-        density: Number(canvas.dataset.skyDensity || 0.0001),
-        max: Number(canvas.dataset.skyMax || 200),
-        parallax: Number(canvas.dataset.skyParallax || 0.1),
-        hue: 210,
-      });
-    });
     if (window.RM.auth) window.RM.auth.onChange(paintAuth);
     document.querySelectorAll('[data-year]').forEach(function (el) { el.textContent = String(new Date().getFullYear()); });
 
-    /* 顶部身份按钮：未登录 → 登录；已登录 → 账号卡片（含退出） */
+    /* 顶部身份按钮：未登录 → 登录（带 loading）；已登录 → 账号卡片（退出前先确认） */
     document.addEventListener('click', function (e) {
       const el = e.target.closest('.js-auth');
       if (!el) return;
       e.preventDefault();
       const auth = window.RM.auth;
+      if (!auth) return;
       const user = auth.user();
-      if (!user) { auth.login(); return; }
+      if (!user) {
+        if (el.getAttribute('data-loading') === '1') return;
+        setAuthLoading(el, true);
+        /* 进度条：跳转前显示并持续，回跳成功后由 auth.handleRedirect 收尾 */
+        _progress.start();
+        auth.login();
+        /* 万一跳转没发生（被拦截等），别把按钮卡在 loading */
+        setTimeout(function () {
+          if (document.body.contains(el) && el.getAttribute('data-loading') === '1') setAuthLoading(el, false);
+          _progress.done();
+        }, 6000);
+        return;
+      }
       const box = document.createElement('div');
       box.className = 'account-card';
       box.innerHTML =
         '<p class="account-card__name">' + esc(user.name) + '</p>' +
-        '<p class="account-card__role">投稿人 · 可投稿与共鸣</p>' +
+        '<p class="account-card__role">' + esc(uiCopy('account.role')) + '</p>' +
         '<div class="account-card__acts">' +
-          '<button type="button" class="btn btn--ghost btn--sm" data-act="logout">退出登录</button>' +
+          '<button type="button" class="btn btn--ghost btn--sm" data-act="logout">' + esc(uiCopy('account.logout')) + '</button>' +
         '</div>';
-      const m = modal({ title: '读者身份', body: box });
+      const m = modal({ title: uiCopy('account.label'), body: box });
       box.addEventListener('click', function (ev) {
-        if (ev.target.closest('[data-act="logout"]')) {
+        if (!ev.target.closest('[data-act="logout"]')) return;
+        confirm({
+          title: uiCopy('account.logout'),
+          body: uiCopy('account.logoutBody'),
+          confirmLabel: uiCopy('account.logoutConfirm'),
+          cancelLabel: uiCopy('account.logoutCancel'),
+        }).then(function (ok) {
+          if (!ok) return;
           auth.logout();
           m.close();
-          toast('已退出登录', 'info');
-        }
+          toast(uiCopy('account.signedOut'), 'info');
+        });
       });
     });
 
@@ -387,6 +499,9 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', registerMessageBridge);
   else registerMessageBridge();
 
+  /* 尽早包裹 fetch（ui.js 在 api.js 之前执行），接口请求期间显示进度条 */
+  trackFetch();
+
   window.RM.ui = {
     esc: esc,
     num: num,
@@ -398,13 +513,13 @@
     planet: planet,
     statusChip: statusChip,
     galaxyChip: galaxyChip,
-    postCard: postCard,
     commentItem: commentItem,
-    galaxyCard: galaxyCard,
     skeleton: skeleton,
     empty: empty,
     toast: toast,
     modal: modal,
+    confirm: confirm,
+    progress: _progress,
     bindChrome: bindChrome,
     paintAuth: paintAuth,
   };

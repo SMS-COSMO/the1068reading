@@ -31,17 +31,22 @@
  * ========================================================================== */
 (function () {
   'use strict';
-  const CFG = window.RM;
+  const RM = window.RM;
   const messageHandlers = [];
   /* 本机记录「从这台设备发出去的 pid」，只存编号、不存任何内容，用于回读详情。 */
   const MINE_KEY = 'rm-mine';
+  const MIN_POST_LENGTH = 20;
+
+  function copy(path, fallback, vars) {
+    return typeof RM.copy === 'function' ? RM.copy(path, fallback, vars) : fallback;
+  }
 
   /* ======================================================================
    * 错误与消息
    * ==================================================================== */
   class ApiError extends Error {
     constructor(message, status, code, payload) {
-      super(message || '请求失败');
+      super(message || copy('api.error.request', 'Request failed'));
       this.name = 'ApiError';
       this.status = status || 0;
       this.code = code || '';
@@ -59,20 +64,22 @@
   }
 
   function httpMessage(status) {
-    if (status === 400) return '请求格式有问题，请检查后再试';
-    if (status === 401) return '需要先登录';
-    if (status === 403) return '当前身份没有权限做这件事';
-    if (status === 404) return '内容不存在，或已经被删除';
-    if (status === 429) return '操作太频繁了，稍等一下';
-    if (status >= 500) return '服务端开小差了，请稍后重试';
-    return status ? '请求失败（HTTP ' + status + '）' : '请求失败';
+    if (status === 400) return copy('api.error.badRequest', 'Bad request');
+    if (status === 401) return copy('api.error.unauthorized', 'Sign in required');
+    if (status === 403) return copy('api.error.forbidden', 'Access denied');
+    if (status === 404) return copy('api.error.notFound', 'Not found');
+    if (status === 429) return copy('api.error.rateLimit', 'Too many requests');
+    if (status >= 500) return copy('api.error.server', 'Service unavailable');
+    return status
+      ? copy('api.error.http', 'HTTP ' + status, { status: status })
+      : copy('api.error.request', 'Request failed');
   }
 
   /* ======================================================================
    * 请求：只有一条通道 —— API_BASE（可用 ?api= 本地联调覆盖）
    * ==================================================================== */
   function baseUrl() {
-    return typeof CFG.apiBase === 'function' ? CFG.apiBase() : String(CFG.API_BASE).replace(/\/$/, '');
+    return typeof RM.apiBase === 'function' ? RM.apiBase() : String(RM.API_BASE).replace(/\/$/, '');
   }
   function baseLabel() {
     return baseUrl().replace(/^https?:\/\//, '');
@@ -84,8 +91,8 @@
     const headers = { Accept: 'application/json' };
     const token = window.RM.auth ? window.RM.auth.token() : '';
 
-    if (token && CFG.AUTH.mode === 'bearer') headers.Authorization = 'Bearer ' + token;
-    if (token && CFG.AUTH.mode === 'query') {
+    if (token && RM.AUTH.mode === 'bearer') headers.Authorization = 'Bearer ' + token;
+    if (token && RM.AUTH.mode === 'query') {
       url += (url.indexOf('?') >= 0 ? '&' : '?') + 'token=' + encodeURIComponent(token);
     }
     const init = {
@@ -99,7 +106,7 @@
       init.body = JSON.stringify(opts.body);
     }
 
-    const remote = CFG.REMOTE || {};
+    const remote = RM.REMOTE || {};
     const retries = typeof opts.retries === 'number' ? opts.retries : (remote.retries || 0);
     const timeout = remote.timeout || 9000;
     let lastError = null;
@@ -118,10 +125,10 @@
         /* 401 统一成「需要先登录」，页面据此弹登录引导 */
         if (res.status === 401) {
           if (json && json.message) emitMessage(json.message, 'error');
-          throw new ApiError('需要先登录', 401, 'UNAUTHORIZED', json);
+          throw new ApiError(httpMessage(401), 401, 'UNAUTHORIZED', json);
         }
         if (!json || typeof json.ok !== 'boolean') {
-          throw new ApiError(res.ok ? '服务端返回了无法识别的数据' : httpMessage(res.status), res.status);
+          throw new ApiError(res.ok ? copy('api.error.invalidResponse', 'Unrecognized server response') : httpMessage(res.status), res.status);
         }
         /* 契约：响应里只要有 message 就完整展示给用户 */
         if (json.message) emitMessage(json.message, json.ok ? 'ok' : 'error');
@@ -131,18 +138,19 @@
         clearTimeout(timer);
         const aborted = !!err && err.name === 'AbortError';
         const network = aborted || (err instanceof TypeError);
-        lastError = aborted ? new ApiError('请求超时', 0, 'TIMEOUT') : err;
+        lastError = aborted ? new ApiError(copy('api.error.timeout', 'Request timed out'), 0, 'TIMEOUT') : err;
         if ((network || (err && err.status >= 500)) && attempt < retries) continue;
         if (network) {
           /* 后端连不上要给明确错误 + 后端地址，不要静默空页 */
-          const hint = '连不上后端（' + baseLabel() + '），请稍后重试';
+          const host = baseLabel();
+          const hint = copy('api.error.network', 'Cannot reach ' + host, { host: host });
           emitMessage(hint, 'error');
           throw new ApiError(hint, 0, aborted ? 'TIMEOUT' : 'NETWORK');
         }
         throw lastError;
       }
     }
-    throw lastError || new ApiError('请求失败');
+    throw lastError || new ApiError();
   }
 
   /* ======================================================================
@@ -151,13 +159,13 @@
   function clampPage(page) {
     const n = Math.floor(Number(page));
     if (!n || n < 1) return 1;
-    return Math.min(n, CFG.MAX_PAGE);
+    return Math.min(n, RM.MAX_PAGE);
   }
   function pageResult(items, page) {
     return {
       items: items,
       page: page,
-      hasMore: page < CFG.MAX_PAGE && items.length >= CFG.PAGE_SIZE,
+      hasMore: page < RM.MAX_PAGE && items.length >= RM.PAGE_SIZE,
       total: null,
     };
   }
@@ -168,7 +176,7 @@
   function normalizeBook(b) {
     b = b || {};
     return {
-      name: b.name || '未命名书籍',
+      name: b.name || copy('api.unnamed.book', 'Untitled book'),
       isbn: b.isbn || '',
       author: b.author || '',
       publisher: b.publisher || '',
@@ -182,7 +190,7 @@
       id: raw.id,
       type: 'comment',
       content: raw.content || '',
-      author: { id: raw.author && raw.author.id, name: (raw.author && raw.author.name) || '匿名' },
+      author: { id: raw.author && raw.author.id, name: (raw.author && raw.author.name) || copy('api.unnamed.commentAuthor', 'Anonymous') },
       time: Number(raw.time) || 0,
       likeCount: Number(raw.likeCount) || 0,
       liked: !!raw.liked,
@@ -197,17 +205,17 @@
     const status = rs.pending ? 'pending' : (rs.approved === false ? 'rejected' : 'approved');
     const books = (Array.isArray(raw.book) ? raw.book : (raw.book ? [raw.book] : [])).map(normalizeBook);
     const category = Array.isArray(raw.category) ? (raw.category[0] || '') : (raw.category || '');
-    const galaxy = CFG.galaxyOf(category);
+    const galaxy = RM.galaxyOf(category);
     const content = raw.content || raw.preview || '';
     return {
       id: raw.id,
       type: 'post',
-      title: raw.title || '未命名书目',
+      title: raw.title || copy('api.unnamed.post', 'Untitled recommendation'),
       content: content,
       preview: raw.preview || String(content).slice(0, 50),
       author: {
         id: raw.author && raw.author.id,
-        name: (raw.author && raw.author.name) || '匿名读者',
+        name: (raw.author && raw.author.name) || copy('api.unnamed.reader', 'Anonymous reader'),
       },
       time: Number(raw.time) || 0,
       category: category,
@@ -221,6 +229,12 @@
       comments: (raw.comments || []).map(normalizeComment),
       status: status,
       reviewStatus: { pending: !!rs.pending, approved: rs.approved !== false, reason: rs.reason || '' },
+      /* 投稿标签：列表 / 详情 / 用户内容都经 normalizePost，这里统一归一化，
+       * 让 myPosts() / getPost() 也能拿到 tags；后端未上线该字段时为空数组，
+       * 页面据此无感降级（不报错、不显示空行）。 */
+      tags: Array.isArray(raw.tags)
+        ? raw.tags.filter(function (t) { return typeof t === 'string' && t.trim(); }).slice(0, 3)
+        : [],
     };
   }
 
@@ -229,7 +243,7 @@
     const posts = Array.isArray(raw.posts) ? raw.posts : [];
     return {
       id: raw.id,
-      name: raw.name || '匿名读者',
+      name: raw.name || copy('api.unnamed.reader', 'Anonymous reader'),
       postCount: Number(raw.postCount) || 0,
       commentCount: Number(raw.commentCount) || 0,
       likeCount: Number(raw.likeCount) || 0,
@@ -249,12 +263,89 @@
   /* ======================================================================
    * 读：列表 / 详情 / 用户 / 榜单 / 统计
    * ==================================================================== */
+
+  /* 综合排序（sort='all'）的候选池缓存：latest 与 trending 各取前 2 页，
+   * 按 id 去重后算加权分。30 秒内重复请求直接复用，切 tab / 加载更多不会重复打后端。 */
+  let allPool = null;
+  let allPoolAt = 0;
+  const ALL_POOL_TTL = 30000;
+
+  /* 综合分 = 0.6 × 共鸣归一化 + 0.4 × 时间新鲜度归一化。
+   * 共鸣归一化：本条共鸣数 / 池内最大共鸣数；
+   * 时间新鲜度：本条时间 / 池内最新时间（越新越接近 1）。
+   * 同分时按共鸣数、时间、id 依次兜底，保证排序稳定可复现。 */
+  function rankComposite(items) {
+    if (items.length < 2) return items;
+    let maxLike = 0;
+    let newest = 0;
+    items.forEach(function (p) {
+      if (p.likeCount > maxLike) maxLike = p.likeCount;
+      if (p.time > newest) newest = p.time;
+    });
+    const likeWeight = maxLike > 0 ? 0.6 : 0;
+    const timeWeight = newest > 0 ? 0.4 : 0;
+    items.forEach(function (p) {
+      p.score = (maxLike > 0 ? p.likeCount / maxLike : 0) * likeWeight +
+        (newest > 0 ? p.time / newest : 0) * timeWeight;
+    });
+    items.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      if (b.likeCount !== a.likeCount) return b.likeCount - a.likeCount;
+      if (b.time !== a.time) return b.time - a.time;
+      const ai = Number(a.id), bi = Number(b.id);
+      return (isFinite(ai) && isFinite(bi)) ? bi - ai : 0;
+    });
+    return items;
+  }
+
+  /* 综合排序取数：并发拉 latest 与 trending 的前 2 页，单边失败不拖垮另一边；
+   * 两边都失败才抛错（页面显示错误态 + 重试）。page 参数仍然生效，用于加载更多。 */
+  async function feedAll(page) {
+    if (!allPool || Date.now() - allPoolAt > ALL_POOL_TTL) {
+      const reqs = [
+        request('/api/post/latest?page=1'),
+        request('/api/post/latest?page=2'),
+        request('/api/post/trending?page=1'),
+        request('/api/post/trending?page=2'),
+      ];
+      const settled = await Promise.all(reqs.map(function (r) {
+        return r.then(function (data) { return { data: data }; }, function (err) { return { error: err }; });
+      }));
+      const oks = settled.filter(function (r) { return !r.error; });
+      if (!oks.length) throw settled[0].error;
+
+      const seen = {};
+      const pool = [];
+      oks.forEach(function (r) {
+        (Array.isArray(r.data) ? r.data : []).forEach(function (raw) {
+          if (!raw || raw.id == null || seen[raw.id]) return;
+          seen[raw.id] = true;
+          pool.push(normalizePost(raw));
+        });
+      });
+      allPool = rankComposite(pool);
+      allPoolAt = Date.now();
+    }
+    const start = (page - 1) * RM.PAGE_SIZE;
+    const items = allPool.slice(start, start + RM.PAGE_SIZE);
+    return {
+      items: items,
+      page: page,
+      hasMore: start + items.length < allPool.length,
+      total: allPool.length,
+    };
+  }
+
   async function feed(opts) {
     opts = opts || {};
-    const sort = opts.sort === 'new' ? 'latest' : 'trending';
     const page = clampPage(opts.page);
-    const data = await request('/api/post/' + sort + '?page=' + page);
-    const items = (Array.isArray(data) ? data : []).map(normalizePost);
+    /* 综合：合并 latest + trending 前 2 页，按加权分排序；page 仍用于加载更多 */
+    if (opts.sort === 'all') return feedAll(page);
+    const endpoint = opts.sort === 'new' ? 'latest' : 'trending';
+    const data = await request('/api/post/' + endpoint + '?page=' + page);
+    const items = (Array.isArray(data) ? data : []).map(function (raw) {
+      return normalizePost(raw);
+    });
     return pageResult(items, page);
   }
 
@@ -279,7 +370,7 @@
    * 全部失败才抛错，抛第一个真实错误，避免某一页 500/超时让整块白屏。 */
   async function readPages(pathFor) {
     const nums = [];
-    for (let p = 1; p <= CFG.MAX_PAGE; p++) nums.push(p);
+    for (let p = 1; p <= RM.MAX_PAGE; p++) nums.push(p);
     const results = await Promise.all(nums.map(function (p) {
       return request(pathFor(p)).then(
         function (data) { return { data: data }; },
@@ -339,7 +430,7 @@
       authors: Object.keys(authors).length,
       galaxies: Object.keys(byGalaxy).length,
       byGalaxy: byGalaxy,
-      capped: count >= CFG.PAGE_SIZE * CFG.MAX_PAGE,
+      capped: count >= RM.PAGE_SIZE * RM.MAX_PAGE,
     };
   }
 
@@ -349,16 +440,25 @@
    * ==================================================================== */
   async function publishPost(payload) {
     payload = payload || {};
+    const rawTags = Array.isArray(payload.tags) ? payload.tags : [];
+    const tags = [];
+    rawTags.forEach(function (v) {
+      const name = String(v == null ? '' : v).trim();
+      if (name && tags.indexOf(name) < 0 && tags.length < 3) tags.push(name);
+    });
     const body = {
       title: String(payload.title || '').trim(),
       category: [String(payload.category || '').trim()].filter(Boolean),
       book: (payload.book ? [payload.book] : (payload.books || [])).map(normalizeBook),
       content: String(payload.content || '').trim(),
+      tags: tags,
     };
-    if (!body.title) throw new ApiError('请填写推荐语标题', 400, 'VALIDATION');
-    if (!body.category.length) throw new ApiError('请选择一个分类', 400, 'VALIDATION');
-    if (!body.book.length || !body.book[0].name) throw new ApiError('请填写书名', 400, 'VALIDATION');
-    if (body.content.length < 20) throw new ApiError('推荐语至少写 20 个字，否则通过不了', 400, 'VALIDATION');
+    if (!body.title) throw new ApiError(copy('api.validation.postTitle', 'Enter a recommendation title'), 400, 'VALIDATION');
+    if (!body.category.length) throw new ApiError(copy('api.validation.postCategory', 'Choose a category'), 400, 'VALIDATION');
+    if (!body.book.length || !body.book[0].name) throw new ApiError(copy('api.validation.bookName', 'Enter a book title'), 400, 'VALIDATION');
+    if (body.content.length < MIN_POST_LENGTH) {
+      throw new ApiError(copy('api.validation.postLength', 'Recommendation is too short', { count: MIN_POST_LENGTH }), 400, 'VALIDATION');
+    }
 
     const data = await request('/api/post/publish', { method: 'POST', body: body });
     const post = normalizePost(data || {});
@@ -368,7 +468,7 @@
 
   async function publishComment(pid, content) {
     const text = String(content || '').trim();
-    if (!text) throw new ApiError('评论不能为空', 400, 'VALIDATION');
+    if (!text) throw new ApiError(copy('api.validation.comment', 'Enter a comment'), 400, 'VALIDATION');
     const data = await request('/api/post/' + encodeURIComponent(pid) + '/comment', {
       method: 'POST',
       body: { content: text },
@@ -439,7 +539,7 @@
         /* 逐页读到不满一页为止（最多 MAX_PAGE 页），避免每次都固定打 5 个请求 */
         const seen = {};
         const list = [];
-        for (let p = 1; p <= CFG.MAX_PAGE; p++) {
+        for (let p = 1; p <= RM.MAX_PAGE; p++) {
           /* type=post：只要书评，避免评论把旧帖子挤出混排分页（后端 PR #2 扩展） */
           const data = await request('/api/user/' + encodeURIComponent(me.id) + '/contents?type=post&page=' + p);
           const rows = Array.isArray(data) ? data : [];
@@ -449,7 +549,7 @@
             seen[item.id] = true;
             list.push(item);
           });
-          if (rows.length < CFG.PAGE_SIZE) break;
+          if (rows.length < RM.PAGE_SIZE) break;
         }
         /* 本机记录里可能有没落在前 5 页里的旧 pid，逐条补读 */
         const missing = mineIds().filter(function (id) { return !seen[id]; });
@@ -475,7 +575,7 @@
    * ==================================================================== */
   async function bookSearch(q) {
     const text = String(q == null ? '' : q).trim();
-    if (!text) throw new ApiError('先输入书名、作者或 ISBN', 400, 'VALIDATION');
+    if (!text) throw new ApiError(copy('api.validation.bookSearch', 'Enter a book title, author, or ISBN'), 400, 'VALIDATION');
 
     const url = baseUrl() + '/api/book?q=' + encodeURIComponent(text);
     const ctrl = new AbortController();

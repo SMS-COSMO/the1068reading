@@ -1,448 +1,194 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>try{if(localStorage.getItem('rm-theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f8f3e7">
-<meta name="description" content="COSMO 读书月：把书读成一段旅程。推荐一本书、写一段推荐语，浏览大家的推荐、按下共鸣。">
-<meta name="format-detection" content="telephone=no">
+<script>try{if(localStorage.getItem('rm-theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
+<meta name="theme-color" content="#f6f0e4">
+<meta name="description" content="" data-copy-meta="home.meta.description">
 <link rel="canonical" href="https://sms-cosmo.github.io/the1068reading/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="COSMO 读书月">
+<meta property="og:site_name" content="" data-copy-meta="chrome.brand.name">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="COSMO 读书月 · 把书读成一段旅程">
-<meta property="og:description" content="推荐一本书，写一段推荐语——浏览、共鸣、投稿，都在这里。">
+<meta property="og:title" content="" data-copy-meta="home.meta.title">
+<meta property="og:description" content="" data-copy-meta="home.meta.description">
 <meta property="og:url" content="https://sms-cosmo.github.io/the1068reading/">
 <meta property="og:image" content="https://sms-cosmo.github.io/the1068reading/assets/og-cover.png">
-<meta property="og:image:alt" content="COSMO 读书月 · 把书读成一段旅程">
+<meta property="og:image:alt" content="" data-copy-meta="chrome.brand.ogImageAlt">
 <meta name="twitter:card" content="summary_large_image">
-<title>COSMO 读书月 · 把书读成一段旅程</title>
-<link rel="preload" as="font" type="font/woff" href="fonts/noto-serif-sc-Black.woff" crossorigin>
-<link rel="preload" as="font" type="font/woff" href="fonts/noto-sans-sc-Regular.woff" crossorigin>
+<title data-copy-meta="home.meta.title"></title>
+<link rel="icon" type="image/svg+xml" href="assets/brands/logo-light.svg">
+<link rel="preload" as="font" type="font/woff" href="fonts/noto-serif-sc-Regular.woff" crossorigin>
+<link rel="preload" as="font" type="font/woff" href="fonts/noto-serif-sc-Bold.woff" crossorigin>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/books.css">
-<link rel="stylesheet" href="css/page-home.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffffff'/%3E%3Cpath d='M31 20c-5-2.6-10.5-2.6-15-1.6v26c4.5-1 10-1 15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M33 20c5-2.6 10.5-2.6 15-1.6v26c-4.5-1-10-1-15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M32 20v26' stroke='%23ffffff' stroke-width='1.4'/%3E%3C/svg%3E">
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Event","name":"COSMO 读书月","startDate":"2026-11-15","endDate":"2026-12-15","eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode","eventStatus":"https://schema.org/EventScheduled","url":"https://sms-cosmo.github.io/the1068reading/","location":{"@type":"Place","name":"校图书馆"},"description":"把读书月做成一段旅程：一本书是一个停靠点，推荐语是它留下的路标。","organizer":{"@type":"Organization","name":"校图书馆 · 学生会学习部"}}
-</script>
 <link rel="stylesheet" href="css/fx-extra.css">
+<link rel="stylesheet" href="css/page-feed.css">
+<link rel="stylesheet" href="css/page-home.css">
 <link rel="stylesheet" href="css/page-tour.css">
-<link rel="stylesheet" href="css/page-clock.css">
-<link rel="stylesheet" href="css/music.css">
-<script src="js/shell.js"></script>
-<script src="js/powered.js"></script>
-<link rel="stylesheet" href="css/backend.css">
-<script src="js/theme.js" defer></script>
+<script type="application/ld+json" data-copy-jsonld="home.meta.event"></script>
+<script src="js/content.js?v=20261211rm"></script>
 </head>
 <body class="page-home">
-<a class="skip-link" href="#portal">跳到主要内容</a>
+<a class="skip-link" href="#feed" data-copy="home.skip"></a>
 <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
-
 <header class="hud-bar" id="hud">
-  <a class="brand" href="index.html" aria-label="COSMO 读书月 首页">
-    <span class="brand__mark">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-      </svg>
+  <a class="brand" href="index.html" data-copy-attr="aria-label:chrome.brand.home">
+    <span class="brand__mark" aria-hidden="true">
+      <img class="brand__logo brand-img--light" src="assets/brands/logo-light.svg" alt="" width="525" height="89">
+      <img class="brand__logo brand-img--dark" src="assets/brands/logo-dark.svg" alt="" width="525" height="89">
     </span>
     <span class="brand__text">
-      <span class="brand__name"><span class="brand__full">COSMO </span>读书月</span>
-      <span class="brand__sub">reading month · 2026</span>
+      <span class="brand__name"><span class="brand__full" data-copy="chrome.brand.full"></span><span data-copy="chrome.brand.short"></span></span>
+      <span class="brand__sub" data-copy="chrome.brand.sub"></span>
     </span>
   </a>
-  <nav class="nav" aria-label="主导航">
-    <a href="explore.html">推荐</a>
-    <a href="submit.html">投稿</a>
+  <nav class="nav" data-copy-attr="aria-label:chrome.nav.label">
+    <a href="index.html" aria-current="page" data-copy="chrome.nav.home"></a>
+    <a href="#feed" data-copy="home.nav.feed"></a>
+    <a href="submit.html" data-copy="chrome.nav.submit"></a>
   </nav>
   <button type="button" class="auth-btn js-auth js-auth-state">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
-    <span class="js-auth-label">登录</span>
+    <span class="js-auth-label" data-copy="auth.login"></span>
   </button>
 </header>
 
 <main id="main">
-  <!-- ============ 首屏：台灯下摊开的书 ============ -->
-  <section class="hero" id="top">
-    <canvas class="sky" data-sky data-sky-density="0.00016" data-sky-max="240" data-sky-parallax="0.28" aria-hidden="true"></canvas>
-    <div class="hero__nebula" aria-hidden="true"></div>
-    <div class="lamp-pool hero__lamp" aria-hidden="true"></div>
-    <div class="hero__ship ship-layer" aria-hidden="true">
-      <svg viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice">
-        <defs>
-          <linearGradient id="shipGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" class="ship-grad ship-grad--a"/>
-            <stop offset="0.6" class="ship-grad ship-grad--b"/>
-            <stop offset="1" class="ship-grad ship-grad--c"/>
-          </linearGradient>
-        </defs>
-        <path id="heroPath" class="ship-path" d="M-60 620 C 150 580 230 340 440 326 S 730 492 900 358 S 1090 190 1280 250"/>
-        <path id="heroTrail" class="ship-trail" d="M-60 620 C 150 580 230 340 440 326 S 730 492 900 358 S 1090 190 1280 250"/>
-        <g id="heroShip">
-          <circle class="ship-halo" r="14"/>
-          <path class="ship-body" d="M7 0 L-7 4.2 L-4 0 L-7 -4.2 Z"/>
-        </g>
-      </svg>
-    </div>
+  <div class="hero-stage" id="heroStage">
+  <section class="hero" id="hero" data-hero aria-labelledby="heroTitle">
+    <span class="hero__sheet hero__sheet--back" aria-hidden="true"></span>
 
-    <div class="hero__inner wrap">
-      <!-- 章节眉标：单独占一行，不能被右边的书挤到换行 -->
-      <p class="chap hero__kicker" data-reveal><span class="chap__no">01</span>第一章 · 台灯下的书桌</p>
-
-      <!-- 标题：左边是「把书读成 / 一段旅程」，右边就是那本立体的书（手机同排） -->
-      <h1 class="hero__title display">
-        <span class="hero__line">把书读成</span>
-        <span class="hero__line hero__line--accent">一段旅程</span>
+    <div class="hero__type">
+      <p class="hero__kicker" data-copy="home.hero.kicker"></p>
+      <h1 class="hero__title" id="heroTitle" data-copy-attr="aria-label:home.hero.label">
+        <span class="hero__word hero__word--reading" data-copy="home.hero.reading" aria-hidden="true"></span>
+        <span class="hero__word hero__word--month" data-copy="home.hero.month" aria-hidden="true"></span>
+        <span class="hero__seal" aria-hidden="true" data-copy="home.hero.seal"></span>
       </h1>
+      <p class="hero__sub"><span class="hero__cn" data-copy="home.hero.name"></span><span data-copy="home.hero.subtitle"></span></p>
+    </div>
+    <div class="hero__mid" aria-hidden="true"></div>
+    <div class="hero__mid hero__mid--far" aria-hidden="true"></div>
 
-      <!-- 立体书：纯 CSS 3D 立方体（封面 / 封底 / 书脊 / 书口 / 天头 / 地脚），js/book3d.js 只写变量 -->
-      <div class="hero__stage">
-        <div class="book3d" id="book3d" role="button" tabindex="0" data-book3d
-             aria-label="立体的书本模型：按住上下左右拖动或用方向键旋转，轻点或按回车翻开封面">
-          <div class="book3d__scene" data-book-scene aria-hidden="true">
-            <span class="book3d__shadow"></span>
-            <div class="book3d__pivot" data-book-pivot>
-              <div class="book3d__book">
-                <span class="book3d__face book3d__book-back"></span>
-                <span class="book3d__face book3d__fore-edge"></span>
-                <span class="book3d__face book3d__head-edge"></span>
-                <span class="book3d__face book3d__tail-edge"></span>
-                <div class="book3d__face book3d__inner-page">
-                  <span class="book3d__inkmotes">
-                    <span></span><span></span><span></span><span></span><span></span>
-                  </span>
-                </div>
-                <span class="book3d__face book3d__leaf book3d__leaf--b"></span>
-                <span class="book3d__face book3d__leaf book3d__leaf--a"></span>
-                <span class="book3d__face book3d__spine">
-                  <span class="book3d__spine-title">COSMO · 读书月 · 2026</span>
-                </span>
-                <div class="book3d__cover">
-                  <span class="book3d__face book3d__cover-face">
-                    <span class="book3d__cover-rule"></span>
-                    <span class="book3d__cover-kicker">COSMO</span>
-                    <svg class="book3d__cover-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                      <path d="M6 12h12" fill="currentColor"/>
-                    </svg>
-                    <span class="book3d__cover-title">读书月</span>
-                    <span class="book3d__cover-sub">READING MONTH</span>
-                    <span class="book3d__cover-rule book3d__cover-rule--low"></span>
-                    <span class="book3d__cover-year">2026</span>
-                  </span>
-                  <span class="book3d__face book3d__cover-inside">
-                    <span class="book3d__exlibris">EX · LIBRIS</span>
-                    <span class="book3d__exlibris-line"></span>
-                  </span>
-                </div>
+    <div class="hero__bigbook" id="heroBook" aria-hidden="true">
+      <div class="bigbook__scene">
+        <div class="bigbook__body">
+          <span class="bigbook__foreedge"></span>
+          <span class="bigbook__paper bigbook__paper--rest"></span>
+          <div class="bigbook__cover">
+            <div class="bigbook__face bigbook__face--front">
+              <span class="bigbook__stitch"></span>
+              <div class="bigbook__label">
+                <span class="bigbook__cover-text" data-copy="home.hero.cover.bottom"></span>
+                <span class="bigbook__cover-text" data-copy="home.hero.cover.top"></span>
               </div>
+              <span class="bigbook__seal" data-copy="home.hero.cover.seal"></span>
+              <span class="bigbook__edition" data-copy="home.hero.cover.edition"></span>
             </div>
+            <span class="bigbook__paper bigbook__face bigbook__face--back"></span>
           </div>
         </div>
-        <p class="marginalia hero__stage-note" aria-hidden="true"><span class="note--closed">合上的那一本 · 拖动翻看，轻点翻开</span><span class="note--open">翻开的那一页 · 拖动翻看，轻点合上</span></p>
-      </div>
-
-      <!-- 左栏下半：正文、按钮、数据 -->
-      <div class="hero__body">
-        <p class="hero__lede" data-reveal data-reveal-delay="140">
-          每本书都值得被推荐一次。写下你的一句真心话，它会被看见、被共鸣，也会被下一个人翻开。
-        </p>
-        <div class="hero__acts" data-reveal data-reveal-delay="220">
-          <a class="btn btn--primary btn--lg" href="explore.html">
-            开始浏览
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </a>
-          <a class="btn btn--lg" href="submit.html">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-8-8-4Z"/></svg>
-            发布推荐
-          </a>
-        </div>
-        <p class="hero__meta" data-reveal data-reveal-delay="300">
-          <span>活动周期 <b class="num-mono" id="periodText">—</b></span>
-          <span class="divider-dot" aria-hidden="true"></span>
-          <span>已有 <b class="num-mono" id="heroPosts">—</b> 条推荐</span>
-          <span class="divider-dot" aria-hidden="true"></span>
-          <span id="heroClock">正在加载…</span>
-        </p>
       </div>
     </div>
 
-    <a class="hero__scroll" href="#portal">
-      <span class="hero__scroll-line" aria-hidden="true"></span>
-      下滑，翻到目录
-    </a>
-  </section>
-
-  <!-- ============ 数据条：图书馆索引卡 ============ -->
-  <section class="section section--tight stats-sec" aria-label="数据统计">
-    <div class="wrap">
-      <div class="stats-head" data-reveal>
-        <p class="chap"><span class="chap__no">记</span>图书馆索引卡 · 本期记录</p>
-        <p class="marginalia stats-head__note">每本书一张卡：上架数量、共鸣次数、读者与分类。</p>
+    <p class="hero__motto" data-copy-html="home.hero.motto"></p>
+    <span class="hero__slip" aria-hidden="true"></span>
+    <span class="hero__sheet hero__sheet--front" aria-hidden="true"></span>
+    <div class="hero__spread" id="heroSpread" aria-hidden="true">
+      <div class="hero__page hero__page--left">
+        <p class="hero__page-title" data-copy="home.hero.spread.title"></p>
+        <p class="hero__page-byline" data-copy="home.hero.spread.byline"></p>
       </div>
-      <div class="stats" data-reveal>
-        <div class="index-card stat">
-          <span class="index-card__head stat__label">POSTS / 推荐</span>
-          <span class="stat__num num-mono" data-stat="posts">—</span>
-          <span class="stat__desc">通过审核的推荐语</span>
-        </div>
-        <div class="index-card stat">
-          <span class="index-card__head stat__label">RESONANCE / 共鸣</span>
-          <span class="stat__num num-mono" data-stat="likes">—</span>
-          <span class="stat__desc">累计送出共鸣的次数</span>
-        </div>
-        <div class="index-card stat">
-          <span class="index-card__head stat__label">READERS / 读者</span>
-          <span class="stat__num num-mono" data-stat="authors">—</span>
-          <span class="stat__desc">投过稿的同学</span>
-        </div>
-        <div class="index-card stat">
-          <span class="index-card__head stat__label">SHELVES / 分类</span>
-          <span class="stat__num num-mono" data-stat="galaxies">—</span>
-          <span class="stat__desc">按书籍分类划分</span>
-        </div>
+      <div class="hero__page hero__page--right">
+        <p class="hero__page-head" data-copy="home.hero.spread.contents"></p>
+        <ol class="hero__toc">
+          <li data-copy="home.hero.spread.item1"></li>
+          <li data-copy="home.hero.spread.item2"></li>
+          <li data-copy="home.hero.spread.item3"></li>
+        </ol>
       </div>
+      <span class="hero__crease"></span>
     </div>
+    <a class="hero__hint" href="#feed"><span aria-hidden="true" class="hero__hint-line"></span><span data-copy="home.hero.hint"></span></a>
+  </section>
+  <div class="hero-scroll" id="heroScroll" aria-hidden="true"></div>
+  </div>
+
+  <section class="feed" id="feed" data-feed data-feed-embed tabindex="-1" aria-labelledby="feedTitle">
+    <header class="feed__head">
+      <p class="feed__kicker" data-copy="home.feed.kicker"></p>
+      <h2 class="feed__title" id="feedTitle" data-copy="home.feed.title"></h2>
+      <p class="feed__lede" data-copy="home.feed.description"></p>
+    </header>
   </section>
 
-  <!-- ============ 目录：两处入口 ============ -->
-  <section class="section" id="portal">
+  <section class="section home-section" id="prizes" aria-labelledby="prizesTitle">
     <div class="wrap">
-      <header class="sec-head" data-reveal>
+      <header class="sec-head">
         <div>
-          <p class="chap"><span class="chap__no">目</span>目录 · CONTENTS</p>
-          <h2 class="sec-head__title">五个入口，从这一页翻过去</h2>
+          <p class="chap"><span class="chap__no" data-copy="home.shelf.seal"></span><span data-copy="home.shelf.kicker"></span></p>
+          <h2 class="sec-head__title" id="prizesTitle" data-copy="home.shelf.title"></h2>
         </div>
-        <p class="sec-head__desc">想看别人推荐了什么，翻到推荐页；想让自己喜欢的书被更多人看见，翻到投稿页；想玩十五道猜书题，翻到趣味问答；想知道一本书的来历，翻到查书；想看看自己这一届留下了什么，翻到阅读报告。</p>
+        <p class="sec-head__desc" data-copy="home.shelf.description"></p>
       </header>
-      <nav class="toc toc--portal" aria-label="站内目录">
-        <a class="toc__row portal portal--explore" href="explore.html" data-reveal>
-          <span class="toc__no">02</span>
-          <span class="toc__ico" aria-hidden="true">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3.4"/><circle cx="12" cy="12" r="8.6" stroke-dasharray="2 5"/><circle cx="20.4" cy="7.2" r="1.1" fill="currentColor" stroke="none"/></svg>
-          </span>
-          <span class="toc__title">推荐</span>
-          <span class="toc__dots" aria-hidden="true"></span>
-          <span class="toc__page">第 02 页
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </span>
-          <span class="toc__note">展示区 · 最新推荐、分类书架、全部推荐与共鸣榜——点开一条推荐，读别人的推荐语并送出共鸣。</span>
-        </a>
-        <a class="toc__row portal portal--submit" href="submit.html" data-reveal data-reveal-delay="80">
-          <span class="toc__no">03</span>
-          <span class="toc__ico" aria-hidden="true">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-8-8-4Z"/></svg>
-          </span>
-          <span class="toc__title">投稿</span>
-          <span class="toc__dots" aria-hidden="true"></span>
-          <span class="toc__page">第 03 页
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </span>
-          <span class="toc__note">投稿区 · 推荐一本书、写一段推荐语，让它出现在书架上；这里也能看到自己的审核状态和排名。</span>
-        </a>
-        <a class="toc__row portal portal--quiz" href="quiz.html" data-reveal data-reveal-delay="160">
-          <span class="toc__no">04</span>
-          <span class="toc__ico" aria-hidden="true">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8.6"/><path d="M9.7 9.5a2.5 2.5 0 1 1 3.4 2.3c-.8.3-1.1.9-1.1 1.7v.4"/><circle cx="12" cy="17.1" r="1" fill="currentColor" stroke="none"/></svg>
-          </span>
-          <span class="toc__title">趣味问答</span>
-          <span class="toc__dots" aria-hidden="true"></span>
-          <span class="toc__page">第 04 页
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </span>
-          <span class="toc__note">小游戏 · 十五道猜书题，从一句推荐语、一个设定、一段开头里认出那本书。</span>
-        </a>
-        <a class="toc__row portal portal--book" href="book.html" data-reveal data-reveal-delay="240">
-          <span class="toc__no">05</span>
-          <span class="toc__ico" aria-hidden="true">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10.6" cy="10.6" r="5.6"/><path d="M14.8 14.8 20 20"/><path d="M8.4 10.6h4.4M10.6 8.4v4.4"/></svg>
-          </span>
-          <span class="toc__title">查书</span>
-          <span class="toc__dots" aria-hidden="true"></span>
-          <span class="toc__page">第 05 页
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </span>
-          <span class="toc__note">查书区 · 输入书名、作者或 ISBN，先查百度百科的词条摘要；站里收录过的书会同时列出同学写的书评。</span>
-        </a>
-        <a class="toc__row portal portal--report" href="report.html" data-reveal data-reveal-delay="320">
-          <span class="toc__no">06</span>
-          <span class="toc__ico" aria-hidden="true">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="9" r="4.6"/><path d="M9 13.4 7.6 21l4.4-2.4 4.4 2.4-1.4-7.6"/></svg>
-          </span>
-          <span class="toc__title">我的阅读报告</span>
-          <span class="toc__dots" aria-hidden="true"></span>
-          <span class="toc__page">第 06 页
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </span>
-          <span class="toc__note">阅读报告 · 总阅读时长、连续天数、荣耀勋章，一键生成分享图发朋友圈。</span>
-        </a>
-      </nav>
-    </div>
-  </section>
-
-  <!-- ============ 卷首语：一页引文 ============ -->
-  <section class="section section--tight" aria-label="卷首语">
-    <div class="wrap epigraph">
-      <blockquote class="quote-lead epigraph__quote" data-reveal>
-        一本摊开的书，就是一盏亮着的灯。我们只是把灯挪近了一点，看看谁在读，读到哪里。
-        <span class="quote-lead__by">—— 卷首语 · COSMO 读书月</span>
-      </blockquote>
-      <div class="epigraph__desk" aria-hidden="true">
-        <div class="book-stack">
-          <i class="book-stack__item" style="top:0; --rot:-5deg; width:132px; --hue:30"></i>
-          <i class="book-stack__item" style="top:18px; --rot:4deg; width:150px; --hue:200"></i>
-          <i class="book-stack__item" style="top:36px; --rot:-2deg; width:142px; --hue:340"></i>
-          <i class="book-stack__item" style="top:54px; --rot:2.5deg; width:154px; --hue:150"></i>
-        </div>
-        <p class="marginalia epigraph__note">昨晚没读完的那一摞</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ 奖品：书架上的六本书 ============ -->
-  <section class="section" id="prizes">
-    <div class="wrap">
-      <header class="sec-head" data-reveal>
-        <div>
-          <p class="chap"><span class="chap__no">藏</span>书架 · SHELF</p>
-          <h2 class="sec-head__title">书架上立着六本书</h2>
-        </div>
-        <p class="sec-head__desc">这个读书月的奖品都做成了纸上的物件：登船票根、护目镜、提词透卡、乘客牌卡套、标记书签、阅读手册。抽一本下来，旁边就有它的完整说明。</p>
-      </header>
-      <div class="prize-desk" data-reveal>
+      <div class="prize-desk">
         <div class="bookshelf prize-shelf">
-          <ol class="bookshelf__row prizes" id="prizeList" aria-label="奖品书架"></ol>
+          <ol class="bookshelf__row prizes" id="prizeList" data-copy-attr="aria-label:home.shelf.label"></ol>
           <div class="bookshelf__plank" aria-hidden="true"></div>
         </div>
-        <div class="prize-detail sheet sheet--ruled" id="prizeDetail" role="region" aria-label="奖品说明" aria-live="polite" tabindex="0"></div>
+        <div class="prize-detail sheet" id="prizeDetail" role="region" data-copy-attr="aria-label:home.shelf.detailLabel" aria-live="polite"></div>
       </div>
     </div>
   </section>
 
-  <!-- ============ 第六章入口：读到这里，看看自己的那一页 ============ -->
-  <section class="section section--tight" id="report-cta" aria-labelledby="reportCtaTitle">
+  <section class="section home-section" id="flow" aria-labelledby="flowTitle">
     <div class="wrap">
-      <div class="report-cta" data-reveal>
-        <div class="report-cta__seal" aria-hidden="true"><span>六</span></div>
-        <div class="report-cta__main">
-          <p class="chap"><span class="chap__no">06</span>第六章 · 我的阅读报告</p>
-          <h2 class="report-cta__title" id="reportCtaTitle">读到这里，先看看自己的那一页</h2>
-          <p class="report-cta__text">右下角的小钟会记下你的阅读时长；连续天数、荣耀勋章和读过的书都收在第六章里，还能生成一张竖版分享图发朋友圈。</p>
-        </div>
-        <div class="report-cta__acts">
-          <a class="btn btn--primary" href="report.html">打开我的阅读报告</a>
-          <span class="report-cta__hint">先点右下角小钟开始记时</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ 流程：四个章节 ============ -->
-  <section class="section" id="flow">
-    <div class="wrap">
-      <header class="sec-head" data-reveal>
+      <header class="sec-head">
         <div>
-          <p class="chap"><span class="chap__no">程</span>流程 · FOUR CHAPTERS</p>
-          <h2 class="sec-head__title">一条推荐的四步</h2>
+          <p class="chap"><span class="chap__no" data-copy="home.flow.seal"></span><span data-copy="home.flow.kicker"></span></p>
+          <h2 class="sec-head__title" id="flowTitle" data-copy="home.flow.title"></h2>
         </div>
-        <p class="sec-head__desc">从领读者证到上架，一共四章。每一章都写在这样一页横格纸上。</p>
       </header>
       <ol class="flow">
-        <li class="flow__item sheet sheet--ruled" data-reveal>
-          <p class="chap flow__no"><span class="chap__no">01</span>第一步 · 领证</p>
-          <h3 class="flow__title">领一张读者证</h3>
-          <p class="flow__text">用学校账号登录，就能投稿、送出共鸣、查看自己的审核状态。</p>
-          <p class="pagenum flow__page" aria-hidden="true">07</p>
-        </li>
-        <li class="flow__item sheet sheet--ruled" data-reveal data-reveal-delay="70">
-          <p class="chap flow__no"><span class="chap__no">02</span>第二步 · 投稿</p>
-          <h3 class="flow__title">投稿推荐一本书</h3>
-          <p class="flow__text">选一个分类，填书名与推荐语。提交后这条推荐进入待审状态。</p>
-          <p class="pagenum flow__page" aria-hidden="true">09</p>
-        </li>
-        <li class="flow__item sheet sheet--ruled" data-reveal data-reveal-delay="140">
-          <p class="chap flow__no"><span class="chap__no">03</span>第三步 · 上架</p>
-          <h3 class="flow__title">审核后上架</h3>
-          <p class="flow__text">审核通过后，推荐出现在推荐页里；未通过会写明原因，可以改了再投。</p>
-          <p class="pagenum flow__page" aria-hidden="true">11</p>
-        </li>
-        <li class="flow__item sheet sheet--ruled" data-reveal data-reveal-delay="210">
-          <p class="chap flow__no"><span class="chap__no">04</span>第四步 · 共鸣</p>
-          <h3 class="flow__title">共鸣与排名</h3>
-          <p class="flow__text">同学为你的推荐语送出共鸣，共鸣数累计进总榜。排名靠前的推荐能换奖品。</p>
-          <p class="pagenum flow__page" aria-hidden="true">13</p>
-        </li>
+        <li class="flow__item"><span class="flow__no" aria-hidden="true">01</span><h3 class="flow__title" data-copy="home.flow.steps.signIn.title"></h3><p class="flow__text" data-copy="home.flow.steps.signIn.text"></p></li>
+        <li class="flow__item"><span class="flow__no" aria-hidden="true">02</span><h3 class="flow__title" data-copy="home.flow.steps.write.title"></h3><p class="flow__text" data-copy="home.flow.steps.write.text"></p></li>
+        <li class="flow__item"><span class="flow__no" aria-hidden="true">03</span><h3 class="flow__title" data-copy="home.flow.steps.review.title"></h3><p class="flow__text" data-copy="home.flow.steps.review.text"></p></li>
+        <li class="flow__item"><span class="flow__no" aria-hidden="true">04</span><h3 class="flow__title" data-copy="home.flow.steps.like.title"></h3><p class="flow__text" data-copy="home.flow.steps.like.text"></p></li>
       </ol>
     </div>
   </section>
 
-  <!-- ============ 结尾 CTA：藏书票 ============ -->
-  <section class="section section--tight">
+  <section class="section home-section" id="cta" aria-labelledby="ctaTitle">
     <div class="wrap">
-      <div class="rule-orn cta__orn" aria-hidden="true"><span class="rule-orn__mark">第 · 四 · 章 · 完</span></div>
-      <div class="cta exlibris" data-reveal>
-        <span class="ribbon cta__ribbon" style="--hue:38" aria-hidden="true"></span>
-        <p class="exlibris__top">EX LIBRIS · 藏书票</p>
-        <h2 class="cta__title display">现在，说一句你真心想说的话</h2>
-        <span class="exlibris__line" aria-hidden="true"></span>
-        <p class="cta__text">不用写得像书评。哪一页让你停下来、哪句话让你想起某个人，就写那个。</p>
+      <div class="cta exlibris">
+        <p class="exlibris__top" data-copy="home.cta.kicker"></p>
+        <h2 class="cta__title display" id="ctaTitle" data-copy="home.cta.title"></h2>
+        <p class="cta__text" data-copy="home.cta.text"></p>
         <div class="cta__acts">
-          <a class="btn btn--primary btn--lg" href="submit.html">发布一条推荐语</a>
-          <a class="btn btn--lg" href="explore.html">先看看别人写的</a>
+          <a class="btn btn--primary" href="submit.html" data-guide="home-cta" data-copy="home.cta.submit"></a>
+          <a class="btn" href="explore.html" data-copy="home.cta.explore"></a>
         </div>
       </div>
     </div>
   </section>
 </main>
+<footer class="site-foot" data-site-footer></footer>
 
-<footer class="site-foot">
-  <div class="rule-orn site-foot__orn" aria-hidden="true"><span class="rule-orn__mark">书 · 与 · 人</span></div>
-  <div class="site-foot__grid">
-    <div>
-      <p class="site-foot__brand">COSMO 读书月</p>
-      <p class="site-foot__desc">把读书月做成一段旅程：一本书是一个停靠点，推荐语是它留下的路标。校图书馆 · 学生会学习部。</p>
-    </div>
-    <div>
-      <p class="site-foot__title">SITEMAP</p>
-      <div class="site-foot__links">
-        <a href="index.html">首页</a>
-        <a href="explore.html">推荐 · 展示区</a>
-        <a href="submit.html">投稿 · 推荐一本书</a>
-        <a href="quiz.html">趣味问答 · 翻一页</a>
-        <a href="book.html">查书 · 百科词条</a>
-        <a href="report.html">我的阅读报告 · 勋章</a>
-      </div>
-    </div>
-    <div>
-      <p class="site-foot__title">SYSTEM</p>
-      <div class="site-foot__links">
-        <span class="muted tiny">数据来源：COSMO 读书月内容接口</span>
-        <span class="muted tiny">纯静态页面 · 无构建</span>
-        <span class="muted tiny">© <span data-year>2026</span> 校图书馆</span>
-      </div>
-    </div>
-  </div>
-  <div class="site-foot__bottom">
-    <span>MADE FOR READERS · NOT FOR ALGORITHMS</span>
-    <span>校图书馆 · 读书月展台</span>
-  </div>
-  <p class="pagenum site-foot__pagenum" aria-hidden="true">第 01 页 · 卷终</p>
-</footer>
-
-<noscript><div class="noscript">这个站点需要 JavaScript 才能读取推荐数据。请开启后刷新。</div></noscript>
-
-<script src="js/config.js?v=20261205a"></script>
+<template data-site-scripts>
+<script src="js/config.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/site-chrome.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/api.js"></script>
 <script src="js/fx.js"></script>
+<script src="js/hero-book.js"></script>
+<script src="js/feed.js"></script>
 <script src="js/home.js"></script>
-<script src="js/book3d.js" defer></script>
-<script src="js/music.js" defer></script>
-<script src="js/tour.js" defer></script>
-<script src="js/clock.js" defer></script>
+<script src="js/tour.js"></script>
+</template>
 </body>
 </html>

@@ -4,297 +4,217 @@
 <script>try{if(localStorage.getItem('rm-theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f8f3e7">
-<meta name="description" content="COSMO 读书月 · 投稿：选一个分类，填书名与推荐语，提交后进入待审核，审核通过才会出现在推荐页。">
+<meta name="theme-color" content="#f6f0e4">
+<meta name="description" content="" data-copy-meta="submit.seo.description">
 <meta name="format-detection" content="telephone=no">
 <link rel="canonical" href="https://sms-cosmo.github.io/the1068reading/submit.html">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="COSMO 读书月">
+<meta property="og:site_name" content="" data-copy-meta="chrome.brand.name">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="投稿 · COSMO 读书月">
-<meta property="og:description" content="推荐一本书，写一段推荐语——提交后进入待审核，通过即上架。">
+<meta property="og:title" content="" data-copy-meta="submit.seo.title">
+<meta property="og:description" content="" data-copy-meta="submit.seo.description">
 <meta property="og:url" content="https://sms-cosmo.github.io/the1068reading/submit.html">
 <meta property="og:image" content="https://sms-cosmo.github.io/the1068reading/assets/og-cover.png">
-<meta property="og:image:alt" content="COSMO 读书月 · 把书读成一段旅程">
+<meta property="og:image:alt" content="" data-copy-meta="chrome.brand.ogImageAlt">
 <meta name="twitter:card" content="summary_large_image">
-<title>投稿 · COSMO 读书月</title>
-<link rel="preload" as="font" type="font/woff" href="fonts/noto-serif-sc-Black.woff" crossorigin>
-<link rel="preload" as="font" type="font/woff" href="fonts/noto-sans-sc-Regular.woff" crossorigin>
+<title data-copy-meta="submit.seo.title"></title>
+<link rel="preload" as="font" type="font/woff" href="fonts/noto-serif-sc-Bold.woff" crossorigin>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/books.css">
-<link rel="stylesheet" href="css/page-form.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffffff'/%3E%3Cpath d='M31 20c-5-2.6-10.5-2.6-15-1.6v26c4.5-1 10-1 15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M33 20c5-2.6 10.5-2.6 15-1.6v26c-4.5-1-10-1-15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M32 20v26' stroke='%23ffffff' stroke-width='1.4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/music.css">
-<script src="js/shell.js"></script>
-<script src="js/powered.js"></script>
-<link rel="stylesheet" href="css/fx-extra.css">
 <link rel="stylesheet" href="css/page-tour.css">
-<link rel="stylesheet" href="css/page-clock.css">
-<link rel="stylesheet" href="css/backend.css">
-<script src="js/theme.js" defer></script>
+<link rel="stylesheet" href="css/page-form.css">
+<link rel="icon" href="assets/brands/logo-light.svg" type="image/svg+xml">
+<script src="js/content.js?v=20261211rm"></script>
 </head>
 <body class="page-submit">
-<a class="skip-link" href="#main">跳到主要内容</a>
+<a class="skip-link" href="#main" data-copy="shared.skipLink"></a>
 <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
-<canvas class="sky sky--fixed" data-sky data-sky-density="0.00005" data-sky-max="150" data-sky-parallax="0.05" aria-hidden="true"></canvas>
 
 <header class="hud-bar" id="hud">
-  <a class="brand" href="index.html" aria-label="COSMO 读书月 首页">
-    <span class="brand__mark">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-      </svg>
-    </span>
+  <a class="brand" href="index.html" data-copy-attr="aria-label:chrome.brand.home">
+    <span class="brand__mark" aria-hidden="true"></span>
     <span class="brand__text">
-      <span class="brand__name"><span class="brand__full">COSMO </span>读书月</span>
-      <span class="brand__sub">reading month · 2026</span>
+      <span class="brand__name"><span class="brand__full" data-copy="chrome.brand.full"></span><span data-copy="chrome.brand.short"></span></span>
+      <span class="brand__sub" data-copy="chrome.brand.sub"></span>
     </span>
   </a>
-  <nav class="nav" aria-label="主导航">
-    <a href="explore.html">推荐</a>
-    <a href="submit.html" aria-current="page">投稿</a>
+  <nav class="nav" data-copy-attr="aria-label:chrome.nav.label">
+    <a href="index.html" data-copy="chrome.nav.home"></a>
+    <a href="explore.html" data-copy="chrome.nav.explore"></a>
+    <a href="submit.html" aria-current="page" data-copy="chrome.nav.submit"></a>
   </nav>
   <button type="button" class="auth-btn js-auth js-auth-state">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
-    <span class="js-auth-label">登录</span>
+    <span class="js-auth-label" data-copy="auth.login"></span>
   </button>
 </header>
 
-<main id="main" class="pf">
-
-  <!-- ============ 页头 ============ -->
-  <section class="page-head wrap" id="top">
-    <p class="chap"><span class="chap__no">03</span>第三章 · 投稿</p>
-    <h1 class="page-head__title display">把你喜欢的那本书推荐出去</h1>
-    <p class="page-head__lede">
-      选一个分类，写下书名和你的推荐语，提交后先进入待审核；审核通过，它才会出现在推荐页上被所有人看见。
-    </p>
+<main id="main" class="pf" tabindex="-1">
+  <section class="page-head wrap" id="top" aria-labelledby="submitPageTitle">
+    <p class="chap"><span class="chap__no" aria-hidden="true" data-copy="submit.chapter.number"></span><span data-copy="submit.chapter.label"></span></p>
+    <h1 class="page-head__title display" id="submitPageTitle" data-copy="submit.heading"></h1>
+    <p class="page-head__lede" data-copy="submit.intro"></p>
     <div class="page-head__aside">
       <a class="btn btn--ghost" href="explore.html">
-        先去看看推荐页
+        <span data-copy="submit.links.explore"></span>
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
-      <span class="tiny muted">投稿 → 审核 → 上架 · 全流程都在这页完成</span>
     </div>
   </section>
 
-  <!-- ============ 未登录：登录提示 + 登录面板 ============ -->
-  <section class="wrap pf-gate" id="authGate" hidden>
-    <div class="notice notice--warn" role="status">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 4 2.5 20h19L12 4Z"/><path d="M12 10v4M12 17.2v.2"/></svg>
-      <div>
-        <p class="notice__title">还没登录，现在只能看不能投</p>
-        <p>投稿、共鸣和查看审核状态都绑定在你的读者身份上。登录后会自动回到这一页，刚写的内容不会丢。</p>
-      </div>
-    </div>
+  <section class="wrap pf-gate" id="authGate" aria-labelledby="authGateTitle" hidden>
     <div class="sheet sheet--bound pf-gate__panel">
-      <span class="pf-gate__orb" id="gateOrb" aria-hidden="true"></span>
-      <p class="chap"><span class="chap__no">证</span>借阅证 · 还没登录</p>
-      <h2 class="pf-gate__title">投稿和共鸣需要希悦校园账号</h2>
-      <p class="pf-gate__text">
-        用学校账号登录后，就能写推荐语、送出共鸣、看自己的审核状态。登录状态只在这台设备上记着，换设备要重新登录。
-      </p>
+      <p class="chap"><span class="chap__no" aria-hidden="true" data-copy="submit.gate.mark"></span><span data-copy="submit.gate.kicker"></span></p>
+      <h2 class="pf-gate__title" id="authGateTitle" data-copy="submit.gate.title"></h2>
+      <p class="pf-gate__text" data-copy="submit.gate.description"></p>
       <div class="pf-gate__acts">
         <button type="button" class="btn btn--primary js-auth">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
-          用希悦账号登录
+          <span data-copy="submit.gate.login"></span>
         </button>
-        <a class="btn btn--ghost" href="explore.html">只是逛逛推荐页</a>
       </div>
-      <p class="pf-gate__tip">点上面的按钮会跳转到学校账号登录页，登录完成后自动回到这一页继续投稿。</p>
     </div>
   </section>
 
-  <!-- ============ 表单 + 须知 ============ -->
   <section class="section--tight wrap">
     <div class="form-layout">
       <div class="form-main">
-
-        <!-- 投稿表单：稿纸（装订孔 + 横格） -->
         <form id="submitForm" class="sheet sheet--ruled sheet--bound form-card" novalidate aria-labelledby="formTitle">
-          <span class="ribbon" aria-hidden="true"></span>
-          <div class="form-card__head">
-            <p class="chap"><span class="chap__no">稿</span>投稿单 · 请一行一行写</p>
-            <h2 class="form-card__title" id="formTitle">填写一条推荐</h2>
-            <p class="form-card__desc">带 <span class="req-dot">*</span> 的是必填项。分类只能选一个；推荐语请写自己的真实感受，不要复制黏贴书评。</p>
-          </div>
+          <header class="form-card__head">
+            <p class="chap"><span class="chap__no" aria-hidden="true" data-copy="submit.form.mark"></span><span data-copy="submit.form.kicker"></span></p>
+            <h2 class="form-card__title" id="formTitle" data-copy="submit.form.title"></h2>
+            <p class="form-card__desc" data-copy-html="submit.form.description"></p>
+          </header>
 
           <div class="field">
-            <label class="field__label" for="fBook">BOOK TITLE · 书名 <em>* 必填</em></label>
-            <input class="input" id="fBook" name="book" type="text" maxlength="60" placeholder="例：三体" autocomplete="off" enterkeyhint="next">
+            <label class="field__label" for="fBook"><span data-copy="submit.fields.book.label"></span><em data-copy="submit.fields.required" aria-hidden="true"></em></label>
+            <input class="input" id="fBook" name="book" type="text" maxlength="60" autocomplete="off" enterkeyhint="next" required data-copy-attr="placeholder:submit.fields.book.placeholder">
           </div>
 
           <div class="field-row">
             <div class="field">
-              <label class="field__label" for="fAuthor">AUTHOR · 作者 <em>* 必填</em></label>
-              <input class="input" id="fAuthor" name="author" type="text" maxlength="40" placeholder="例：刘慈欣" autocomplete="off" enterkeyhint="next">
+              <label class="field__label" for="fAuthor"><span data-copy="submit.fields.author.label"></span><em data-copy="submit.fields.required" aria-hidden="true"></em></label>
+              <input class="input" id="fAuthor" name="author" type="text" maxlength="40" autocomplete="off" enterkeyhint="next" required data-copy-attr="placeholder:submit.fields.author.placeholder">
             </div>
             <div class="field">
-              <label class="field__label" for="fPublisher">PRESS · 出版社 <em>* 必填</em></label>
-              <input class="input" id="fPublisher" name="publisher" type="text" maxlength="40" placeholder="例：重庆出版社" autocomplete="off" enterkeyhint="next">
+              <label class="field__label" for="fPublisher"><span data-copy="submit.fields.publisher.label"></span><em data-copy="submit.fields.required" aria-hidden="true"></em></label>
+              <input class="input" id="fPublisher" name="publisher" type="text" maxlength="40" autocomplete="off" enterkeyhint="next" required data-copy-attr="placeholder:submit.fields.publisher.placeholder">
             </div>
           </div>
 
           <div class="field">
-            <label class="field__label" for="fIsbn">ISBN · 书号 <em>选填</em></label>
-            <input class="input" id="fIsbn" name="isbn" type="text" inputmode="numeric" maxlength="20" placeholder="13 位数字，不填也可以" autocomplete="off" enterkeyhint="next">
-            <p class="field__hint">有值时会做一次弱校验：10 位（旧版）或 13 位（新版）数字，允许空格和连字符。</p>
+            <label class="field__label" for="fIsbn"><span data-copy="submit.fields.isbn.label"></span><em data-copy="submit.fields.optional"></em></label>
+            <input class="input" id="fIsbn" name="isbn" type="text" inputmode="numeric" maxlength="20" autocomplete="off" enterkeyhint="next" aria-describedby="isbnHint" data-copy-attr="placeholder:submit.fields.isbn.placeholder">
+            <p class="field__hint" id="isbnHint" data-copy="submit.fields.isbn.hint"></p>
           </div>
 
           <div class="field">
-            <span class="field__label" id="galaxyLabel">CATEGORY · 分类 <em>* 只能选一个</em></span>
+            <span class="field__label" id="galaxyLabel"><span data-copy="submit.fields.category.label"></span><em data-copy="submit.fields.category.constraint"></em></span>
             <div class="galaxy-picker" id="galaxyPicker" role="group" aria-labelledby="galaxyLabel"></div>
-            <p class="field__hint">八个分类对应后端预设的书籍分类（小说 / 散文 / 传记 / 历史 / 科普 / 哲学 / 社科 / 其他），一本书只能归入其中一个。</p>
           </div>
 
           <div class="field">
-            <label class="field__label" for="fTitle">HEADLINE · 推荐语标题 <em>4–40 字</em></label>
-            <input class="input" id="fTitle" name="title" type="text" maxlength="40" placeholder="例：读《三体》的那个下午，我忘了时间" autocomplete="off" enterkeyhint="next">
-            <p class="counter" id="titleCounter" aria-live="off">0 / 40</p>
+            <span class="field__label" id="tagPickerLabel"><span data-copy="submit.fields.tags.label"></span><em data-copy="submit.fields.tags.constraint"></em></span>
+            <div class="tag-picker" id="tagPicker" role="group" aria-labelledby="tagPickerLabel" aria-describedby="tagPickerHint"></div>
+            <p class="field__hint" id="tagPickerHint" aria-live="polite" aria-atomic="true"></p>
           </div>
 
           <div class="field">
-            <label class="field__label" for="fBody">SIGNAL · 推荐语正文 <em>20–800 字</em></label>
-            <textarea class="textarea" id="fBody" name="content" maxlength="800" rows="7" placeholder="不用写得像书评。哪一页让你停下来、哪句话让你想起某个人，就写那个。"></textarea>
+            <label class="field__label" for="fTitle"><span data-copy="submit.fields.title.label"></span><em data-copy="submit.fields.title.constraint"></em></label>
+            <input class="input" id="fTitle" name="title" type="text" minlength="4" maxlength="40" autocomplete="off" enterkeyhint="next" aria-describedby="titleCounter" required data-copy-attr="placeholder:submit.fields.title.placeholder">
+            <p class="counter" id="titleCounter"></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="fBody"><span data-copy="submit.fields.body.label"></span><em data-copy="submit.fields.body.constraint"></em></label>
+            <textarea class="textarea" id="fBody" name="content" minlength="20" maxlength="800" rows="7" aria-describedby="bodyHint bodyCounter" required data-copy-attr="placeholder:submit.fields.body.placeholder"></textarea>
             <div class="field__foot">
-              <p class="field__hint" id="bodyHint">至少 20 字才能提交</p>
-              <p class="counter" id="bodyCounter" aria-live="off">0 / 800</p>
+              <p class="field__hint" id="bodyHint"></p>
+              <p class="counter" id="bodyCounter"></p>
             </div>
           </div>
 
           <div class="form-acts">
             <button type="submit" class="btn btn--primary btn--lg" id="submitBtn" disabled>
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-8-8-4Z"/></svg>
-              <span id="submitLabel">提交推荐</span>
+              <span id="submitLabel" data-copy="submit.form.submit"></span>
             </button>
-            <p class="form-acts__note">提交后进入待审核；未通过会在下方写明原因，改好可以重新投稿。</p>
+            <p class="form-acts__note" data-copy="submit.form.note"></p>
           </div>
         </form>
 
-        <!-- 提交成功态：收稿回执 -->
-        <div class="sheet sheet--ruled success-panel" id="successPanel" hidden aria-live="polite">
-          <span class="stamp stamp--pending success-panel__stamp">待 审</span>
-          <span class="success-panel__orb" id="successOrb" aria-hidden="true"></span>
-          <p class="chap"><span class="chap__no">收</span>收稿回执 · 已登记</p>
-          <h2 class="success-panel__title">已进入待审核</h2>
+        <div class="sheet sheet--ruled success-panel" id="successPanel" hidden>
+          <header class="success-panel__head">
+            <p class="chap"><span class="chap__no" aria-hidden="true" data-copy="submit.success.mark"></span><span data-copy="submit.success.kicker"></span></p>
+            <span class="stamp stamp--pending" aria-hidden="true" data-copy="submit.success.stamp"></span>
+          </header>
+          <h2 class="success-panel__title" id="successTitle" tabindex="-1" data-copy="submit.success.title"></h2>
           <p class="success-panel__book" id="successBook"></p>
-          <p class="success-panel__desc">这篇推荐语会进入待审核队列。通过后它立刻出现在推荐页，被同学共鸣；如果未通过，原因会写进下方「我的投稿」，照着改一版再投就行。</p>
+          <div id="successTags"></div>
+          <p class="success-panel__desc" data-copy="submit.success.description"></p>
           <div class="success-panel__acts">
-            <a class="btn btn--primary" href="#mine">
-              查看我的投稿
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            </a>
-            <a class="btn btn--ghost" href="explore.html">
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15.5A2.5 2.5 0 0 0 16.5 21H6.5"/><path d="M4 5.5V18"/></svg>
-              去推荐页
-            </a>
-            <button type="button" class="btn btn--ghost btn--sm" id="againBtn">再投一篇</button>
+            <a class="btn btn--primary" href="#mine" data-copy="submit.links.mine"></a>
+            <a class="btn btn--ghost" href="explore.html" data-copy="submit.links.explore"></a>
+            <button type="button" class="btn btn--ghost" id="againBtn" data-copy="submit.success.again"></button>
           </div>
         </div>
       </div>
 
-      <!-- 侧栏：投稿须知（夹在书里的便笺） -->
-      <aside class="form-side">
-        <div class="sheet sheet--bound brief-sheet">
-          <p class="chap"><span class="chap__no">附</span>投稿须知 · 交稿前读一遍</p>
-          <h2 class="side-title">投稿须知</h2>
+      <aside class="form-side" aria-labelledby="submitBriefTitle">
+        <div class="sheet brief-sheet">
+          <p class="chap"><span class="chap__no" aria-hidden="true" data-copy="submit.brief.mark"></span><span data-copy="submit.brief.kicker"></span></p>
+          <h2 class="side-title" id="submitBriefTitle" data-copy="submit.brief.title"></h2>
           <ol class="brief-list">
-            <li>
-              <span class="brief-no">01</span>
-              <p><b>审核通过才进展示区。</b>提交后这条推荐先进入待审核，审核通过后才会出现在推荐页里。</p>
-            </li>
-            <li>
-              <span class="brief-no">02</span>
-              <p><b>驳回会写明原因，可以改后重投。</b>原因会显示在下方「我的投稿」里，按原因改一版再提交即可。</p>
-            </li>
-            <li>
-              <span class="brief-no">03</span>
-              <p><b>分类只能选一个。</b>后端只接受预设分类里的一个，选了就不能同时挂两个分类。</p>
-            </li>
-            <li>
-              <span class="brief-no">04</span>
-              <p><b>请勿复制黏贴书评。</b>写你自己读到那儿时的反应：哪一页停下来、哪句话让你想起谁。</p>
-            </li>
+            <li data-copy-html="submit.brief.approval"></li>
+            <li data-copy-html="submit.brief.rejection"></li>
+            <li data-copy-html="submit.brief.category"></li>
+            <li data-copy-html="submit.brief.originality"></li>
           </ol>
-          <div class="rule-orn brief-orn" aria-hidden="true"><span class="rule-orn__mark">书 · 与 · 人</span></div>
-          <p class="brief-foot">长度要求：标题 4–40 字，正文 20–800 字。书名 / 作者 / 出版社必填，ISBN 选填。<br>投稿与共鸣需要希悦校园账号。</p>
         </div>
       </aside>
     </div>
   </section>
 
-  <!-- ============ 我的投稿 ============ -->
-  <section class="section--tight wrap" id="mine">
+  <section class="section--tight wrap" id="mine" aria-labelledby="submitMineTitle">
     <header class="sec-head">
       <div>
-        <p class="chap"><span class="chap__no">卡</span>我的投稿 · 借阅卡</p>
-        <h2 class="sec-head__title">我的投稿</h2>
+        <p class="chap"><span class="chap__no" aria-hidden="true" data-copy="submit.mine.mark"></span><span data-copy="submit.mine.kicker"></span></p>
+        <h2 class="sec-head__title" id="submitMineTitle" data-copy="submit.mine.title"></h2>
       </div>
-      <p class="sec-head__desc">每一篇的审核状态、共鸣数与名次都在这里。驳回的稿子会完整显示原因，改好再投一次。</p>
+      <p class="sec-head__desc" data-copy="submit.mine.intro"></p>
     </header>
     <div class="mine-toolbar">
-      <div class="seg" id="mineTabs" role="tablist" aria-label="筛选我的投稿"></div>
-      <p class="mine-count tiny" id="mineCount">正在读取…</p>
+      <div class="seg" id="mineTabs" role="tablist" data-copy-attr="aria-label:submit.mine.filterLabel"></div>
+      <p class="mine-count tiny" id="mineCount" data-copy="submit.mine.loading"></p>
     </div>
-    <div class="mine-list" id="mineList" aria-live="polite"></div>
+    <div class="mine-list" id="mineList" role="tabpanel" tabindex="0" aria-live="polite"></div>
   </section>
 
-  <!-- ============ 个人位置 ============ -->
   <section class="section--tight wrap" id="me">
-    <div class="me-panel" id="mePanel">
-      <div class="sheet me-loading">
-        <p class="muted tiny">正在读取你的阅读记录…</p>
+    <div id="mePanel">
+      <div class="sheet" role="status">
+        <p class="muted tiny" data-copy="submit.reader.loading"></p>
       </div>
     </div>
   </section>
 
+  <noscript><p class="wrap">Enable JavaScript to submit a recommendation.</p></noscript>
 </main>
 
-<footer class="site-foot">
-  <div class="site-foot__grid">
-    <div>
-      <p class="site-foot__brand">COSMO 读书月</p>
-      <p class="site-foot__desc">把读书月做成一段旅程：一本书是一个停靠点，推荐语是它留下的路标。校图书馆 · 学生会学习部。</p>
-    </div>
-    <div>
-      <p class="site-foot__title">SITEMAP</p>
-      <div class="site-foot__links">
-        <a href="index.html">首页</a>
-        <a href="explore.html">推荐 · 展示区</a>
-        <a href="submit.html">投稿 · 推荐一本书</a>
-        <a href="quiz.html">趣味问答 · 翻一页</a>
-        <a href="book.html">查书 · 百科词条</a>
-        <a href="report.html">我的阅读报告 · 勋章</a>
-      </div>
-    </div>
-    <div>
-      <p class="site-foot__title">SYSTEM</p>
-      <div class="site-foot__links">
-        <span class="muted tiny">数据来源：COSMO 读书月内容接口</span>
-        <span class="muted tiny">纯静态页面 · 无构建</span>
-        <span class="muted tiny">© <span data-year>2026</span> 校图书馆</span>
-      </div>
-    </div>
-  </div>
-  <div class="site-foot__bottom">
-    <span>MADE FOR READERS · NOT FOR ALGORITHMS</span>
-    <span>校图书馆 · 读书月展台</span>
-  </div>
-</footer>
+<footer class="site-foot" data-site-footer></footer>
 
-<noscript><div class="noscript">这个站点需要 JavaScript 才能读取推荐数据。请开启后刷新。</div></noscript>
-
-<script src="js/config.js?v=20261205a"></script>
+<template data-site-scripts>
+<script src="js/config.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/site-chrome.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/api.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/submit.js"></script>
-<script src="js/tour.js" defer></script>
-<script src="js/clock.js" defer></script>
-<script src="js/music.js" defer></script>
+<script src="js/tour.js"></script>
+</template>
 </body>
 </html>

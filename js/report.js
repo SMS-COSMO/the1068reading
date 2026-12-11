@@ -1,26 +1,21 @@
 /* ==========================================================================
- * report.js —— 第六章 · 我的阅读报告（需求 8：生成导出分享图到朋友圈）
+ * report.js —— 第六章 · 我的阅读报告（精简版）
  *
- * 这页只做三件事：
- *   1) 把本机真实记录汇总出来（不联网、不读别人的数据、失败了也不空屏）；
- *   2) 按真实数据算 7 枚勋章（已获得亮 / 未获得灰 + 进度提示）；
- *   3) 用 <canvas> 画一张 750×1334 的竖版分享图，能保存、能复制文案、
- *      能用 navigator.share 直接分享；微信内置浏览器里提示「长按图片保存」。
+ * 这一版不再有阅读时钟，也不再统计「阅读时长 / 连续天数」——那些数据随
+ * clock.js 一起删掉了。现在只做三件事：
+ *   1) 基于「本机已登录身份」的投稿记录，汇总投稿数 / 获得共鸣 / 收到评论；
+ *   2) 用这些真实数据算 7 枚「入选勋章」（已获得亮 / 未获得灰 + 进度）；
+ *   3) 用 <canvas> 画一张 750×1334 的竖版分享图，只放摘要数据，不编造时长。
  *
- * 数据来源（全部 localStorage，取不到就当 0，不报错）：
- *   rm-reading-time  { days:{'YYYY-MM-DD':秒}, total:秒, sessions:n }  ← js/clock.js 写
- *   rm-footprint-v1  { galaxies:[分类 id…], late:0|1 }                 ← js/clock.js 写
- *   rm-quiz-v2       { emoji:{best…}, fill:{best…} }                   ← js/quiz.js 写
- *   rm-mine          我投稿过的 id 列表                                 ← js/api.js 写
- *   「读过的书」目前没有可用的接口数据来源，统一展示空态，不编造任何书目。
+ * 数据来源（不新增任何接口）：
+ *   RM.api.myPosts()  →  Post[]（本机登录身份下的投稿，含 likeCount / commentCount）
+ *   拿不到（未登录 / 后端不可达）就显示空态，绝不编造数字。
  *
+ * 「读过的书」需要本机打卡记录，clock.js 删除后已没有这份数据，因此整块省略。
  * 没有第三方库、没有外链图片；图案全部是 canvas 画的。
- * 外壳（js/shell.js）的 iframe 里跑，所以开头照页面脚本的约定 early-return。
  * ========================================================================== */
 (function () {
   'use strict';
-
-  if (window.__RM_SHELL_TOP__) return;
 
   /* ------------------------------------------------------------- 常量 */
   var SHEET_W = 750;
@@ -30,245 +25,156 @@
   var INK_3 = '#746a58';
   var INK_4 = '#9a8f79';
   var PAPER = '#f8f3e7';
-  var PAPER_3 = '#e9e0cb';
   var ROSE = '#a5384f';
   var AMBER = '#94650f';
-  var MINT = '#2b7157';
-  var SITE = 'COSMO 读书月';
-  var DOMAIN = 'sms-cosmo.github.io/the1068reading';
-  var POWERED = 'Powered by yykkxx/DeepSeek v4.1 flash 1017';
-  var TAGLINE = '把书读成一段旅程';
 
   /* ------------------------------------------------------------- 小工具 */
+  var RM = window.RM = window.RM || {};
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  function copy(path, vars) { return typeof RM.copy === 'function' ? RM.copy(path, '', vars) : ''; }
+  function text(path, vars) { return copy('report.' + path, vars); }
+  function emptyValue() { return copy('shared.emptyValue'); }
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
-  function dayKey(d) {
-    var t = d || new Date();
-    return t.getFullYear() + '-' + pad2(t.getMonth() + 1) + '-' + pad2(t.getDate());
-  }
-  function parseDay(k) {
-    var p = String(k).split('-');
-    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-  }
-  function daysBetween(a, b) {
-    return Math.round((parseDay(b) - parseDay(a)) / 86400000);
-  }
-  function readJson(store, key) {
-    var raw = null;
-    try { raw = store.getItem(key); } catch (e) { return null; }
-    if (!raw) return null;
-    try { return JSON.parse(raw); } catch (e) { return null; }
-  }
-  function minutes(sec) { return Math.round((Number(sec) || 0) / 60); }
-  function minutesText(sec) {
-    var m = minutes(sec);
-    if (m < 1) return '0 分钟';
-    if (m < 60) return m + ' 分钟';
-    var h = Math.floor(m / 60);
-    var rest = m % 60;
-    if (h < 100) return h + ' 小时' + (rest ? ' ' + rest + ' 分钟' : '');
-    return h + ' 小时';
-  }
-  function bigTimeText(sec) {
-    var m = minutes(sec);
-    if (m < 60) return String(m) + ' 分钟';
-    var h = m / 60;
-    return (h >= 10 ? Math.round(h) : Math.round(h * 10) / 10) + ' 小时';
+  function n0(v) { var x = Number(v); return isFinite(x) && x > 0 ? Math.floor(x) : 0; }
+
+  /* 勋章规则是业务数据；名称、条件与进度文案来自同一个来源。 */
+  var BADGES = [
+    { id: 'first', stat: 'posts', target: 1 },
+    { id: 'three', stat: 'posts', target: 3 },
+    { id: 'echo', stat: 'likes', target: 10 },
+    { id: 'resonate', stat: 'maxLikes', target: 5 },
+    { id: 'talk', stat: 'comments', target: 1 },
+    { id: 'hot', stat: 'maxLikes', target: 10 },
+    { id: 'shelf', stat: 'bookCount', target: 3 }
+  ];
+
+  function badgeText(badge, key) {
+    return text('badges.items.' + badge.id + '.' + key, { total: badge.target });
   }
 
-  /* ------------------------------------------------------------- 数据汇总 */
-  function collect() {
+  function badgeEarned(badge, stats) {
+    return !!(stats && stats[badge.stat] >= badge.target);
+  }
+
+  function badgeProgress(badge, stats) {
+    if (badgeEarned(badge, stats)) return text('badges.progress.earned');
+    if (!stats || !stats.loggedIn || stats.failed) return emptyValue();
+    var stat = badge.stat === 'bookCount' ? 'books' : badge.stat;
+    return text('badges.progress.' + stat, { current: stats[badge.stat], total: badge.target });
+  }
+
+  var data = null;       /* collect() 的结果 */
+  var sheetBlob = null;  /* 生成好的分享图 blob */
+  var sheetUrl = '';
+
+  /* ------------------------------------------------------------ 数据汇总 */
+  async function collect() {
     var out = {
-      totalSec: 0,
-      days: {},
-      dayCount: 0,
-      maxDaySec: 0,
-      currentStreak: 0,
-      maxStreak: 0,
-      sessions: 0,
-      galaxies: [],
-      late: 0,
-      quizBest: 0,
-      quizRounds: 0,
-      minePosts: 0
+      loggedIn: false,
+      failed: false,
+      posts: 0,
+      likes: 0,
+      comments: 0,
+      maxLikes: 0,
+      maxComments: 0,
+      bookCount: 0,
+      books: [],
+      earnedCount: 0
     };
 
-    /* 阅读时长 */
-    var rt = readJson(window.localStorage, 'rm-reading-time') || {};
-    var days = rt.days && typeof rt.days === 'object' ? rt.days : {};
-    Object.keys(days).forEach(function (k) {
-      var v = Math.max(0, Math.round(Number(days[k]) || 0));
-      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v > 0) out.days[k] = v;
-    });
-    Object.keys(out.days).forEach(function (k) {
-      out.totalSec += out.days[k];
-      out.dayCount += 1;
-      if (out.days[k] > out.maxDaySec) out.maxDaySec = out.days[k];
-    });
-    out.totalSec = Math.max(out.totalSec, Math.max(0, Math.round(Number(rt.total) || 0)));
-    out.sessions = Math.max(0, Math.floor(Number(rt.sessions) || 0));
+    var auth = window.RM && window.RM.auth;
+    out.loggedIn = !!(auth && typeof auth.isLoggedIn === 'function' && auth.isLoggedIn());
 
-    var st = new Streak(out.days);
-    out.currentStreak = st.current;
-    out.maxStreak = st.max;
-
-    /* 足迹（分类 / 夜读） */
-    var foot = readJson(window.localStorage, 'rm-footprint-v1') || {};
-    out.galaxies = Array.isArray(foot.galaxies) ? foot.galaxies.filter(function (x) { return typeof x === 'string'; }) : [];
-    out.late = foot.late ? 1 : 0;
-    if (!out.late) {
-      /* 兜底：只要有 22 点后的记录也算（老数据没写 late） */
-      out.late = 0;
+    if (out.loggedIn && window.RM.api && typeof window.RM.api.myPosts === 'function') {
+      try {
+        var list = await window.RM.api.myPosts();
+        list = Array.isArray(list) ? list : [];
+        var bookSet = {};
+        out.posts = list.length;
+        list.forEach(function (p) {
+          var lk = n0(p && p.likeCount);
+          var cm = n0(p && p.commentCount);
+          out.likes += lk;
+          out.comments += cm;
+          if (lk > out.maxLikes) out.maxLikes = lk;
+          if (cm > out.maxComments) out.maxComments = cm;
+          var bn = p && p.book && p.book.name;
+          if (bn) bookSet[bn] = 1;
+        });
+        out.books = Object.keys(bookSet);
+        out.bookCount = out.books.length;
+      } catch (e) {
+        /* 后端不可达 / 401：显示空态，不报错、不编造 */
+        out.failed = true;
+      }
     }
 
-    /* 问答成绩 */
-    var quiz = readJson(window.localStorage, 'rm-quiz-v2') || {};
-    var e = quiz.emoji || {};
-    var f = quiz.fill || {};
-    out.quizBest = Math.max(Number(e.best) || 0, Number(f.best) || 0);
-    out.quizRounds = (Number(e.rounds) || 0) + (Number(f.rounds) || 0);
-
-    /* 我的投稿：api.js 在发布成功后把 id 记进 rm-mine，只统计本机真实记录 */
-    var mineIds = readJson(window.localStorage, 'rm-mine');
-    if (!Array.isArray(mineIds)) mineIds = [];
-    out.minePosts = mineIds.filter(function (id) { return id != null; }).length;
+    if (out.loggedIn && (!RM.api || typeof RM.api.myPosts !== 'function')) out.failed = true;
+    out.earnedCount = BADGES.filter(function (b) { return badgeEarned(b, out); }).length;
     return out;
   }
 
-  /* 连续天数：current = 从今天（今天没读就从昨天）往前数；max = 历史最长 */
-  function Streak(days) {
-    var self = this;
-    var keys = Object.keys(days || {}).filter(function (k) { return days[k] > 0; }).sort();
-    var max = 0, run = 0, prev = null;
-    keys.forEach(function (k) {
-      if (prev && daysBetween(prev, k) === 1) run += 1;
-      else run = 1;
-      if (run > max) max = run;
-      prev = k;
-    });
-    var cur = 0;
-    var d = new Date();
-    d.setHours(12, 0, 0, 0);
-    if (!(days || {})[dayKey(d)]) d.setDate(d.getDate() - 1);
-    for (var i = 0; i < 400; i++) {
-      if (!(days || {})[dayKey(d)]) break;
-      cur += 1;
-      d.setDate(d.getDate() - 1);
-    }
-    self.max = max;
-    self.current = cur;
-  }
-
-  /* --------------------------------------------------------------- 勋章 */
-  /* 7 枚，条件写死在下面，全部用「本机真实数据」判断 */
-  var BADGES = [
-    {
-      id: 'first', mark: '初', name: '初次翻开',
-      cond: '用阅读时钟记下第一段阅读',
-      earned: function (d) { return d.totalSec > 0; },
-      prog: function (d) { return d.totalSec > 0 ? '已记下 ' + minutesText(d.totalSec) : '还没用过右下角的小钟'; },
-      pct: function (d) { return d.totalSec > 0 ? 1 : 0; }
-    },
-    {
-      id: 'night', mark: '夜', name: '夜读人',
-      cond: '22 点以后读过书',
-      earned: function (d) { return !!d.late; },
-      prog: function (d) { return d.late ? '夜里也翻过页' : '今晚 22 点后再读一段'; },
-      pct: function (d) { return d.late ? 1 : 0; }
-    },
-    {
-      id: 'week', mark: '七', name: '七日不辍',
-      cond: '连续 7 天都有阅读记录',
-      earned: function (d) { return d.maxStreak >= 7; },
-      prog: function (d) { return '当前连续 ' + d.currentStreak + ' / 7 天'; },
-      pct: function (d) { return Math.min(1, d.currentStreak / 7); }
-    },
-    {
-      id: 'slow', mark: '慢', name: '满页慢读',
-      cond: '单日累计读满 30 分钟',
-      earned: function (d) { return d.maxDaySec >= 1800; },
-      prog: function (d) { return '单日最长 ' + Math.min(30, minutes(d.maxDaySec)) + ' / 30 分钟'; },
-      pct: function (d) { return Math.min(1, d.maxDaySec / 1800); }
-    },
-    {
-      id: 'critic', mark: '评', name: '书评家',
-      cond: '投过至少一条推荐语',
-      earned: function (d) { return d.minePosts >= 1; },
-      prog: function (d) {
-        if (!d.minePosts) return '还没投过稿';
-        return '已投 ' + d.minePosts + ' 条';
-      },
-      pct: function (d) { return d.minePosts >= 1 ? 1 : 0; }
-    },
-    {
-      id: 'quiz', mark: '答', name: '十五题全对',
-      cond: '趣味问答一轮 15 题全部答对',
-      earned: function (d) { return d.quizBest >= 15; },
-      prog: function (d) { return '最高 ' + d.quizBest + ' / 15 题'; },
-      pct: function (d) { return Math.min(1, d.quizBest / 15); }
-    },
-    {
-      id: 'roam', mark: '逛', name: '逛遍分类',
-      cond: '逛过 3 个不同的分类',
-      earned: function (d) { return d.galaxies.length >= 3; },
-      prog: function (d) { return '逛过 ' + d.galaxies.length + ' / 3 个分类'; },
-      pct: function (d) { return Math.min(1, d.galaxies.length / 3); }
-    }
-  ];
-
-  var data = null;      /* collect() 的结果 */
-  var sheetBlob = null; /* 生成好的分享图 blob */
-  var sheetUrl = '';
-
   /* ------------------------------------------------------------ 页面渲染 */
-  function renderAll() {
-    data = collect();
-
-    /* 页头日期 */
+  function renderHeading() {
     var now = new Date();
     var dateEl = $('[data-rp-date]');
-    if (dateEl) dateEl.textContent = now.getFullYear() + ' 年 ' + (now.getMonth() + 1) + ' 月 ' + now.getDate() + ' 日';
+    if (dateEl) dateEl.textContent = text('head.date', {
+      year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate()
+    });
     var rangeEl = $('[data-rp-range]');
-    var act = (window.RM && window.RM.ACTIVITY) || null;
+    var act = RM.ACTIVITY;
     if (rangeEl) {
-      rangeEl.textContent = act && act.start && act.end
-        ? '活动周期 ' + act.start.replace(/-/g, '.') + ' – ' + act.end.replace(/-/g, '.')
-        : '本机记录';
+      rangeEl.textContent = act && act.start && act.end ? text('head.activity', {
+        start: act.start.replace(/-/g, '.'), end: act.end.replace(/-/g, '.')
+      }) : '';
+      rangeEl.hidden = !rangeEl.textContent;
     }
+    var unit = $('[data-stat-unit="badges"]');
+    if (unit) unit.textContent = text('stats.unit', { total: BADGES.length });
+  }
 
+  var request = 0;
+  function loadStats() {
+    var current = ++request;
+    data = null;
+    clearSheet();
     renderStats();
-    renderBadges();
-    renderShelf();
+    renderBadges(null);
+    updateShareHint();
+    collect().then(function (result) {
+      if (current !== request) return;
+      data = result;
+      renderStats();
+      renderBadges(data);
+      updateShareHint();
+    });
+  }
+
+  function hasStats() {
+    return !!(data && data.loggedIn && !data.failed);
   }
 
   function renderStats() {
-    var totalEl = $('[data-stat="total"]');
-    if (totalEl) totalEl.textContent = bigTimeText(data.totalSec);
-    var noteTotal = $('[data-stat-note="total"]');
-    if (noteTotal) {
-      noteTotal.textContent = data.dayCount
-        ? '共 ' + data.dayCount + ' 天有记录 · 记时 ' + data.sessions + ' 次'
-        : '用右下角小钟记时';
-    }
-    var streakEl = $('[data-stat="streak"]');
-    if (streakEl) streakEl.textContent = String(data.currentStreak);
-    var maxEl = $('[data-stat="maxstreak"]');
-    if (maxEl) maxEl.textContent = String(data.maxStreak);
-
-    var earned = BADGES.filter(function (b) { return b.earned(data); }).length;
-    var bEl = $('[data-stat="badges"]');
-    if (bEl) bEl.textContent = String(earned);
-    var bNote = $('[data-stat-note="badges"]');
-    if (bNote) bNote.textContent = earned === BADGES.length ? '七枚都亮了，了不起' : '亮着的是已经拿到的';
-    data.earnedCount = earned;
+    var ready = hasStats();
+    ['posts', 'likes', 'comments', 'badges'].forEach(function (key) {
+      var value = $('[data-stat="' + key + '"]');
+      var note = $('[data-stat-note="' + key + '"]');
+      if (value) value.textContent = ready ? String(key === 'badges' ? data.earnedCount : data[key]) : emptyValue();
+      if (!note) return;
+      if (!data) note.textContent = '';
+      else if (!data.loggedIn) note.textContent = text('stats.notes.login');
+      else if (data.failed) note.textContent = text('stats.notes.unavailable');
+      else if (key === 'badges' && data.earnedCount === BADGES.length) note.textContent = text('stats.notes.complete');
+      else note.textContent = text('stats.notes.' + key);
+    });
   }
 
-  function renderBadges() {
+  function renderBadges(d) {
     var host = $('[data-badges]');
     if (!host) return;
     host.textContent = '';
     BADGES.forEach(function (b) {
-      var on = b.earned(data);
+      var on = badgeEarned(b, d);
       var card = document.createElement('article');
       card.className = 'rp-badge ' + (on ? 'is-earned' : 'is-locked');
       card.setAttribute('role', 'listitem');
@@ -279,33 +185,32 @@
       seal.setAttribute('aria-hidden', 'true');
       var mark = document.createElement('span');
       mark.className = 'rp-badge__mark';
-      mark.textContent = b.mark;
+      mark.textContent = badgeText(b, 'mark');
       seal.appendChild(mark);
       card.appendChild(seal);
 
       var name = document.createElement('h3');
       name.className = 'rp-badge__name';
-      name.textContent = b.name;
+      name.textContent = badgeText(b, 'name');
       card.appendChild(name);
 
       var cond = document.createElement('p');
       cond.className = 'rp-badge__cond';
-      cond.textContent = b.cond;
+      cond.textContent = badgeText(b, 'condition');
       card.appendChild(cond);
 
       var prog = document.createElement('p');
       prog.className = 'rp-badge__prog';
-      /* 已获得的章不再念进度（「已获得 · 当前连续 8 / 7 天」这种读起来别扭），
-       * 只留一句「已获得」；没拿到的才写还差多少。 */
-      prog.textContent = on ? '已获得' : b.prog(data);
+      prog.textContent = badgeProgress(b, d);
       card.appendChild(prog);
 
       var track = document.createElement('div');
       track.className = 'rp-badge__track';
       track.setAttribute('aria-hidden', 'true');
       var fill = document.createElement('span');
+      var progress = d && !d.failed ? n0(d[b.stat]) / b.target : 0;
       fill.className = 'rp-badge__fill';
-      fill.style.width = Math.round(Math.max(0, Math.min(1, b.pct(data))) * 100) + '%';
+      fill.style.width = Math.round(Math.min(1, progress) * 100) + '%';
       track.appendChild(fill);
       card.appendChild(track);
 
@@ -313,25 +218,23 @@
     });
   }
 
-  function renderShelf() {
-    var host = $('[data-shelf]');
-    var empty = $('[data-shelf-empty]');
-    var note = $('[data-books-note]');
-    if (host) host.textContent = '';
-    if (empty) empty.hidden = false;
-    if (note) note.textContent = '翻过的书会记在这台设备上。';
+  function updateShareHint() {
+    var blocked = !data || data.failed;
+    ['make', 'copy', 'share'].forEach(function (action) {
+      var button = $('[data-act="' + action + '"]');
+      if (button) button.disabled = blocked;
+    });
+    if (!data) setHint(text('share.loading'));
+    else if (data.failed) setHint(text('share.unavailable'), true);
+    else setHint(text(data.loggedIn ? 'share.hint' : 'share.login'));
   }
 
   /* ======================================================================
-   * 分享图：750 × 1334 的竖版纸页
+   * 分享图：750 × 1334 的竖版纸页，只放摘要数据
    * ==================================================================== */
-  var SERIF = '"Noto Serif SC", "Songti SC", "Source Han Serif SC", serif';
-  var SANS = '"Noto Sans SC", -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  var SERIF = '"RM Serif", "Songti SC", "Source Han Serif SC", serif';
+  var SANS = '"RM Sans", -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
   var MONO = 'ui-monospace, "SFMono-Regular", Menlo, "Roboto Mono", monospace';
-
-  function sheetFont(ctx) {
-    ctx.textBaseline = 'alphabetic';
-  }
 
   /* 手动字距：老 WebView 没有 ctx.letterSpacing，就逐字画 */
   function spaced(ctx, text, x, y, gap) {
@@ -351,41 +254,18 @@
     }
   }
 
-  function wrap(ctx, text, x, y, maxW, lineH, limit) {
-    var chars = String(text || '').split('');
-    var line = '';
-    var lines = [];
-    chars.forEach(function (ch) {
-      var test = line + ch;
-      if (ctx.measureText(test).width > maxW && line) {
-        lines.push(line);
-        line = ch;
-      } else {
-        line = test;
-      }
-    });
-    if (line) lines.push(line);
-    var n = 0;
-    lines.forEach(function (ln) {
-      if (limit && n >= limit) return;
-      ctx.fillText(ln, x, y + n * lineH);
-      n += 1;
-    });
-    return y + n * lineH;
-  }
-
-  function drawSheet(ctx) {
+  function drawSheet(ctx, d) {
     var W = SHEET_W, H = SHEET_H;
     var M = 56;
-    var i, y;
+    var y;
 
-    sheetFont(ctx);
+    ctx.textBaseline = 'alphabetic';
 
     /* ---- 纸底 ---- */
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, W, H);
 
-    /* 台灯暖光：顶部一圈非常淡的琥珀 */
+    /* 台灯暖光 */
     var lamp = ctx.createRadialGradient(W / 2, -120, 60, W / 2, -120, 760);
     lamp.addColorStop(0, 'rgba(255, 210, 140, 0.55)');
     lamp.addColorStop(0.55, 'rgba(255, 214, 150, 0.16)');
@@ -403,7 +283,7 @@
       ctx.stroke();
     }
 
-    /* 纸边：一圈很淡的墨线，像一页纸的裁口 */
+    /* 纸边 */
     ctx.strokeStyle = 'rgba(72, 58, 36, 0.16)';
     ctx.lineWidth = 1;
     ctx.strokeRect(28.5, 28.5, W - 57, H - 57);
@@ -411,13 +291,12 @@
     /* ---- 页眉 ---- */
     ctx.fillStyle = INK_4;
     ctx.font = '400 19px ' + MONO;
-    spaced(ctx, 'COSMO READING MONTH · 2026', M, 106, 2.4);
+    spaced(ctx, text('canvas.brand'), M, 106, 2.4);
 
     ctx.fillStyle = AMBER;
     ctx.font = '700 21px ' + SERIF;
-    ctx.fillText('第六章 · 我的阅读报告', M, 142);
+    ctx.fillText(text('head.chapter'), M, 142, 430);
 
-    /* 日期（右上） */
     var now = new Date();
     var dateStr = now.getFullYear() + '.' + pad2(now.getMonth() + 1) + '.' + pad2(now.getDate());
     ctx.textAlign = 'right';
@@ -429,52 +308,55 @@
     /* ---- 主标题 ---- */
     ctx.fillStyle = INK;
     ctx.font = '900 62px ' + SERIF;
-    ctx.fillText('我的阅读报告', M, 226);
+    ctx.fillText(text('head.title'), M, 226, W - 2 * M);
 
     ctx.fillStyle = INK_3;
     ctx.font = '400 22px ' + SANS;
-    ctx.fillText('这一届读书月，你在纸上留下了什么。', M, 268);
+    ctx.fillText(text('canvas.caption'), M, 268, W - 2 * M);
 
-    /* 分隔：一条墨线 + 中间一枚小字 */
+    /* 分隔 */
     ctx.strokeStyle = 'rgba(72, 58, 36, 0.28)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(M, 300.5);
     ctx.lineTo(W - M, 300.5);
     ctx.stroke();
+    ctx.font = '400 15px ' + SANS;
+    var label = text('canvas.label');
+    var labelW = ctx.measureText(label).width + 24;
     ctx.fillStyle = PAPER;
-    ctx.fillRect(W / 2 - 44, 290, 88, 21);
+    ctx.fillRect((W - labelW) / 2, 290, labelW, 21);
     ctx.fillStyle = INK_4;
-    ctx.font = '400 15px ' + MONO;
     ctx.textAlign = 'center';
-    spaced(ctx, '书 与 人', W / 2, 306, 1);
+    ctx.fillText(label, W / 2, 306);
     ctx.textAlign = 'left';
 
-    /* ---- 三个数字 ---- */
-    var stats = [
-      { v: bigTimeText(data.totalSec), k: '总阅读时长' },
-      { v: data.currentStreak + ' 天', k: '连续阅读' },
-      { v: data.earnedCount + ' / ' + BADGES.length, k: '荣耀勋章' }
-    ];
-    var colW = (W - M * 2) / 3;
+    /* ---- 四个摘要数字 ---- */
+    var stats = ['posts', 'likes', 'comments', 'badges'].map(function (key) {
+      return {
+        k: text('stats.' + key),
+        v: key === 'badges' ? text('stats.count', { current: d.earnedCount, total: BADGES.length }) : String(d[key])
+      };
+    });
+    var colW = (W - M * 2) / 4;
     stats.forEach(function (s, idx) {
       var x = M + colW * idx;
       ctx.fillStyle = INK;
-      ctx.font = '900 44px ' + SERIF;
-      ctx.fillText(s.v, x, 378);
+      ctx.font = '700 40px ' + SERIF;
+      ctx.fillText(s.v, x, 378, colW - 8);
       ctx.fillStyle = INK_4;
-      ctx.font = '400 18px ' + SANS;
-      ctx.fillText(s.k, x, 408);
+      ctx.font = '400 17px ' + SANS;
+      ctx.fillText(s.k, x, 408, colW - 8);
     });
 
     /* ---- 勋章区 ---- */
     ctx.fillStyle = INK;
     ctx.font = '700 27px ' + SERIF;
-    ctx.fillText('荣耀勋章', M, 480);
+    ctx.fillText(text('stats.badges'), M, 480);
     ctx.fillStyle = INK_4;
-    ctx.font = '400 16px ' + MONO;
+    ctx.font = '400 16px ' + SANS;
     ctx.textAlign = 'right';
-    ctx.fillText(data.earnedCount + ' / ' + BADGES.length + ' 已获得', W - M, 480);
+    ctx.fillText(text('badges.earnedCount', { current: d.earnedCount, total: BADGES.length }), W - M, 480);
     ctx.textAlign = 'left';
 
     ctx.strokeStyle = 'rgba(72, 58, 36, 0.18)';
@@ -491,11 +373,10 @@
     BADGES.forEach(function (b, idx) {
       var cx = M + cellW * (idx % cols) + cellW / 2;
       var cy = rowTop + Math.floor(idx / cols) * rowH;
-      var on = b.earned(data);
+      var on = badgeEarned(b, d);
       var color = on ? ROSE : 'rgba(154, 143, 121, 0.55)';
       var R = 40;
 
-      /* 印章：外圈 + 内圈（没拿到的画虚线，像还没盖上去） */
       ctx.save();
       if (!on) ctx.setLineDash([5, 5]);
       ctx.strokeStyle = color;
@@ -514,7 +395,6 @@
       ctx.stroke();
       ctx.restore();
 
-      /* 印泥斑驳（已获得才有） */
       if (on) {
         var blot = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.3, 2, cx - R * 0.25, cy - R * 0.3, R);
         blot.addColorStop(0, 'rgba(165, 56, 79, 0.14)');
@@ -525,113 +405,98 @@
         ctx.fill();
       }
 
-      /* 章里的一个字 */
-      ctx.fillStyle = on ? ROSE : 'rgba(154, 143, 121, 0.75)';
-      ctx.font = (on ? '900 ' : '700 ') + '34px ' + SERIF;
+      ctx.fillStyle = on ? ROSE : INK_4;
+      ctx.font = '700 34px ' + SERIF;
       ctx.textAlign = 'center';
-      ctx.fillText(b.mark, cx, cy + 12);
+      ctx.fillText(badgeText(b, 'mark'), cx, cy + 12, cellW - 6);
 
-      /* 章名 + 进度 */
       ctx.fillStyle = on ? INK : INK_3;
       ctx.font = '700 18px ' + SERIF;
-      ctx.fillText(b.name, cx, cy + 74);
-      ctx.fillStyle = on ? 'rgba(165, 56, 79, 0.85)' : INK_4;
-      ctx.font = '400 13px ' + MONO;
-      var prog = on ? '已获得' : b.prog(data);
-      if (ctx.measureText(prog).width > cellW - 6) {
-        prog = prog.slice(0, 9) + '…';
-      }
-      ctx.fillText(prog, cx, cy + 96);
+      ctx.fillText(badgeText(b, 'name'), cx, cy + 74, cellW - 6);
+      ctx.fillStyle = on ? ROSE : INK_4;
+      ctx.font = '400 14px ' + SANS;
+      ctx.fillText(badgeProgress(b, d), cx, cy + 96, cellW - 6);
       ctx.textAlign = 'left';
     });
 
-    /* ---- 读过的书 ---- */
-    var shelfY = rowTop + rowH * 2 + 18;
+    /* ---- 推荐书目小结 ---- */
+    var sumY = rowTop + rowH * 2 + 18;
     ctx.fillStyle = INK;
     ctx.font = '700 27px ' + SERIF;
-    ctx.fillText('读过的书', M, shelfY);
+    ctx.fillText(text('canvas.summary'), M, sumY);
 
-    var lineY = shelfY + 34;
-    ctx.fillStyle = INK_4;
+    ctx.fillStyle = INK_3;
     ctx.font = '400 17px ' + SANS;
-    ctx.fillText('翻过的书会记在这台设备上。', M, lineY + 8);
+    ctx.fillText(text('canvas.bookCount', { count: d.bookCount }), M, sumY + 34);
 
-    /* ---- 一行足迹（把书和 tagline 之间的空当填上，不留大白） ---- */
-    var footY = 1032;
-    ctx.strokeStyle = 'rgba(72, 58, 36, 0.16)';
-    ctx.beginPath();
-    ctx.moveTo(M, footY - 22.5);
-    ctx.lineTo(W - M, footY - 22.5);
-    ctx.stroke();
-    ctx.fillStyle = INK_4;
-    ctx.font = '400 15px ' + MONO;
-    spaced(ctx,
-      '记时 ' + data.sessions + ' 次 · ' + data.dayCount + ' 天有记录',
-      M, footY + 2, 0.4);
-
-    /* ---- 一句 tagline ---- */
-    var qy = 1096;
-    ctx.strokeStyle = 'rgba(72, 58, 36, 0.2)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(M, qy);
-    ctx.lineTo(W - M, qy);
-    ctx.stroke();
-
-    ctx.fillStyle = INK;
-    ctx.font = '900 30px ' + SERIF;
-    ctx.fillText(TAGLINE, M, qy + 52);
-    ctx.fillStyle = INK_4;
-    ctx.font = '400 15px ' + SANS;
-    ctx.fillText('一本书是一个停靠点，推荐语是它留下的路标。', M, qy + 82);
-
-    /* ---- 页脚（全部留在纸页边框里面，别掉到纸外面） ---- */
+    /* ---- 页脚 ---- */
     ctx.strokeStyle = 'rgba(72, 58, 36, 0.2)';
     ctx.beginPath();
-    ctx.moveTo(M, 1196.5);
-    ctx.lineTo(W - M, 1196.5);
+    ctx.moveTo(M, 1138.5);
+    ctx.lineTo(W - M, 1138.5);
     ctx.stroke();
 
     ctx.fillStyle = INK_2;
-    ctx.font = '400 17px ' + MONO;
-    spaced(ctx, SITE + ' · ' + DOMAIN, M, 1226, 0.6);
+    ctx.font = '700 20px ' + SERIF;
+    ctx.fillText(copy('chrome.brand.name'), M, 1176);
 
-    ctx.fillStyle = INK_4;
+    ctx.font = '400 17px ' + MONO;
+    spaced(ctx, text('canvas.site'), M, 1207, 0.6);
+
+    ctx.fillStyle = INK_3;
     ctx.font = '400 14px ' + MONO;
-    spaced(ctx, POWERED, M, 1252, 0.2);
+    spaced(ctx, copy('chrome.footer.powered'), M, 1241, 0.2);
   }
 
   /* ---------------------------------------------------------- 生成与下载 */
-  function buildSheet() {
-    var canvas = $('[data-sheet]');
-    if (!canvas) return Promise.reject(new Error('没有画布'));
-    canvas.width = SHEET_W;
-    canvas.height = SHEET_H;
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return Promise.reject(new Error('浏览器不支持 canvas'));
+  function releaseSheetUrl() {
+    if (sheetUrl) URL.revokeObjectURL(sheetUrl);
+    sheetUrl = '';
+    sheetBlob = null;
+  }
 
-    var fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+  function clearSheet() {
+    releaseSheetUrl();
+    var fig = $('[data-shot]');
+    var img = $('[data-shot-img]');
+    var canvas = $('[data-sheet]');
+    var save = $('[data-act="save"]');
+    var make = $('[data-act="make"]');
+    if (fig) fig.hidden = true;
+    if (img) img.removeAttribute('src');
+    if (canvas) canvas.width = SHEET_W;
+    if (save) save.disabled = true;
+    if (make) make.textContent = text('share.make');
+  }
+
+  function buildSheet() {
+    if (!hasStats()) return Promise.resolve(false);
+    var snapshot = data;
+    var canvas = $('[data-sheet]');
+    var ctx = canvas && canvas.getContext('2d');
+    if (!ctx) return Promise.reject(new Error('Canvas unavailable'));
+
+    var fonts = document.fonts ? document.fonts.ready : Promise.resolve();
     return fonts.then(function () {
-      drawSheet(ctx);
+      if (data !== snapshot) return false;
+      canvas.width = SHEET_W;
+      canvas.height = SHEET_H;
+      drawSheet(ctx, snapshot);
+      return canvas.toBlob ? new Promise(function (resolve) {
+        canvas.toBlob(resolve, 'image/png');
+      }) : null;
+    }).then(function (blob) {
+      if (data !== snapshot) return false;
+      releaseSheetUrl();
+      if (blob && window.URL && URL.createObjectURL) {
+        sheetBlob = blob;
+        sheetUrl = URL.createObjectURL(blob);
+      }
       var img = $('[data-shot-img]');
       var fig = $('[data-shot]');
-      var url = canvas.toDataURL('image/png');
-      if (img) img.src = url;
+      if (img) img.src = sheetUrl || canvas.toDataURL('image/png');
       if (fig) fig.hidden = false;
-      return new Promise(function (resolve) {
-        if (canvas.toBlob) {
-          canvas.toBlob(function (blob) {
-            if (blob) {
-              if (sheetUrl) URL.revokeObjectURL(sheetUrl);
-              sheetBlob = blob;
-              sheetUrl = URL.createObjectURL(blob);
-            }
-            resolve(true);
-          }, 'image/png');
-        } else {
-          resolve(true);
-        }
-      });
+      return true;
     });
   }
 
@@ -648,50 +513,51 @@
   }
 
   function saveImage() {
-    var canvas = $('[data-sheet]');
-    if (!canvas) return;
-    var doSave = function (href) {
-      var a = document.createElement('a');
-      a.href = href;
-      a.download = fileName();
-      a.rel = 'noopener';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function () { a.remove(); }, 0);
-    };
-    if (sheetUrl) {
-      doSave(sheetUrl);
-      setHint('已保存到「下载」里。微信里保存不了的话，长按上面那张图。', false);
-      return;
-    }
-    if (canvas.toBlob) {
-      canvas.toBlob(function (blob) {
-        if (!blob) { setHint('这张图没生成出来，再点一次「生成分享图」。', true); return; }
-        var url = URL.createObjectURL(blob);
-        doSave(url);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-      }, 'image/png');
-    } else {
-      doSave(canvas.toDataURL('image/png'));
-    }
-    setHint('已保存到「下载」里。微信里保存不了的话，长按上面那张图。', false);
+    if (!hasStats()) return;
+    var fig = $('[data-shot]');
+    var img = $('[data-shot-img]');
+    if (!fig || fig.hidden || !img || !img.src) return;
+    var a = document.createElement('a');
+    a.href = img.src;
+    a.download = fileName();
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setHint(text('share.saveRequested'));
   }
 
   function shareText() {
-    return '我在 COSMO 读书月读了 ' + bigTimeText(data.totalSec) +
-      '，连续 ' + data.currentStreak + ' 天，拿到 ' + data.earnedCount + ' / ' + BADGES.length + ' 枚勋章。' + TAGLINE + ' · ' + DOMAIN;
+    if (!hasStats()) return '';
+    return text('share.message', {
+      posts: data.posts, likes: data.likes, comments: data.comments, earned: data.earnedCount,
+      total: BADGES.length, site: text('canvas.site')
+    });
+  }
+
+  function mayShare() {
+    if (hasStats()) return true;
+    if (data && !data.loggedIn && RM.auth && typeof RM.auth.requireLogin === 'function') {
+      RM.auth.requireLogin({ reason: text('share.login') });
+    }
+    return false;
   }
 
   function copyText() {
-    var text = shareText();
+    if (!mayShare()) return;
+    var message = shareText();
+    var snapshot = data;
     var done = function (ok) {
-      setHint(ok ? '文案已复制，去朋友圈粘贴吧。' : '复制没成功，长按下面这段文字自己选：' + text, !ok);
+      if (data !== snapshot) return;
+      setHint(ok ? text('share.copied') : text('share.copyFailed', { text: message }), !ok);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
+      navigator.clipboard.writeText(message).then(function () { done(true); }, function () {
+        if (data === snapshot) done(fallbackCopy(message));
+      });
       return;
     }
-    done(fallbackCopy(text));
+    done(fallbackCopy(message));
   }
 
   function fallbackCopy(text) {
@@ -722,9 +588,7 @@
       if (sheetBlob && window.File && navigator.canShare) {
         try {
           var file = new File([sheetBlob], fileName(), { type: 'image/png' });
-          if (navigator.canShare({ files: [file] })) {
-            payload.files = [file];
-          }
+          if (navigator.canShare({ files: [file] })) payload.files = [file];
         } catch (e) { /* 老浏览器：只分享文字 */ }
       }
       navigator.share(payload).catch(function () { /* 用户取消，不报错 */ });
@@ -745,17 +609,20 @@
 
     if (make) {
       make.addEventListener('click', function () {
+        if (!data || !data.loggedIn) {
+          if (window.RM.auth && typeof window.RM.auth.requireLogin === 'function') {
+            window.RM.auth.requireLogin({ reason: '登录后才能生成你的专属分享图' });
+          }
+          return;
+        }
         make.disabled = true;
         setHint('正在铺纸、盖印章…');
         buildSheet().then(function () {
           make.disabled = false;
           make.textContent = '重新生成';
           if (save) save.disabled = false;
-          if (isWeChat()) {
-            setHint('长按上面这张图 → 保存图片，再发朋友圈。', false);
-          } else {
-            setHint('生成好了。点「保存图片」下载，或者直接分享。', false);
-          }
+          if (isWeChat()) setHint('长按上面这张图 → 保存图片，再发朋友圈。', false);
+          else setHint('生成好了。点「保存图片」下载，或者直接分享。', false);
         }).catch(function () {
           make.disabled = false;
           setHint('这张图没生成出来，换个浏览器再试试。', true);
@@ -773,11 +640,7 @@
       }
     }
 
-    if (isWeChat()) {
-      setHint('微信里点「生成分享图」，然后长按图片保存，再发朋友圈。', false);
-    } else {
-      setHint('生成后可以保存图片，发到朋友圈。');
-    }
+    updateShareHint();
   }
 
   /* ---------------------------------------------------------------- 启动 */
@@ -788,7 +651,16 @@
     if (window.RM && window.RM.fx && window.RM.fx.reveal) {
       try { window.RM.fx.reveal(document); } catch (e) { /* 忽略 */ }
     }
-    renderAll();
+    /* 登录状态变化后重新汇总 */
+    if (window.RM && window.RM.auth && typeof window.RM.auth.onChange === 'function') {
+      window.RM.auth.onChange(function () {
+        if (!data) return;
+        renderLoading();
+        collect().then(function (d) { data = d; renderStats(); renderBadges(d); updateShareHint(); });
+      });
+    }
+    renderHeading();
+    loadStats();
     bind();
   }
 
@@ -801,14 +673,14 @@
   /* 给自动化测试 / 排障用 */
   window.RM = window.RM || {};
   window.RM.report = {
-    badges: function () { return BADGES.map(function (b) { return { id: b.id, name: b.name, earned: !!b.earned(data || collect()) }; }); },
-    data: function () { return data || collect(); },
+    badges: function () { return BADGES.map(function (b) { return { id: b.id, name: b.name, earned: !!(data && b.earned(data)) }; }); },
+    data: function () { return data || {}; },
     sheetSize: function () { return { width: SHEET_W, height: SHEET_H }; },
     make: buildSheet,
     blob: function () { return sheetBlob; },
     save: saveImage,
     copy: copyText,
     text: shareText,
-    powered: POWERED,
+    powered: function () { return copy('chrome.footer.powered'); },
   };
 })();

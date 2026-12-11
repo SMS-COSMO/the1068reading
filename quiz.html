@@ -5,19 +5,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f8f3e7">
-<meta name="description" content="COSMO 读书月趣味问答：看 Emoji 猜书名、给诗词金句填空。每轮十五题，题库 84 题随机抽，成绩记在本机，还能分享给同学。">
+<meta name="description" content="" data-copy-meta="quiz.seo.description">
 <meta name="format-detection" content="telephone=no">
 <link rel="canonical" href="https://sms-cosmo.github.io/the1068reading/quiz.html">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="COSMO 读书月">
+<meta property="og:site_name" content="" data-copy-meta="chrome.brand.name">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="趣味问答 · COSMO 读书月">
-<meta property="og:description" content="看 Emoji 猜书名，给诗词金句填空。两种玩法，每轮十五题，成绩记在本机。">
+<meta property="og:title" content="" data-copy-meta="quiz.seo.title">
+<meta property="og:description" content="" data-copy-meta="quiz.seo.description">
 <meta property="og:url" content="https://sms-cosmo.github.io/the1068reading/quiz.html">
 <meta property="og:image" content="https://sms-cosmo.github.io/the1068reading/assets/og-cover.png">
-<meta property="og:image:alt" content="COSMO 读书月 · 把书读成一段旅程">
+<meta property="og:image:alt" content="" data-copy-meta="chrome.brand.ogImageAlt">
 <meta name="twitter:card" content="summary_large_image">
-<title>趣味问答 · COSMO 读书月</title>
+<title data-copy-meta="quiz.seo.title"></title>
 <link rel="preload" as="font" type="font/woff" href="fonts/noto-serif-sc-Black.woff" crossorigin>
 <link rel="preload" as="font" type="font/woff" href="fonts/noto-sans-sc-Regular.woff" crossorigin>
 <link rel="stylesheet" href="css/tokens.css">
@@ -25,238 +25,184 @@
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/books.css">
 <link rel="stylesheet" href="css/page-quiz.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffffff'/%3E%3Cpath d='M31 20c-5-2.6-10.5-2.6-15-1.6v26c4.5-1 10-1 15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M33 20c5-2.6 10.5-2.6 15-1.6v26c-4.5-1-10-1-15 1.6V20Z' fill='%23000000'/%3E%3Cpath d='M32 20v26' stroke='%23ffffff' stroke-width='1.4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/music.css">
-<script src="js/shell.js"></script>
-<script src="js/powered.js"></script>
+<link rel="icon" type="image/svg+xml" href="assets/brands/logo-light.svg">
 <link rel="stylesheet" href="css/fx-extra.css">
 <link rel="stylesheet" href="css/page-tour.css">
-<link rel="stylesheet" href="css/page-clock.css">
-<link rel="stylesheet" href="css/backend.css">
-<script src="js/theme.js" defer></script>
+<script src="js/content.js?v=20261211rm"></script>
 </head>
 <body class="page-quiz">
-<a class="skip-link" href="#main">跳到主要内容</a>
+<a class="skip-link" href="#main" data-copy="shared.skipLink"></a>
 <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
 
 <header class="hud-bar" id="hud">
-  <a class="brand" href="index.html" aria-label="COSMO 读书月 首页">
-    <span class="brand__mark">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-      </svg>
-    </span>
-    <span class="brand__text">
-      <span class="brand__name"><span class="brand__full">COSMO </span>读书月</span>
-      <span class="brand__sub">reading month · 2026</span>
+  <a class="brand" href="index.html" data-copy-attr="aria-label:chrome.brand.home">
+    <span class="brand__mark" aria-hidden="true"></span>
+    <span class="brand__text" aria-hidden="true">
+      <span class="brand__name"><span class="brand__full" data-copy="chrome.brand.full"></span><span data-copy="chrome.brand.short"></span></span>
+      <span class="brand__sub" data-copy="chrome.brand.sub"></span>
     </span>
   </a>
-  <nav class="nav" aria-label="主导航">
-    <a href="explore.html">推荐</a>
-    <a href="submit.html">投稿</a>
+  <nav class="nav" data-copy-attr="aria-label:chrome.nav.label">
+    <a href="explore.html" data-copy="chrome.nav.explore"></a>
+    <a href="submit.html" data-copy="chrome.nav.submit"></a>
   </nav>
   <button type="button" class="auth-btn js-auth js-auth-state">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
-    <span class="js-auth-label">登录</span>
+    <span class="js-auth-label" data-copy="auth.login"></span>
   </button>
 </header>
 
 <main id="main" class="qz">
-
-  <!-- ============ 页头 ============ -->
   <section class="page-head wrap" id="top">
-    <p class="chap"><span class="chap__no">04</span>第四章 · 趣味问答</p>
-    <h1 class="page-head__title display">翻一页，猜一本书</h1>
-    <p class="page-head__lede">
-      两种玩法：用一串表情猜书名，给一句诗词补上缺的那几个字。每轮十五题，答对自动翻到下一题，答错会停下来告诉你正确答案；成绩只记在这台设备上。
-    </p>
+    <p class="chap"><span class="chap__no" data-copy="quiz.head.number"></span><span data-copy="quiz.head.chapter"></span></p>
+    <h1 class="page-head__title display" data-copy="quiz.head.title"></h1>
+    <p class="page-head__lede" data-copy="quiz.head.lede"></p>
     <div class="page-head__aside">
       <a class="btn btn--ghost" href="explore.html">
-        先去翻翻推荐页
+        <span data-copy="chrome.nav.explore"></span>
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
-      <span class="tiny muted">题库 <b data-bank>84</b> 题 · 每轮 15 题 · 做错不扣分 · 随时重来</span>
+      <span class="tiny muted"><span data-copy="quiz.head.bank"></span> <b data-bank></b> <span data-copy="quiz.head.round"></span></span>
     </div>
   </section>
 
-  <!-- ============ 玩法切换 + 题目 ============ -->
   <section class="section--tight wrap qz-stage">
-    <div class="qz-tabs" role="group" aria-label="选择玩法">
+    <div class="qz-tabs" role="group" data-copy-attr="aria-label:quiz.modes.label">
       <button class="qz-tab is-on" type="button" data-mode="emoji" aria-pressed="true">
-        <span class="qz-tab__ico" aria-hidden="true">🐣</span>
         <span class="qz-tab__text">
-          <span class="qz-tab__name">Emoji 猜书名</span>
-          <span class="qz-tab__desc">看表情，写书名</span>
+          <span class="qz-tab__name" data-copy="quiz.runtime.modes.emoji"></span>
+          <span class="qz-tab__desc" data-copy="quiz.modes.emoji.description"></span>
         </span>
       </button>
       <button class="qz-tab" type="button" data-mode="fill" aria-pressed="false">
-        <span class="qz-tab__ico" aria-hidden="true">🖋️</span>
         <span class="qz-tab__text">
-          <span class="qz-tab__name">金句填空</span>
-          <span class="qz-tab__desc">补上诗里缺的字</span>
+          <span class="qz-tab__name" data-copy="quiz.runtime.modes.fill"></span>
+          <span class="qz-tab__desc" data-copy="quiz.modes.fill.description"></span>
         </span>
       </button>
     </div>
 
-    <!-- ---------------- 面板一：Emoji 猜书名 ---------------- -->
     <div class="qz-panel" data-panel="emoji">
       <section class="qz-card sheet sheet--ruled" aria-labelledby="emojiTitle">
         <span class="ribbon" aria-hidden="true"></span>
         <div class="qz-card__top">
-          <p class="chap"><span class="chap__no" data-no>01</span><span data-counter>第 1 / 15 题</span></p>
+          <p class="chap"><span class="chap__no" data-no></span><span data-counter></span></p>
           <div class="qz-dots" data-dots aria-hidden="true"></div>
         </div>
-        <h2 class="qz-title" id="emojiTitle">这一串表情，说的是哪本书</h2>
-        <p class="qz-emoji" data-clue aria-hidden="true">🌍🚀🔭</p>
-        <p class="qz-hint" data-hint>提示：正在翻题库…</p>
+        <h2 class="qz-title" id="emojiTitle" data-copy="quiz.modes.emoji.title"></h2>
+        <p class="qz-emoji" data-clue></p>
+        <p class="qz-hint" data-hint data-copy="quiz.loading"></p>
         <form class="qz-form" data-form="emoji" novalidate>
-          <label class="qz-label" for="emojiAnswer">写下你猜的书名或成语，按回车提交</label>
+          <label class="qz-label" for="emojiAnswer" data-copy="quiz.modes.emoji.inputLabel"></label>
           <div class="qz-answerline">
             <input class="input qz-input" id="emojiAnswer" name="answer" type="text"
                    autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
-                   enterkeyhint="send" placeholder="例如：三体">
-            <button class="btn btn--primary qz-submit" type="submit">提交</button>
+                   enterkeyhint="send" data-copy-attr="placeholder:quiz.modes.emoji.placeholder">
+            <button class="btn btn--primary qz-submit" type="submit" data-copy="quiz.submit"></button>
           </div>
         </form>
         <div class="qz-feedbackrow">
           <p class="qz-feedback" data-feedback role="status" aria-live="polite"></p>
-          <button class="btn qz-continue" type="button" data-continue hidden>继续，看下一题</button>
+          <button class="btn qz-continue" type="button" data-continue hidden data-copy="quiz.continue"></button>
         </div>
       </section>
 
       <div class="qz-result exlibris" data-result hidden>
-        <span class="stamp stamp--lg qz-result__stamp" data-stamp aria-hidden="true">优秀</span>
-        <p class="exlibris__top">EX LIBRIS · 本轮成绩</p>
-        <p class="exlibris__name qz-result__score num-mono" data-score>0 / 15</p>
+        <span class="stamp stamp--lg qz-result__stamp" data-stamp aria-hidden="true"></span>
+        <p class="exlibris__top" data-copy="quiz.result.title"></p>
+        <p class="exlibris__name qz-result__score num-mono" data-score></p>
         <span class="exlibris__line" aria-hidden="true"></span>
-        <p class="exlibris__meta" data-meta>—</p>
-        <p class="qz-result__flag" data-record hidden>新纪录 · 破了本机最高分</p>
+        <p class="exlibris__meta" data-meta></p>
+        <p class="qz-result__flag" data-record hidden data-copy="quiz.result.record"></p>
         <div class="qz-result__acts">
-          <button class="btn btn--primary" type="button" data-share>分享成绩</button>
-          <button class="btn" type="button" data-again>再来一轮</button>
+          <button class="btn btn--primary" type="button" data-share data-copy="quiz.result.share"></button>
+          <button class="btn" type="button" data-again data-copy="quiz.result.again"></button>
         </div>
       </div>
     </div>
 
-    <!-- ---------------- 面板二：金句填空 ---------------- -->
     <div class="qz-panel" data-panel="fill" hidden>
       <section class="qz-card sheet sheet--ruled" aria-labelledby="fillTitle">
         <span class="ribbon" aria-hidden="true"></span>
         <div class="qz-card__top">
-          <p class="chap"><span class="chap__no" data-no>01</span><span data-counter>第 1 / 15 题</span></p>
+          <p class="chap"><span class="chap__no" data-no></span><span data-counter></span></p>
           <div class="qz-dots" data-dots aria-hidden="true"></div>
         </div>
-        <h2 class="qz-title" id="fillTitle">这句诗，空的是哪几个字</h2>
-        <p class="qz-verse" data-verse>正在翻题库…</p>
+        <h2 class="qz-title" id="fillTitle" data-copy="quiz.modes.fill.title"></h2>
+        <p class="qz-verse" data-verse data-copy="quiz.loading"></p>
         <p class="qz-source" data-source hidden></p>
-        <div class="qz-options" data-options role="group" aria-label="四个选项"></div>
+        <div class="qz-options" data-options role="group" data-copy-attr="aria-label:quiz.modes.fill.options"></div>
         <div class="qz-feedbackrow">
           <p class="qz-feedback" data-feedback role="status" aria-live="polite"></p>
         </div>
       </section>
 
       <div class="qz-result exlibris" data-result hidden>
-        <span class="stamp stamp--lg qz-result__stamp" data-stamp aria-hidden="true">优秀</span>
-        <p class="exlibris__top">EX LIBRIS · 本轮成绩</p>
-        <p class="exlibris__name qz-result__score num-mono" data-score>0 / 15</p>
+        <span class="stamp stamp--lg qz-result__stamp" data-stamp aria-hidden="true"></span>
+        <p class="exlibris__top" data-copy="quiz.result.title"></p>
+        <p class="exlibris__name qz-result__score num-mono" data-score></p>
         <span class="exlibris__line" aria-hidden="true"></span>
-        <p class="exlibris__meta" data-meta>—</p>
-        <p class="qz-result__flag" data-record hidden>新纪录 · 破了本机最高分</p>
+        <p class="exlibris__meta" data-meta></p>
+        <p class="qz-result__flag" data-record hidden data-copy="quiz.result.record"></p>
         <div class="qz-result__acts">
-          <button class="btn btn--primary" type="button" data-share>分享成绩</button>
-          <button class="btn" type="button" data-again>再来一轮</button>
+          <button class="btn btn--primary" type="button" data-share data-copy="quiz.result.share"></button>
+          <button class="btn" type="button" data-again data-copy="quiz.result.again"></button>
         </div>
       </div>
     </div>
 
-    <!-- ---------------- 记录：图书馆索引卡 ---------------- -->
-    <div class="qz-rail" aria-label="成绩记录">
+    <div class="qz-rail" role="group" data-copy-attr="aria-label:quiz.stats.label">
       <div class="index-card qz-stat">
-        <span class="index-card__head">SCORE / 本轮得分</span>
-        <span class="qz-stat__num num-mono" data-stat="score">0</span>
-        <span class="qz-stat__desc">满分 15 分</span>
+        <span class="index-card__head" data-copy="quiz.stats.score"></span>
+        <span class="qz-stat__num num-mono" data-stat="score"></span>
+        <span class="qz-stat__desc" data-copy="quiz.stats.maxScore"></span>
       </div>
       <div class="index-card qz-stat">
-        <span class="index-card__head" data-stat-head="live">STREAK / 连胜</span>
-        <span class="qz-stat__num num-mono" data-stat="live">0</span>
-        <span class="qz-stat__desc" data-stat-desc="live">连续答对的题数</span>
+        <span class="index-card__head" data-stat-head="live"></span>
+        <span class="qz-stat__num num-mono" data-stat="live"></span>
+        <span class="qz-stat__desc" data-stat-desc="live"></span>
       </div>
       <div class="index-card qz-stat">
-        <span class="index-card__head">BEST / 最高分</span>
-        <span class="qz-stat__num num-mono" data-stat="best">—</span>
-        <span class="qz-stat__desc">记在这台设备上</span>
+        <span class="index-card__head" data-copy="quiz.stats.best"></span>
+        <span class="qz-stat__num num-mono" data-stat="best"></span>
+        <span class="qz-stat__desc" data-copy="quiz.stats.local"></span>
       </div>
       <div class="index-card qz-stat">
-        <span class="index-card__head" data-stat-head="record">RECORD / 最长连胜</span>
-        <span class="qz-stat__num num-mono" data-stat="record">—</span>
-        <span class="qz-stat__desc" data-stat-desc="record">历史最长连续答对</span>
+        <span class="index-card__head" data-stat-head="record"></span>
+        <span class="qz-stat__num num-mono" data-stat="record"></span>
+        <span class="qz-stat__desc" data-stat-desc="record"></span>
       </div>
     </div>
   </section>
 
-  <!-- ============ 玩法说明 ============ -->
-  <section class="section--tight wrap qz-notes">
-    <div class="rule-orn" aria-hidden="true"><span class="rule-orn__mark">玩法 · 两条</span></div>
+  <section class="section--tight wrap qz-notes" aria-labelledby="quizInstructions">
+    <h2 class="rule-orn" id="quizInstructions"><span class="rule-orn__mark" data-copy="quiz.instructions.title"></span></h2>
     <div class="qz-notes__grid">
       <div class="index-card qz-note">
-        <p class="index-card__head">玩法一 / EMOJI</p>
-        <p class="qz-note__text">一串表情就是一个谜面，想到哪本书就写哪本。大小写、空格都不计较；答对了自动翻下一题，答错了就停下来告诉你答案，不催你。</p>
+        <p class="index-card__head" data-copy="quiz.runtime.modes.emoji"></p>
+        <p class="qz-note__text" data-copy="quiz.instructions.emoji"></p>
       </div>
       <div class="index-card qz-note">
-        <p class="index-card__head">玩法二 / FILL</p>
-        <p class="qz-note__text">四选一，从诗里把缺的字挑回来。选对自动翻题，选错会把正确的那一选项圈出来再翻。一轮十五题，题库 84 题随机抽，最后按耗时排个先后。</p>
+        <p class="index-card__head" data-copy="quiz.runtime.modes.fill"></p>
+        <p class="qz-note__text" data-copy="quiz.instructions.fill"></p>
       </div>
     </div>
-    <p class="marginalia qz-notes__fine">
-      题库收的是中外名著、科幻、散文与诗词，答案按通行版本核对。成绩用 <code>localStorage</code> 存在本机浏览器里，换设备不会跟过去，也不会发给任何人。
-    </p>
+    <p class="marginalia qz-notes__fine" data-copy="quiz.instructions.local"></p>
   </section>
 </main>
 
-<footer class="site-foot">
-  <div class="rule-orn site-foot__orn" aria-hidden="true"><span class="rule-orn__mark">书 · 与 · 人</span></div>
-  <div class="site-foot__grid">
-    <div>
-      <p class="site-foot__brand">COSMO 读书月</p>
-      <p class="site-foot__desc">把读书月做成一段旅程：一本书是一个停靠点，推荐语是它留下的路标。校图书馆 · 学生会学习部。</p>
-    </div>
-    <div>
-      <p class="site-foot__title">SITEMAP</p>
-      <div class="site-foot__links">
-        <a href="index.html">首页</a>
-        <a href="explore.html">推荐 · 展示区</a>
-        <a href="submit.html">投稿 · 推荐一本书</a>
-        <a href="quiz.html">趣味问答 · 翻一页</a>
-        <a href="book.html">查书 · 百科词条</a>
-        <a href="report.html">我的阅读报告 · 勋章</a>
-      </div>
-    </div>
-    <div>
-      <p class="site-foot__title">SYSTEM</p>
-      <div class="site-foot__links">
-        <span class="muted tiny">数据来源：COSMO 读书月内容接口</span>
-        <span class="muted tiny">纯静态页面 · 无构建</span>
-        <span class="muted tiny">© <span data-year>2026</span> 校图书馆</span>
-      </div>
-    </div>
-  </div>
-  <div class="site-foot__bottom">
-    <span>MADE FOR READERS · NOT FOR ALGORITHMS</span>
-    <span>校图书馆 · 读书月展台</span>
-  </div>
-  <p class="pagenum site-foot__pagenum" aria-hidden="true">第 04 页 · 问答</p>
-</footer>
+<footer class="site-foot" data-site-footer></footer>
 
-<noscript><div class="noscript">这个站点需要 JavaScript 才能读取推荐数据。请开启后刷新。</div></noscript>
-
-<script src="js/config.js?v=20261205a"></script>
+<template data-site-scripts>
+<script src="js/config.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/site-chrome.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/api.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/quiz.js"></script>
-<script src="js/tour.js" defer></script>
-<script src="js/clock.js" defer></script>
-<script src="js/music.js" defer></script>
+<script src="js/tour.js"></script>
+</template>
 </body>
 </html>

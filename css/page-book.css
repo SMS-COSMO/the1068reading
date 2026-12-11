@@ -1,511 +1,57 @@
-/* ==========================================================================
- * page-book.css —— 第五章 · 查书（book.html）
- *
- * 主题：纸上星光（paper & lamplight）
- *   整页像一张摊开的「借书台」：
- *   - 上面一张检索卡（.bk-find）：横格稿纸 + 目录式搜索行 + 搜索历史纸签；
- *   - 中间是百科词条卡（.bk-hit）：像从百科抄下来的一张索引卡，
- *     词条名 + 摘要 + 「去百科看」外链 + 站内书评数；
- *
- * 规矩（agent.md 7 / 8 / 12）：
- *   - 颜色只走 tokens.css 变量；纸面浅色，没有发光 / 霓虹 / 纯黑阴影；
- *   - hsl(var(--hue) …) 的 L 一律 ≤ 50；
- *   - 移动端优先：360px 起写，桌面增强放 min-width；
- *   - 触屏目标 ≥40px（.btn / .chip 已由 components.css 兜底，本页补搜索行与历史纸签）；
- *   - 输入框 16px（iOS 聚焦不放大）；
- *   - 动效 200–400ms + var(--ease)，prefers-reduced-motion 全兜底；
- *   - 装饰层一律裁剪，不许撑宽页面。
- * ========================================================================== */
+/* 查书：检索台及按索引号排列的词条。 */
+.bk { padding-bottom: clamp(40px, 7vw, 88px); }
+.bk-head { padding-block: calc(var(--hud-h) + clamp(27px, 5vw, 66px)) clamp(22px, 4vw, 42px); }
+.bk-head__lamp { display: none; }
+.bk-head__lede { max-width: 42em; margin-top: 14px; color: var(--ink-3); font-size: clamp(14px, 1.5vw, 16px); }
+.bk-head__aside { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 16px; }
+.bk-head__back { background: transparent; }
 
-/* 页面强调色：靛青墨（浅底上的深彩，和 04 的紫檀区分开） */
-.page-book { --hue: 214; }
+.bk-find { padding: clamp(14px, 3vw, 30px); border: 1px solid var(--line); border-top: 2px solid var(--seal); background: var(--surface-1) var(--grain); }
+.bk-find__top { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 12px; }
+.bk-find__label { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 10px; color: var(--ink); font: 700 17px/1.45 var(--font-serif); }
+.bk-find__label em, .bk-find__mode { color: var(--ink-3); font: 12px/1.5 var(--font-sans); }
+.bk-find__mode { color: var(--seal); }
+.bk-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.bk-form__box { display: flex; align-items: center; gap: 8px; min-height: 46px; padding-inline: 10px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--ink-3); }
+.bk-form__box:focus-within { outline: 1px solid var(--accent); outline-offset: 1px; }
+.bk-form__box .ico { width: 17px; height: 17px; }
+.bk-form__input { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 16px; outline: none; }
+.bk-form__input::placeholder { color: var(--ink-4); opacity: 1; }
+.bk-form__input::-webkit-search-cancel-button { min-width: 18px; min-height: 18px; }
+.bk-form__go { padding-inline: clamp(10px, 2vw, 20px); white-space: nowrap; }
+.bk-find__hint { margin-top: 9px; color: var(--ink-3); font-size: 13px; }
+.bk-hist { margin-top: 14px; border-top: 1px solid var(--line); }
+.bk-hist__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bk-hist__title { font: 700 14px/1.45 var(--font-serif); }
+.bk-hist__list { display: flex; flex-wrap: wrap; gap: 6px; }
+.bk-hist__clear, .bk-hist__item { display: inline-flex; align-items: center; gap: 6px; min-width: 40px; max-width: 100%; min-height: 40px; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--r-xs); background: transparent; color: var(--ink-2); font-size: 13px; }
+.bk-hist__clear { border-color: transparent; color: var(--ink-3); }
+.bk-hist__clear:hover, .bk-hist__item:hover { color: var(--seal); border-color: var(--seal); }
+.bk-hist__item .ico { width: 13px; height: 13px; }
+.bk-hist__item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* 页面主体纵向节奏 */
-.bk { position: relative; z-index: 2; }
-
-/* --------------------------------------------------------------------------
- * 一、页头
- * ------------------------------------------------------------------------ */
-.bk-head {
-  position: relative;
-  z-index: 2;
-  padding-block: calc(102px + env(safe-area-inset-top)) clamp(20px, 3.4vw, 38px);
-  overflow: hidden;              /* 光池不能撑宽页面 */
-}
-.bk-head__lamp {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.8;
-  background: radial-gradient(52% 46% at 50% 0%, rgb(255 214 148 / 0.42), transparent 70%);
-}
-.bk-head__inner { position: relative; z-index: 2; }
-
-.bk-head__title {
-  margin: 12px 0 0;
-  font-size: clamp(32px, 8.4vw, 58px);
-  color: var(--ink);
-}
-.bk-head__lede {
-  max-width: 56ch;
-  margin-top: 12px;
-  font-size: 14.5px;
-  line-height: 1.9;
-  color: var(--ink-3);
-}
-.bk-head__aside {
-  margin-top: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-.bk-head__back { min-height: 40px; }
-
-/* --------------------------------------------------------------------------
- * 二、检索卡：横格稿纸 + 搜索行
- * ------------------------------------------------------------------------ */
-.bk-find {
-  position: relative;
-  z-index: 2;
-  padding: clamp(16px, 3vw, 26px);
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-md);
-  background:
-    linear-gradient(180deg, var(--surface-1), var(--surface-2));
-  box-shadow: var(--shadow-1);
-  overflow: hidden;
-}
-/* 横格：很淡的稿纸线，只负责「这是纸」 */
-.bk-find::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(180deg, transparent 0 31px, var(--line) 31px 32px);
-  opacity: 0.5;
-  mask-image: linear-gradient(180deg, transparent 0 18px, #000 60px, #000 82%, transparent);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0 18px, #000 60px, #000 82%, transparent);
-}
-.bk-find > * { position: relative; z-index: 1; }
-
-.bk-find__top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.bk-find__label {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ink-4);
-}
-.bk-find__label em {
-  font-style: normal;
-  letter-spacing: 0;
-  font-size: 10px;
-  color: hsl(var(--hue) 46% 34% / 0.9);
-}
-.bk-find__mode {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  color: var(--ink-4);
-  white-space: nowrap;
-}
-/* 搜索行：输入框 + 按钮。手机上按钮换到下一行，不挤成一团 */
-.bk-form {
-  margin-top: 12px;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
-}
-.bk-form__box {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 0 16px;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  background: var(--surface-1);
-  transition: border-color 0.25s, box-shadow 0.25s;
-}
-.bk-form__box:focus-within {
-  border-color: hsl(var(--hue) 50% 36% / 0.6);
-  box-shadow: 0 0 0 3px hsl(var(--hue) 50% 46% / 0.12);
-}
-.bk-form__box .ico { width: 17px; height: 17px; color: var(--ink-4); flex: 0 0 auto; }
-.bk-form__input {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;              /* 输入框本身就是触屏目标，量出来要 ≥40px */
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-family: inherit;
-  font-size: 16px;               /* iOS 聚焦不放大 */
-  line-height: 1.5;
-  outline: none;
-}
-.bk-form__input::placeholder { color: var(--ink-4); }
-.bk-form__go { min-height: 44px; }
-.bk-form__go:disabled { opacity: 0.45; }
-
-.bk-find__hint {
-  margin-top: 10px;
-  font-size: 11.5px;
-  line-height: 1.7;
-  color: var(--ink-4);
-}
-
-/* 搜索历史：一排纸签 */
-.bk-hist {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--line-2);
-}
-.bk-hist__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.bk-hist__title {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ink-4);
-}
-.bk-hist__clear {
-  min-height: 40px;                /* 触屏目标 ≥40px */
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-4);
-  font-size: 11.5px;
-  font-family: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-  transition: color 0.2s;
-}
-.bk-hist__clear:hover { color: var(--rose); }
-.bk-hist__list {
-  margin-top: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.bk-hist__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  max-width: 100%;
-  padding: 7px 13px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface-1);
-  color: var(--ink-2);
-  font-family: inherit;
-  font-size: 12.5px;
-  line-height: 1.4;
-  cursor: pointer;
-  transition: border-color 0.2s, color 0.2s, transform 0.2s var(--ease);
-}
-.bk-hist__item:hover {
-  border-color: hsl(var(--hue) 46% 40% / 0.5);
-  color: hsl(var(--hue) 44% 30%);
-}
-.bk-hist__item .ico { width: 13px; height: 13px; opacity: 0.6; flex: 0 0 auto; }
-.bk-hist__item span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* --------------------------------------------------------------------------
- * 三、结果区
- * ------------------------------------------------------------------------ */
-.bk-results {
-  position: relative;
-  z-index: 2;
-  margin-top: clamp(20px, 3.4vw, 34px);
-}
-
-.bk-results__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-}
-.bk-results__title {
-  font-family: var(--font-serif);
-  font-size: clamp(17px, 2.4vw, 21px);
-  color: var(--ink);
-}
-.bk-results__meta {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  color: var(--ink-4);
-}
-
-.bk-list {
-  display: grid;
-  gap: 14px;
-  grid-template-columns: 1fr;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-/* 词条卡：一张从百科抄下来的索引卡 */
-.bk-hit {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: clamp(15px, 2.6vw, 22px);
-  border: 1px solid var(--line-2);
-  border-radius: 3px;                 /* 索引卡的直角感 */
-  background: var(--surface-1);
-  box-shadow: 0 1px 0 var(--paper-4), var(--shadow-1);
-  overflow: hidden;
-  animation: bk-in 0.32s var(--ease-out) both;
-}
-@keyframes bk-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-/* 卡片顶部那条索引卡的横线 */
-.bk-hit::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 20px;
-  border-bottom: 1px solid var(--line);
-  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 34px);
-  pointer-events: none;
-}
-
-.bk-hit__top {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: 14px;                   /* 让开顶部横线 */
-  flex-wrap: wrap;
-}
-.bk-hit__no {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  color: var(--ink-4);
-}
-.bk-hit__title {
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: clamp(17px, 2.6vw, 20px);
-  line-height: 1.4;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.bk-hit__summary {
-  font-size: 13.5px;
-  line-height: 1.85;
-  color: var(--ink-2);
-  overflow-wrap: anywhere;
-}
-.bk-hit__summary.is-empty {
-  font-size: 12.5px;
-  color: var(--ink-4);
-  font-style: normal;
-}
-
-/* 站内书评命中块：这本书站里有人写过 */
-.bk-hit__site {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 11px 13px;
-  border: 1px solid hsl(160 40% 40% / 0.3);
-  border-left: 3px solid var(--mint);
-  border-radius: var(--r-sm);
-  background: hsl(160 40% 44% / 0.07);
-}
-.bk-hit__site-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--mint);
-}
-.bk-hit__site-head .ico { width: 15px; height: 15px; }
-.bk-hit__posts {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.bk-hit__posts a {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-height: 40px;
-  padding: 6px 4px;
-  color: var(--ink-2);
-  font-size: 12.5px;
-  line-height: 1.6;
-  text-decoration: none;
-  border-radius: 6px;
-  transition: color 0.2s, background 0.2s;
-}
-.bk-hit__posts a:hover {
-  color: hsl(var(--hue) 44% 30%);
-  background: hsl(var(--hue) 50% 46% / 0.07);
-}
-.bk-hit__posts a:focus-visible {
-  outline: 2px solid hsl(var(--hue) 50% 40% / 0.7);
-  outline-offset: 1px;
-}
-.bk-hit__posts .ico { width: 13px; height: 13px; flex: 0 0 auto; opacity: 0.7; margin-top: 3px; }
-.bk-hit__posts .bk-hit__ptitle {
-  flex: 1 1 auto;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow-wrap: anywhere;
-}
-
-/* 未收录提示 */
-.bk-hit__none {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 11px 13px;
-  border: 1px dashed var(--line-2);
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  font-size: 12.5px;
-  line-height: 1.75;
-  color: var(--ink-3);
-}
-.bk-hit__none .ico { width: 15px; height: 15px; margin-top: 3px; flex: 0 0 auto; color: var(--ink-4); }
-.bk-hit__none a {
-  color: hsl(var(--hue) 44% 30%);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.bk-hit__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 2px;
-  padding-top: 10px;
-  border-top: 1px dashed var(--line);
-}
-.bk-hit__src {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--ink-4);
-}
-.bk-hit__link {
-  min-height: 40px;
-  padding: 8px 14px;
-  font-size: 12.5px;
-}
-
-/* --------------------------------------------------------------------------
- * 五、状态：骨架 / 空态 / 提示条（复用 components.css 的 .empty/.notice/.skel-card）
- * ------------------------------------------------------------------------ */
-.bk-state { margin-top: 4px; }
-.bk-state[hidden] { display: none; }
-
-.bk-skel {
-  display: grid;
-  gap: 14px;
-  grid-template-columns: 1fr;
-}
-.bk-skel .skel-card { grid-template-columns: 1fr; }
-.bk-skel .skel--orb { display: none; }
-
-.bk-empty {
-  /* .empty 本身已有虚线框与居中，这里只补宽度与按钮间距 */
-  text-align: center;
-}
-.bk-empty .empty__desc { margin-inline: auto; }
-
-/* 提示条里的操作按钮不要挤 */
-.bk-notice__acts {
-  margin-top: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* --------------------------------------------------------------------------
- * 六、桌面增强
- * ------------------------------------------------------------------------ */
-@media (min-width: 640px) {
-  .bk-form {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-  }
-  .bk-form__go { min-width: 120px; }
-}
-
-@media (min-width: 900px) {
-  .bk-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bk-head__title { letter-spacing: -0.01em; }
-}
-
-/* 窄屏（≤360）：标题与摘要字号再收一点，卡片内边距收一点 */
-@media (max-width: 360px) {
-  .bk-hit__title { font-size: 16.5px; }
-  .bk-hit__summary { font-size: 13px; }
-  .bk-find { padding: 14px 13px; }
-}
-
-/* --------------------------------------------------------------------------
- * 七、降级与偏好
- * ------------------------------------------------------------------------ */
-/* 没有 hover 的设备：不要留悬停位移 */
-@media (hover: none) {
-  .bk-hist__item:hover { transform: none; }
-}
-
-/* 减少动效：进场动画、骨架扫光、过渡全部停掉 */
-@media (prefers-reduced-motion: reduce) {
-  .bk-hit { animation: none; }
-  .bk-find::before { opacity: 0.4; }
-  .bk-hist__item,
-  .bk-form__box,
-  .bk-hit__posts a { transition: none; }
-}
-
-/* 旧 WebView 不认 mask-image 时不裁切，横格照样能看 */
-@supports not (mask-image: linear-gradient(#000, transparent)) {
-  .bk-find::before { opacity: 0.28; }
+.bk-results { margin-top: clamp(26px, 5vw, 58px); }
+.bk-results__head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 5px 16px; margin-bottom: 12px; }
+.bk-results__title { font: 700 clamp(23px, 3.6vw, 36px)/1.28 var(--font-serif); }
+.bk-results__meta { color: var(--ink-3); font-size: 13px; overflow-wrap: anywhere; }
+.bk-list, .bk-skel { display: grid; gap: 12px; }
+.bk-hit { display: grid; align-content: start; gap: 10px; min-width: 0; padding: clamp(14px, 2.8vw, 26px); border-top: 1px solid var(--line-2); background: var(--surface-1); overflow-wrap: anywhere; }
+.bk-hit__top { display: flex; align-items: baseline; gap: 10px; }
+.bk-hit__no { flex: 0 0 auto; color: var(--seal); font: 13px/1 var(--font-mono); }
+.bk-hit__title { font: 700 clamp(20px, 2.6vw, 30px)/1.35 var(--font-serif); }
+.bk-hit__summary { color: var(--ink-2); font-size: 15px; line-height: 1.8; }
+.bk-hit__summary.is-empty, .bk-hit__none { color: var(--ink-3); font-size: 13px; }
+.bk-hit__site, .bk-hit__none { padding: 8px 12px; border-inline-start: 1px solid var(--line-2); background: var(--paper); }
+.bk-hit__site-head, .bk-hit__none { display: flex; align-items: center; gap: 7px; }
+.bk-hit__site-head { color: var(--accent); font-weight: 700; font-size: 14px; }
+.bk-hit__site .ico, .bk-hit__none .ico { width: 14px; height: 14px; }
+.bk-hit__posts a, .bk-hit__more { display: flex; align-items: center; gap: 8px; min-height: 40px; border-bottom: 1px solid var(--line); color: var(--ink-2); font-size: 14px; text-decoration: none; }
+.bk-hit__posts a:hover, .bk-hit__more:hover { color: var(--accent); text-decoration: underline; }
+.bk-hit__none a { display: inline-flex; align-items: center; min-height: 40px; color: var(--accent); }
+.bk-hit__foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 10px; }
+.bk-hit__src { color: var(--ink-3); font-size: 12px; }
+.bk-notice__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+#bkSiteDown:not(:empty) { margin-bottom: 12px; }
+@media (min-width: 880px) {
+  .bk-list, .bk-skel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

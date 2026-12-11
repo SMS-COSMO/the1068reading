@@ -1,13 +1,12 @@
-# COSMO 读书月 · 把书读成一段旅程
+# COSMO 读书月 2026
 
-2026 校园读书月活动站。视觉是米白纸底、墨色字与台灯的暖光，装饰只作为纸上的墨点与淡彩；内容上 **一本书是一个停靠点，推荐语是它留下的路标**。
+2026 校园读书月活动站。视觉是**纸与墨**：米白纸底、靛青宋体标题、朱印点缀，首页的大书也用同一套纸墨画出来；内容上 **一本书是一个停靠点，推荐语是它留下的路标**。
 
-纯静态站点——没有构建步骤、没有运行时依赖、没有打包，把整个目录丢到任意静态服务器（GitHub Pages / OSS / CDN）就能跑。
+纯静态站点——没有构建步骤、没有运行时依赖、没有打包，把整个目录丢到任意静态服务器（GitHub Pages / Cloudflare Pages / CDN）就能跑。
 
-> **仓库与线上**：仓库已转到组织 <https://github.com/SMS-COSMO/the1068reading>（原 `yykkxx/reading-month`），
-> 线上是 GitHub Pages <https://sms-cosmo.github.io/the1068reading/>。数据依赖校园后端
-> `readers.the1068.pictures`（<https://github.com/SMS-COSMO/the1068readers>），后端不可达时页面会显示
-> 明确的错误空态与「重试」，不会回退到任何本地兜底数据。
+> **仓库与线上**：仓库在组织 <https://github.com/SMS-COSMO/the1068reading>，
+> 正式入口是 Cloudflare Pages <https://reading-month.pages.dev>，GitHub Pages <https://sms-cosmo.github.io/the1068reading/> 继续保留。
+> 数据依赖校园后端 `readers.the1068.pictures`（<https://github.com/SMS-COSMO/the1068readers>）；后端不可达时页面显示明确的错误空态与「重试」，不假装有内容。
 
 ---
 
@@ -15,13 +14,13 @@
 
 | 页面 | 说明 |
 | --- | --- |
-| `index.html` | 第一章 · 台灯下的书桌：可拖动、可翻开的 3D 书，图书馆索引卡数据条，目录（五个入口），卷首语，书架上的六本书（奖品），四步流程，阅读报告入口。底部固定一条**灯下音乐**播放条（全站每页都有，默认不播放） |
-| `explore.html` | 第二章 · 推荐：最新推荐（摊开的观察本）、分类书架（书架上的一格）、全部推荐（搜索 / 排序 / 筛选 / 加载更多）、共鸣榜（藏书票） |
-| `submit.html` | 第三章 · 投稿：稿纸表单、借阅卡式的「我的投稿」、审核状态印章、共鸣榜名次 |
-| `quiz.html` | 第四章 · 趣味问答：Emoji 猜书名 + 金句填空两种玩法，**每轮 15 题、题库 84 + 84 随机抽**，纯前端，成绩存本机 |
-| `book.html` | 第五章 · 查书：书名 / 作者 / ISBN 都能查。先看**百度百科**词条摘要（经后端 `GET /api/book?q=` 代理，三级兜底），站里收录过的同时列出同学的书评 |
-| `report.html` | 第六章 · 我的阅读报告：总阅读时长、连续天数、**7 枚荣耀勋章**（本机真实数据判定）、读过的书；一键生成 750×1334 朋友圈分享图 |
-| `post.html` | 推荐详情：一整页书（首字下沉、大引号、图书卡、页边批注、评论）。动态详情页，链接形如 `post.html?id=<pid>`，不进 sitemap |
+| `index.html` | 首屏是纸面上的书：两行 `READING` / `MONTH`、压在 `O` 上的「读书月」、右侧一本线装书。往下滚动，书盖翻开、纸页露出、两页摊开，随后**在同一文档内**进入信息流；再往下是奖品书架、四步流程与 CTA |
+| `explore.html` | 推荐目录：三个页签 **综合 / 最新 / 最热**，以及统计与加载更多（首页信息流复用同一组件） |
+| `submit.html` | 投稿：稿纸表单、0–3 个可选标签、借阅卡式的「我的投稿」与审核状态 |
+| `quiz.html` | 趣味问答：Emoji 猜书名 + 金句填空，每轮 15 题，纯前端，成绩存本机 |
+| `book.html` | 查书：书名 / 作者 / ISBN 都能查。先看**百度百科**词条摘要（经后端 `GET /api/book?q=` 代理），站里收录过的同时列出同学的书评 |
+| `report.html` | 我的阅读报告：投稿 / 共鸣 / 评论的小结与 7 枚勋章，一键生成竖版分享图 |
+| `post.html` | 推荐详情：一整页书（首字下沉、大引号、图书卡、页边批注、评论），链接形如 `post.html?id=<pid>` |
 | `404.html` | 「这一页被撕掉了」 |
 
 > 审核在**后端 Nuxt 后台**：`/admin/review-post`（书评）、`/admin/review-comment`（评论），走 tRPC。
@@ -30,87 +29,49 @@
 ## 快速开始
 
 ```bash
-npm run serve
-# 打开 http://127.0.0.1:4173/index.html
+npm run serve          # 本地静态服务器 → http://127.0.0.1:4173/index.html
+npm run test           # 静态契约测试：零依赖、零网络
+npm run test -- --runtime   # 追加浏览器检查：8 页 × 360/390/1440
 ```
-
-`npm run serve`（`tools/serve.mjs`）是**支持 HTTP Range** 的静态服务器：收录曲 mp3 的进度条能拖到任意位置。
-`python3 -m http.server` 不支持 Range，拖进度会退回开头，测播放器时别用它。
-
-站点不内置任何本地数据：后端连不上时会显示错误空态、说明与「重试」按钮，不会假装有内容。
-所以本地开发要么连校园后端，要么按下一节用 `?api=` 指向本机参考后端。
 
 ## 数据
 
-**只有一条数据通道**：`api_from_backend.md`（仓库上一级目录）记录的校园后端。
-接口地址在 `js/config.js` 的 `API_BASE`（默认 `https://readers.the1068.pictures`），
+**只有一条数据通道**：校园后端 `https://readers.the1068.pictures`。接口地址在 `js/config.js` 的 `API_BASE`，
 所有请求都从 `js/api.js` 这一个出口走（页面脚本不允许自己 `fetch`）：
 
-- `GET /api/post/latest?page=N`、`GET /api/post/trending?page=N`：列表，每页 10 条，`page` 上限 5（`config.js` 的 `MAX_PAGE` / `PAGE_SIZE`）
+- `GET /api/post/latest?page=N`、`GET /api/post/trending?page=N`：列表，每页 10 条，`page` 上限 5
 - `GET /api/post/{pid}`：书评详情
 - `GET /api/user/{uid}`、`GET /api/user/{uid}/contents?page=N`：用户详情与用户发布内容
-- `POST /api/post/publish`：发布书评，请求体 `{ title, category, book, content }`
-- `POST /api/post/{pid}/comment`：发布评论，请求体 `{ content }`
+- `POST /api/post/publish`：发布书评，请求体 `{ title, category, book, content, tags? }`
+- `POST /api/post/{pid}/comment`：发布评论
 - `GET /api/post/{pid}/like`、`GET /api/comment/{cid}/like`：点赞
-- `GET /api/me`：当前账号的数字 UID、昵称与权限（展示站用来显示昵称、读「我的投稿」）
-- `GET /api/book?q=关键词`：百度百科只读检索代理（书名 / 作者 / ISBN 都走这里）
+- `GET /api/me`：当前账号的数字 UID 与昵称
+- `GET /api/book?q=关键词`：百度百科只读检索代理
 
-**登录与令牌**：未登录时页面引导到 `{API_BASE}/login?redirect=<当前页>`；登录完成后后端回跳
+完整契约见 `docs/api_from_backend.md`。
+
+**登录与令牌**：未登录时引导到 `{API_BASE}/login?redirect=<当前页>`；登录完成后后端回跳
 `<当前页>?token=<token>`，前端把 token 存进 `localStorage`（`rm-token`）、清掉地址栏里的 token，
-后续请求按 `config.js` 的 `AUTH.mode` 带凭证。展示站与后端跨站部署，跨站 Cookie 会被部分浏览器
-按第三方 Cookie 拦掉，所以默认走 `AUTH.mode: 'bearer'`（`Authorization: Bearer <token>`）——
-后端 `getApiViewer` 同时接受 Cookie 与 Bearer，两种都通。
+后续请求带 `Authorization: Bearer`。展示站与后端跨站部署，第三方 Cookie 会被部分浏览器拦掉，
+所以默认走 Bearer（后端同时接受 Cookie 与 Bearer）。
 
-**跨域前提**：站点在 GitHub Pages（`https://sms-cosmo.github.io`），后端必须允许这个来源跨域，否则浏览器会拦掉请求、
-页面进入错误空态。后端 `server/middleware/cors.ts` 会按 `constants/index.ts` 的 `apiAllowedOrigins` 回显
-`Access-Control-Allow-Origin`（带凭证时不能是 `*`）、`Access-Control-Allow-Credentials: true`、
-`Access-Control-Allow-Methods: GET, POST, OPTIONS`、`Access-Control-Allow-Headers: Content-Type, Authorization`，
-并对所有 `/api/` 响应加 `Vary: Origin`、正确响应 `OPTIONS` 预检。
+**跨域前提**：后端 `constants/index.ts` 的 `apiAllowedOrigins` 必须包含本站 origin。
+正式域 `https://reading-month.pages.dev` 已由后端 PR
+[#4](https://github.com/SMS-COSMO/the1068readers/pull/4) 放行。
 
-**错误处理**：后端返回的 `message` 字段会完整展示给用户；HTTP 400 / 401 / 403 / 404 / 5xx 有对应的中文文案；
-401 引导登录，网络失败 / 超时给「重试」，页面进入错误空态而不是空白页。
-响应形状严格按契约的 `{ ok, data, message }` 解析。
+**本机联调**：`?api=<http(s) 地址>` 只覆盖后端根地址（记进 `sessionStorage`），且仅接受回环地址；
+正式部署始终走真实后端。
 
-本机联调参考后端（可选）：
+## 文案
 
-```bash
-# 起一个端点齐全的本机后端（另开项目或脚本，不改本仓库）
-# 打开页面时用 ?api= 换地址，例如：
-#   http://127.0.0.1:4173/explore.html?api=http://127.0.0.1:4180
-```
+全站可见文案集中在 **`data/content.json`**，页面与脚本都从它取值：
 
-`?api=<http(s) 地址>` 只覆盖后端根地址（记进 `sessionStorage`，同标签页内站内跳转不丢），
-不是另一套数据，请求的仍然是同一份契约。审核走后端 Nuxt 后台的 tRPC，不在对外 REST 契约内，展示站不调用任何审核接口。
+- HTML：`data-copy="home.hero.title"`、`data-copy-html`、`data-copy-attr="aria-label:…"`、`data-copy-meta`、`data-copy-jsonld`
+- JS：`RM.copy('key', fallback, vars)`，`{name}` 做插值
+- `js/content.js` 负责取 JSON、填静态节点，再按各页 `<template data-site-scripts>` 的顺序启动脚本；
+  加载失败会显示「重新加载」提示
 
-趣味问答不依赖上面这套接口：题库是 `data/quiz.json`，成绩存 `localStorage`（`rm-quiz-v2`），
-断网也能玩；从旧版 `rm-quiz-v1` 自动迁移。
-
-## 开发与测试
-
-```bash
-npm run serve     # 静态服务器（支持 Range），默认 4173
-npm run test      # 静态契约测试：零依赖、零网络，A–F 全绿才算通过
-node tools/smoke.mjs --runtime   # 可选 G 组：起 serve.mjs + playwright-core，6 个主页面 × 360/390 溢出与 pageerror
-npm run render    # 截图 + facts.json：7 个页面 × 360/768/1440，横向溢出 / 控制台错误 / 小触点 / 文档高度
-```
-
-`npm run test`（`tools/smoke.mjs`）覆盖：
-
-- **A 文件完整性**：8 个页面都在；已删除的页面 / 脚本 / 目录（含已下线的审核台 `review.html` / `js/review.js`）不再出现
-- **B 禁用词表清零**：全站 html / css / js / xml / md / functions 中旧功能相关词表命中数为 0（注释也算）
-- **C 无本地快照残留**：html / js / css / package.json 不再出现本地快照与旧数据通道词表
-- **D 契约一致**：解析 `api_from_backend.md`，在无网络沙箱里演练 `js/api.js`，核对端点、方法、请求体、分页上限
-- **E 页面接线**：本地链接存在、导航 推荐/投稿、页脚、章节号、sitemap / robots / `_headers`
-- **F 前端约定**：脚本顺序、无写死数据、无外链资源、无内联兜底数据、题库 / 音乐 / 署名
-- **G 运行时可选项**：6 个主页面在 360 / 390 宽度零横向溢出、无 pageerror（后端不可用导致的网络错误已过滤）
-
-`render.mjs` 需要 `playwright-core`（devDependency）与 Chromium：
-
-```bash
-npx playwright-core install chromium-headless-shell
-# 本机参考后端联调时给页面 URL 追加 query：
-SHOT_QUERY='?api=http://127.0.0.1:4180' npm run render
-```
+改文案只改 `data/content.json` 一处，不要在 HTML / JS 里写死中文。
 
 ## 目录
 
@@ -118,87 +79,34 @@ SHOT_QUERY='?api=http://127.0.0.1:4180' npm run render
 .
 ├── index.html  explore.html  submit.html  quiz.html
 │   book.html  report.html  post.html  404.html
-├── sitemap.xml  robots.txt  _headers
-├── css/
-│   ├── tokens.css        设计令牌（纸面 / 墨色 / 表面 / 墨线 / 字体 / 间距 / 动效）
-│   ├── base.css          重置、排版、纸感背景、布局、移动端与 WebView 兼容
-│   ├── components.css    按钮 / 徽章 / 面板 / 卡片 / 榜单 / 表单 / 弹层…
-│   ├── books.css         读书元素：摊开的书 / 书脊 / 书架 / 纸页 / 书签 / 印章 / 藏书票 / 目录 / 页码
-│   ├── page-home.css  page-explore.css  page-form.css  page-quiz.css  page-post.css
-│   │   page-book.css  page-report.css  music.css
-│   ├── page-tour.css     游客导览（纸签条 + 纸卡弹层 + 右下角「?」）
-│   ├── page-clock.css    阅读时钟（右下角小钟 + 纸面板 + 7 日柱状图）
-│   └── fx-extra.css      第 3 层细节动效（纸页轻翻 / 墨点淡入 / 按压感 / 光池呼吸）
-├── js/
-│   ├── config.js         唯一配置入口（后端地址、登录参数、分页、活动周期、分类预设）
-│   ├── api.js            唯一数据出口（契约请求 + 归一化 + message 通道）
-│   ├── auth.js           登录态（跳转后端登录 / 回跳 token / Cookie / 401 引导）
-│   ├── ui.js             模板与组件（转义、卡片、toast、modal、顶栏）
-│   ├── fx.js             视效（墨点淡入 / 进场揭示 / 轨迹 / 数字滚动）
-│   ├── shell.js          常驻播放器外壳（跨页连播不中断）
-│   ├── music.js          全站底栏播放条 + 播放详情
-│   ├── book.js           查书页（同源百科代理 + 站内书目匹配）
-│   ├── report.js         阅读报告页（7 枚勋章 + canvas 750×1334 分享图）
-│   ├── tour.js           游客导览（首次进站纸签 + 纸卡分步）
-│   ├── clock.js          阅读时钟（本机计时 + 7 日柱状图，写 rm-reading-time）
-│   ├── powered.js        全站底部署名
-│   ├── book3d.js         首页 3D 书交互
-│   └── home.js  explore.js  submit.js  quiz.js  post.js
-├── data/quiz.json        趣味问答题库（emoji 84 条 + 金句填空 84 条）
-├── assets/music/         12 首收录曲 mp3 + 6 秒分段（seg/）
-├── fonts/                宋体 / 黑体子集（woff）
-├── assets/og-cover.png
-└── tools/                serve.mjs  smoke.mjs  render.mjs
+├── data/         content.json（全站文案） · quiz.json（问答题库）
+├── css/          tokens.css（纸墨令牌） base.css components.css books.css
+│                 page-home.css page-feed.css page-form.css page-quiz.css
+│                 page-book.css page-post.css page-report.css page-tour.css fx-extra.css
+├── js/           config.js api.js auth.js ui.js fx.js theme.js site-chrome.js
+│                 content.js feed.js home.js hero-book.js tour.js
+│                 book.js post.js quiz.js report.js submit.js
+├── assets/brands/  官方品牌图形（顶栏 / 页脚 / favicon）
+├── assets/hero/    首页参考图
+├── fonts/          自托管的思源宋体 / 黑体子集
+├── tools/          serve.mjs smoke.mjs render.mjs browser.mjs
+└── sitemap.xml  robots.txt  _headers
 ```
-
-## 模块说明
-
-### 音乐与跨页面连播
-
-- 全站底部固定一条迷你播放条（脚本注入，页面不用写标记），点开是播放详情：大唱片、曲名、进度条、
-  上一首 / 播放 / 下一首、播放模式、音量、曲目单。默认不播放，静音启动。
-- **20 支曲子**：12 首站内 mp3（整首 + 6 秒分段，Safari 回退整首）+ 8 支 Web Audio 现场合成。
-- 四种播放模式：列表循环 / 随机 / 单曲循环 / 自定义歌单；音量、模式、歌单存 `localStorage`。
-- 跨页面连播靠 `js/shell.js`：顶层窗口只保留播放器与播放详情，正文放进同源 iframe，
-  站内链接交给顶层用 `history.pushState` 记账；`file://`、`?noshell=1`、被外部 iframe 嵌入时自动降级为普通多页。
-
-### 游客导览、阅读时钟与阅读报告
-
-- **游客导览**（`js/tour.js` + `css/page-tour.css`）：第一次进站且未登录时，在音乐条上方给一条纸签；
-  点「开始」才展开 4 步纸卡，按当前页讲这一章能做什么。走完写 `localStorage['rm-tour-v1']`，右下角留「?」可重看。
-- **阅读时钟**（`js/clock.js` + `css/page-clock.css`）：右下角纸面小钟，点开是当前时间、阅读计时
-  （自由或 25/45/60 分钟）、今天累计与总时长、最近 7 天柱状图；数据全在本机
-  `localStorage['rm-reading-time']`。
-- **我的阅读报告**（`report.html` + `js/report.js`）：把本机数据汇总成总时长、连续天数、**7 枚勋章**、
-  读过的书；一键生成 750×1334 竖版分享图（canvas 画，保存 / 复制文案 / 系统分享）。勋章口径全部按真实数据算，不造假。
-
-### 查书（`book.html` + `js/book.js` + 后端 `server/api/book.get.ts`）
-
-- 搜索框接受书名 / 作者 / ISBN；经**后端 `GET /api/book?q=`** 查百度百科，浏览器不直连（避免 CORS 与反爬）
-- 后端三级兜底：`api/openapi/BaikeLemmaCardApi` → `/item/` HTML（桌面 UA）→ `wapbaike`（移动 UA），
-  6 秒总预算、10 分钟 isolate 缓存、q 去控制字符限 60 字、摘要 180 字、最多 6 条、**零密钥**
-- 同时在本机匹配站内书目：命中就显示「站内已有 N 篇书评」并给可点的书评；未收录也照常展示百科结果
-- 查不到或被反爬拦下时给明确的说明与「重试」，不会编造词条
 
 ## 设计
 
-- **纸感**：米白纸底 + 墨色字 + 台灯暖光 + 分类深墨彩；装饰全部用纯 CSS 画（渐变 + 纹理 + 纸面接触阴影），不加图片、不加请求
-- **读书元素即组件**：`css/books.css` 提供 20 个造型组件（`.obook` `.book-spine` `.bookshelf` `.sheet` `.ribbon` `.stamp` `.exlibris` `.toc` `.pagenum` `.chap` `.quote-lead` `.rule-orn` `.marginalia` `.dropcap` `.lamp-pool` `.index-card`…）
-- **动效**：墨点淡入、书签丝带、进场揭示，全部尊重 `prefers-reduced-motion`
-- **移动端优先**：360px 起可用，触屏目标 ≥40px，输入框 16px，毛玻璃有实底降级，`100svh` 有 `100vh` 回落
+- **纸墨**：米白纸底 + 墨色字 + 靛青强调 + 朱印点缀；1px 边框，小圆角，无发光、无渐变卡片
+- **书即是组件**：`css/books.css` 提供书脊、书架、纸页、印章、藏书票、题词等造型
+- **动效**：首页滚动驱动的翻书与页面导览，全部尊重 `prefers-reduced-motion`
+- **移动端优先**：360px 起可用，触控目标 ≥40px，安全区适配
 
 ## 部署
 
-线上只有 **GitHub Pages**：<https://sms-cosmo.github.io/the1068reading/>（`main` 分支根目录，push 后 30–90 秒重建）。
-Cloudflare Pages 实例已拆除，仓库里的 `_headers` 仅作历史保留（GitHub Pages 不读它）。
-
-- 站内 canonical / og:url / og:image、`sitemap.xml`、`robots.txt` 全部指向 GitHub Pages；
-  换域名时要同步改这些位置。
-- 页面只发跨域后端请求（列表 / 详情 / 投稿 / 登录 / 百科代理）；后端需要配好 CORS 与登录回跳白名单
-  （`constants/index.ts` 的 `apiAllowedOrigins` 里要有 `https://sms-cosmo.github.io`）。
-- 查书的百科代理在后端 `server/api/book.get.ts`（`server/utils/baike.ts`），GitHub Pages 上不再需要 Pages Functions。
+- 正式入口 **Cloudflare Pages**：<https://reading-month.pages.dev>（项目 `reading-month`，分支 `main`）
+- GitHub Pages <https://sms-cosmo.github.io/the1068reading/> 继续保留
+- canonical / og / `sitemap.xml` / `robots.txt` 目前仍指向 GitHub Pages；换域名时同步修改
+- 后端 CORS 与登录回跳白名单要包含正式 origin（已由后端 PR #4 放行）
 
 ## 许可
 
 内容（推荐语、数据）为活动用虚构内容；代码供校内活动使用。
-12 首收录曲来自游戏 / 动画 OST，仅用于校内活动展示；如需长期公开托管，请确认版权或换成可商用素材。

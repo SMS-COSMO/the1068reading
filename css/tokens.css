@@ -1,150 +1,115 @@
-/* ==========================================================================
- * tokens.css —— 设计令牌（对齐后端 shadcn / new-york · zinc）
- *
- * 后端（the1068readers）用的是 shadcn-vue 的 new-york 风格、zinc 中性色：
- *   白/近黑底、1px 边框、8px 圆角、系统字体、muted 次级文字、
- *   少量语义色（amber 审核中 / green 通过 / red 驳回）。
- * 展示站从「纸上星光」改为同一套语言：变量名保持旧名，值全部换成中性色，
- * 这样页面 CSS 不用整体重写也能换掉视觉；新的组件样式在 css/backend.css。
- *
- * 明暗：html.dark 覆盖同一组变量；默认浅色，js/theme.js 负责切换。
- * ========================================================================== */
+/* 暖纸、松墨、靛青与朱印。主题只在这一层换色。 */
+@font-face {
+  font-family: "RM Serif";
+  src: url("../fonts/noto-serif-sc-Regular.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "RM Serif";
+  src: url("../fonts/noto-serif-sc-Bold.woff") format("woff");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "RM Sans";
+  src: url("../fonts/noto-sans-sc-Regular.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
 
 :root {
   color-scheme: light;
-
-  /* ---------------- 背景 / 纸面（= shadcn background / muted） ---------------- */
-  --paper: #ffffff;
-  --paper-2: #fafafa;
-  --paper-3: #f4f4f5;
-  --paper-4: #e4e4e7;
+  --paper: #f6f0e4;
+  --paper-2: #efe6d6;
+  --paper-3: #e8decc;
+  --paper-4: #d8cbb5;
+  --ink: #282520;
+  --ink-2: #3b362e;
+  --ink-3: #5c5348;
+  --ink-4: #6d6052;
+  --surface-1: #fcf8ef;
+  --surface-2: var(--paper);
+  --surface-3: var(--paper-2);
+  --surface-4: var(--paper-3);
+  --scrim: rgb(26 23 20 / 0.58);
+  --line: #d8cbb5;
+  --line-2: #b6a68e;
+  --line-3: #8c7d69;
+  --accent: #234b60;
+  --accent-2: #17384a;
+  --accent-ink: #fffaf0;
+  --accent-a06: rgb(35 75 96 / 0.06);
+  --accent-a12: rgb(35 75 96 / 0.12);
+  --accent-a22: rgb(35 75 96 / 0.22);
+  --accent-a40: rgb(35 75 96 / 0.4);
+  --seal: #993d30;
+  --seal-ink: #fff9ef;
+  --amber: #79511e;
+  --rose: var(--seal);
+  --mint: #3e604e;
+  --violet: #60546b;
+  --hue: 206;
 
   --void: var(--paper);
   --void-2: var(--paper-2);
   --void-3: var(--paper-3);
-
-  /* ---------------- 文字（= foreground / muted-foreground） ---------------- */
-  --ink: #09090b;
-  --ink-2: #27272a;
-  --ink-3: #52525b;
-  --ink-4: #71717a;
-
-  /* ---------------- 卡片 / 面板（= card / popover） ---------------- */
-  --surface-1: #ffffff;
-  --surface-2: #fafafa;
-  --surface-3: #f4f4f5;
-  --surface-4: #e4e4e7;
-  --scrim: rgb(9 9 11 / 0.5);
-
-  /* ---------------- 线（= border / input） ---------------- */
-  --line: #e4e4e7;
-  --line-2: #d4d4d8;
-  --line-3: #a1a1aa;
-
-  /* ---------------- 主色（= primary，shadcn 默认近黑） ---------------- */
-  --hue: 240;
-  --accent: #18181b;
-  --accent-2: #000000;
-  --accent-ink: #fafafa;
-  --accent-a06: rgb(24 24 27 / 0.06);
-  --accent-a12: rgb(24 24 27 / 0.12);
-  --accent-a22: rgb(24 24 27 / 0.22);
-  --accent-a40: rgb(24 24 27 / 0.4);
-
-  /* 语义色（与后端 PostState 的 amber / green / red 对齐） */
-  --amber: #b45309;
-  --rose: #b91c1c;
-  --mint: #15803d;
-  --violet: #6d28d9;
-
-  /* ---------------- 光 / 纸纹：全部关掉，换成纯色面 ---------------- */
   --lamp: transparent;
   --lamplight: none;
-  --grain: none;
+  --glow: none;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='117' height='113'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%233b2b1b' filter='url(%23g)' opacity='.095' d='M0 0h117v113H0z'/%3E%3C/svg%3E");
 
-  /* ---------------- 字体：系统 UI 栈（后端没有自定义字体） ---------------- */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
-  /* 旧页面用 --font-serif 做标题；这里直接回落到 sans，视觉与后端一致 */
-  --font-serif: var(--font-sans);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-
-  /* ---------------- 尺寸（shadcn radius 0.5rem） ---------------- */
-  --r-xs: 6px;
-  --r-sm: 8px;
-  --r-md: 10px;
-  --r-lg: 12px;
-  --r-xl: 16px;
+  --font-sans: "RM Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-serif: "RM Serif", "Songti SC", "STSong", "Noto Serif CJK SC", SimSun, Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --r-xs: 2px;
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 4px;
+  --r-xl: 4px;
   --pad-x: clamp(16px, 4vw, 32px);
   --max: 1120px;
   --gap: clamp(16px, 2.4vw, 24px);
-
-  /* ---------------- 动效 ---------------- */
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: var(--ease);
   --dur: 0.18s;
-
-  /* ---------------- 阴影：几乎不用，只留 1px 纸感 ---------------- */
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.04);
-  --shadow-2: 0 4px 12px rgb(0 0 0 / 0.06);
-  --glow: none;
+  --shadow-1: 0 1px 2px rgb(50 37 24 / 0.08);
+  --shadow-2: 1px 7px 20px rgb(50 37 24 / 0.1);
 }
 
 html.dark {
   color-scheme: dark;
-
-  --paper: #09090b;
-  --paper-2: #18181b;
-  --paper-3: #27272a;
-  --paper-4: #3f3f46;
-
-  --void: var(--paper);
-  --void-2: var(--paper-2);
-  --void-3: var(--paper-3);
-
-  --ink: #fafafa;
-  --ink-2: #e4e4e7;
-  --ink-3: #a1a1aa;
-  --ink-4: #71717a;
-
-  --surface-1: #09090b;
-  --surface-2: #18181b;
-  --surface-3: #27272a;
-  --surface-4: #3f3f46;
-  --scrim: rgb(0 0 0 / 0.6);
-
-  --line: #27272a;
-  --line-2: #3f3f46;
-  --line-3: #52525b;
-
-  --hue: 240;
-  --accent: #fafafa;
-  --accent-2: #ffffff;
-  --accent-ink: #18181b;
-  --accent-a06: rgb(250 250 250 / 0.06);
-  --accent-a12: rgb(250 250 250 / 0.12);
-  --accent-a22: rgb(250 250 250 / 0.22);
-  --accent-a40: rgb(250 250 250 / 0.4);
-
-  --amber: #fbbf24;
-  --rose: #f87171;
-  --mint: #4ade80;
-  --violet: #a78bfa;
-
-  --lamp: transparent;
-  --lamplight: none;
-  --grain: none;
-
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-2: 0 4px 12px rgb(0 0 0 / 0.4);
-  --glow: none;
+  --paper: #211e19;
+  --paper-2: #292520;
+  --paper-3: #332d25;
+  --paper-4: #40372c;
+  --ink: #f1e8d8;
+  --ink-2: #e3d8c5;
+  --ink-3: #c1b29d;
+  --ink-4: #ab9a84;
+  --surface-1: #2a251e;
+  --scrim: rgb(8 7 6 / 0.68);
+  --line: #4b4135;
+  --line-2: #635643;
+  --line-3: #98866d;
+  --accent: #a7c7d9;
+  --accent-2: #cbdfeb;
+  --accent-ink: #202832;
+  --accent-a06: rgb(167 199 217 / 0.06);
+  --accent-a12: rgb(167 199 217 / 0.12);
+  --accent-a22: rgb(167 199 217 / 0.22);
+  --accent-a40: rgb(167 199 217 / 0.4);
+  --seal: #e6957c;
+  --seal-ink: #2d1814;
+  --amber: #e1b87b;
+  --mint: #9ebda9;
+  --violet: #b7a8be;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.2);
+  --shadow-2: 1px 8px 24px rgb(0 0 0 / 0.26);
 }
 
-/* 全站统一的「减少动效」开关：任何动画/过渡都要能一键关掉 */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;

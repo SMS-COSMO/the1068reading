@@ -26,8 +26,8 @@
   const WRONG_NEXT_MS = 1400; // 填空答错后高亮正确答案再翻题
 
   const MODE_META = {
-    emoji: { label: 'Emoji 猜书名', total: ROUND },
-    fill: { label: '金句填空', total: ROUND },
+    emoji: { get label() { return copy('modes.emoji'); }, total: ROUND },
+    fill: { get label() { return copy('modes.fill'); }, total: ROUND },
   };
 
   /* ---------------- 小工具 ---------------- */
@@ -39,6 +39,10 @@
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ESC_MAP[c]; });
   }
+  function copy(path, vars) {
+    return window.RM.copy('quiz.runtime.' + path, '', vars);
+  }
+  function emptyValue() { return window.RM.copy('shared.emptyValue', ''); }
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
   function toast(text, kind) {
     const ui = window.RM && window.RM.ui;
@@ -51,14 +55,14 @@
   /* 用时：60 秒内显示「12.3 秒」，超过显示「1:08」 */
   function fmtTime(ms) {
     ms = Math.max(0, Number(ms) || 0);
-    if (ms < 60000) return (ms / 1000).toFixed(1) + ' 秒';
+    if (ms < 60000) return copy('time.seconds', { seconds: (ms / 1000).toFixed(1) });
     const total = Math.round(ms / 1000);
-    return Math.floor(total / 60) + ':' + pad2(total % 60);
+    return copy('time.clock', { minutes: Math.floor(total / 60), seconds: pad2(total % 60) });
   }
   function fmtTimeLong(ms) {
     const total = Math.round(Math.max(0, Number(ms) || 0) / 1000);
-    if (total < 60) return total + ' 秒';
-    return Math.floor(total / 60) + ' 分 ' + pad2(total % 60) + ' 秒';
+    if (total < 60) return copy('time.seconds', { seconds: total });
+    return copy('time.long', { minutes: Math.floor(total / 60), seconds: pad2(total % 60) });
   }
 
   function shuffle(list) {
@@ -290,42 +294,29 @@
   }
 
   /* ---------------- 记录卡（索引卡） ---------------- */
-  const RAIL_COPY = {
-    emoji: {
-      liveHead: 'STREAK / 连胜',
-      liveDesc: '连续答对的题数',
-      recordHead: 'RECORD / 最长连胜',
-      recordDesc: '本机历史最长连胜',
-      live: function (r) { return String(r.streak); },
-      record: function (rec) { return rec.bestStreak ? String(rec.bestStreak) : '—'; },
-    },
-    fill: {
-      liveHead: 'CLOCK / 本轮用时',
-      liveDesc: '从第一题开始计',
-      recordHead: 'RECORD / 最快一轮',
-      recordDesc: '最高分那一轮的用时',
-      live: function (r) {
-        if (!r.startAt) return '—';
-        const end = r.done ? r.endAt : Date.now();
-        return fmtTime(end - r.startAt);
-      },
-      record: function (rec) { return rec.bestMs ? fmtTime(rec.bestMs) : '—'; },
-    },
-  };
+  function scoreText(score, total) {
+    return copy('score.fraction', { score: score, total: total });
+  }
 
   function paintRail() {
-    const copy = RAIL_COPY[activeMode];
     const r = rounds[activeMode];
     const rec = readRecords()[activeMode];
-    if (!copy) return;
-    if (el.rail.liveHead) el.rail.liveHead.textContent = copy.liveHead;
-    if (el.rail.liveDesc) el.rail.liveDesc.textContent = copy.liveDesc;
-    if (el.rail.recordHead) el.rail.recordHead.textContent = copy.recordHead;
-    if (el.rail.recordDesc) el.rail.recordDesc.textContent = copy.recordDesc;
+    const prefix = 'rail.' + activeMode + '.';
+    const empty = emptyValue();
+    if (el.rail.liveHead) el.rail.liveHead.textContent = copy(prefix + 'liveHeading');
+    if (el.rail.liveDesc) el.rail.liveDesc.textContent = copy(prefix + 'liveDescription');
+    if (el.rail.recordHead) el.rail.recordHead.textContent = copy(prefix + 'recordHeading');
+    if (el.rail.recordDesc) el.rail.recordDesc.textContent = copy(prefix + 'recordDescription');
     if (el.rail.score) el.rail.score.textContent = r ? String(r.score) : '0';
-    if (el.rail.live) el.rail.live.textContent = r ? copy.live(r) : '—';
-    if (el.rail.best) el.rail.best.textContent = rec.best ? rec.best + ' / ' + ROUND : '—';
-    if (el.rail.record) el.rail.record.textContent = copy.record(rec);
+    if (el.rail.best) el.rail.best.textContent = rec.best ? scoreText(rec.best, ROUND) : empty;
+    if (activeMode === 'emoji') {
+      if (el.rail.live) el.rail.live.textContent = r ? String(r.streak) : empty;
+      if (el.rail.record) el.rail.record.textContent = rec.bestStreak ? String(rec.bestStreak) : empty;
+    } else {
+      if (el.rail.live) el.rail.live.textContent = r && r.startAt
+        ? fmtTime((r.done ? r.endAt : Date.now()) - r.startAt) : empty;
+      if (el.rail.record) el.rail.record.textContent = rec.bestMs ? fmtTime(rec.bestMs) : empty;
+    }
   }
 
   function startClock() {
@@ -343,7 +334,7 @@
 
   /* ---------------- 模式切换 ---------------- */
   function setMode(mode) {
-    if (!MODE_META[mode]) return;
+    if (!loaded || !Object.prototype.hasOwnProperty.call(MODE_META, mode)) return;
     const changed = mode !== activeMode;
     activeMode = mode;
     el.tabs.forEach(function (tab) {
@@ -406,9 +397,9 @@
     const q = current(mode);
     if (!q) return;
     panel.no.textContent = pad2(r.index + 1);
-    panel.counter.textContent = '第 ' + (r.index + 1) + ' / ' + r.queue.length + ' 题';
+    panel.counter.textContent = copy('question.counter', { index: r.index + 1, total: r.queue.length });
     panel.clue.textContent = q.emoji || '';
-    panel.hint.textContent = '提示 · ' + (q.hint || '想想读书月里出现过的书名');
+    panel.hint.textContent = copy('question.hint', { hint: q.hint || copy('question.defaultHint') });
     panel.input.value = '';
     panel.input.disabled = false;
     panel.input.classList.remove('is-ok', 'is-bad');
@@ -431,11 +422,12 @@
     const panel = el.panels[mode];
     const raw = panel.input.value.trim();
     if (!raw) {
-      toast('先写一个答案，再按提交', 'warn');
+      toast(copy('question.answerRequired'), 'warn');
       try { panel.input.focus({ preventScroll: true }); } catch (e) {}
       return;
     }
     const right = isAnswerRight(raw, q.answer);
+    const answer = acceptList(q.answer)[0] || '';
     r.locked = true;
     r.autoFocus = true;
     panel.input.disabled = true;
@@ -447,7 +439,7 @@
       if (r.streak > r.maxStreak) r.maxStreak = r.streak;
       r.marks[r.index] = 'ok';
       panel.feedback.className = 'qz-feedback is-ok';
-      panel.feedback.innerHTML = '答对了 · 就是《' + esc(acceptList(q.answer)[0]) + '》';
+      panel.feedback.textContent = copy('feedback.emojiCorrect', { answer: answer });
       paintDots(mode);
       paintRail();
       r.timer = window.setTimeout(function () { nextInRound(mode); }, AUTO_NEXT_MS);
@@ -455,7 +447,7 @@
       r.streak = 0;
       r.marks[r.index] = 'bad';
       panel.feedback.className = 'qz-feedback is-bad';
-      panel.feedback.innerHTML = '正确答案是《<b>' + esc(acceptList(q.answer)[0]) + '</b>》　（你写的是「' + esc(raw) + '」）';
+      panel.feedback.textContent = copy('feedback.emojiWrong', { answer: answer, guess: raw });
       panel.continueBtn.hidden = false;
       paintDots(mode);
       paintRail();
@@ -476,12 +468,8 @@
   /* 诗句按标点切成「小句」，每个小句是 inline-block + nowrap：
    * 这样换行只发生在逗号/句号后面，不会出现「____。」单独掉一行、
    * 或者一个句号孤零零占一行的排版事故。小句最长 7 个字，360px 安全。 */
-  const BLANK_HTML = '<span class="qz-blank"><span class="sr-only">空位</span></span>';
   const CLAUSE_END = /^[，。；！？、]$/;
-  function clauseHtml(text) {
-    const body = String(text).split(/_{2,}/).map(function (part) { return esc(part); }).join(BLANK_HTML);
-    return '<span class="qz-clause">' + body + '</span>';
-  }
+  const OPTION_KEYS = ['a', 'b', 'c', 'd'];
   function verseHtml(sentence) {
     const tokens = String(sentence || '').split(/([，。；！？、])/);
     const clauses = [];
@@ -495,7 +483,10 @@
       }
     });
     if (buf) clauses.push(buf);
-    return clauses.map(clauseHtml).join('');
+    const blank = '<span class="qz-blank"><span class="sr-only">' + esc(copy('question.blankLabel')) + '</span></span>';
+    return clauses.map(function (clause) {
+      return '<span class="qz-clause">' + clause.split(/_{2,}/).map(esc).join(blank) + '</span>';
+    }).join('');
   }
 
   function renderFill(mode) {
@@ -504,15 +495,16 @@
     const q = current(mode);
     if (!q) return;
     panel.no.textContent = pad2(r.index + 1);
-    panel.counter.textContent = '第 ' + (r.index + 1) + ' / ' + r.queue.length + ' 题';
+    panel.counter.textContent = copy('question.counter', { index: r.index + 1, total: r.queue.length });
     panel.verse.innerHTML = verseHtml(q.sentence);
     panel.source.hidden = true;
     panel.source.textContent = '';
     panel.feedback.textContent = '';
     panel.feedback.className = 'qz-feedback';
     panel.options.innerHTML = q.options.map(function (text, i) {
+      const label = OPTION_KEYS[i] ? copy('options.' + OPTION_KEYS[i]) : String(i + 1);
       return '<button class="qz-opt" type="button" data-index="' + i + '">' +
-        '<span class="qz-opt__key" aria-hidden="true">' + 'ABCD'[i] + '</span>' +
+        '<span class="qz-opt__key" aria-hidden="true">' + esc(label) + '</span>' +
         '<span class="qz-opt__text">' + esc(text) + '</span>' +
         '<span class="qz-opt__mark" aria-hidden="true"></span>' +
         '</button>';
@@ -544,7 +536,7 @@
       const mark = $('.qz-opt__mark', chosen);
       if (mark) mark.textContent = '✓';
       panel.feedback.className = 'qz-feedback is-ok';
-      panel.feedback.innerHTML = '答对了 · 「<b>' + esc(correctText) + '</b>」';
+      panel.feedback.textContent = copy('feedback.fillCorrect', { answer: correctText });
       paintDots(mode);
       paintRail();
       r.timer = window.setTimeout(function () { nextInRound(mode); }, AUTO_NEXT_MS);
@@ -561,10 +553,10 @@
         if (rightMark) rightMark.textContent = '✓';
       }
       panel.feedback.className = 'qz-feedback is-bad';
-      panel.feedback.innerHTML = '正确答案是「<b>' + esc(correctText) + '</b>」　马上翻下一题';
+      panel.feedback.textContent = copy('feedback.fillWrong', { answer: correctText });
       if (q.from) {
         panel.source.hidden = false;
-        panel.source.textContent = '—— ' + q.from;
+        panel.source.textContent = copy('question.source', { source: q.from });
       }
       paintDots(mode);
       paintRail();
@@ -575,9 +567,9 @@
   /* ---------------- 一轮结束：成绩卡 ---------------- */
   function stampFor(score, total) {
     const ratio = total ? score / total : 0;
-    if (ratio >= 0.9) return { text: '满分级', cls: 'stamp--ok' };
-    if (ratio >= 0.6) return { text: '及格了', cls: 'stamp--pending' };
-    return { text: '再练练', cls: 'stamp--bad' };
+    if (ratio >= 0.9) return { text: copy('score.fullStamp'), cls: 'stamp--ok' };
+    if (ratio >= 0.6) return { text: copy('score.passStamp'), cls: 'stamp--pending' };
+    return { text: copy('score.tryAgainStamp'), cls: 'stamp--bad' };
   }
 
   function finishRound(mode) {
@@ -600,22 +592,23 @@
     panel.result.hidden = false;
     panel.stamp.textContent = stamp.text;
     panel.stamp.className = 'stamp stamp--lg qz-result__stamp ' + stamp.cls;
-    panel.score.textContent = r.score + ' / ' + total;
-
-    const lines = [];
-    lines.push('本轮答对 ' + r.score + ' / ' + total + ' 题');
-    lines.push('最长连胜 ' + r.maxStreak + ' 题');
-    lines.push('用时 ' + fmtTime(ms));
-    lines.push('本机最高分 ' + rec.best + ' / ' + total + ' · 历史最长连胜 ' + rec.bestStreak + ' 题');
-    panel.meta.textContent = lines.join(' · ');
+    panel.score.textContent = scoreText(r.score, total);
+    panel.meta.textContent = copy('score.summary', {
+      score: r.score,
+      total: total,
+      streak: r.maxStreak,
+      time: fmtTime(ms),
+      best: rec.best,
+      bestStreak: rec.bestStreak,
+    });
 
     panel.flag.hidden = !(commit.isRecord && r.score > 0);
-    panel.flag.textContent = commit.isRecord ? '新纪录 · 破了本机最高分' : '';
+    panel.flag.textContent = commit.isRecord ? window.RM.copy('quiz.result.record', '') : '';
 
     paintDots(mode);
     paintRail();
 
-    if (!commit.saved) toast('这轮成绩没能存进浏览器（可能是隐私模式）', 'warn');
+    if (!commit.saved) toast(copy('score.saveFailed'), 'warn');
 
     try { panel.result.focus({ preventScroll: true }); } catch (e) {}
     try {
@@ -629,8 +622,14 @@
     const meta = MODE_META[mode];
     if (!r) return '';
     const ms = (r.endAt || Date.now()) - r.startAt;
-    return '我在 COSMO 读书月「' + meta.label + '」拿了 ' + r.score + '/' + r.queue.length +
-      ' 分，连胜 ' + r.maxStreak + ' 题，用时 ' + fmtTimeLong(ms) + '。来试试？' + location.href;
+    return copy('share.summary', {
+      mode: meta.label,
+      score: r.score,
+      total: r.queue.length,
+      streak: r.maxStreak,
+      time: fmtTimeLong(ms),
+      url: location.href,
+    });
   }
 
   function copyFallback(text) {
@@ -655,19 +654,24 @@
   function manualCopyBox(text) {
     const ui = window.RM && window.RM.ui;
     if (!ui || !ui.modal) {
-      toast('复制失败，可以手动记下这串文字', 'warn');
+      toast(copy('share.copyFailed'), 'warn');
       return;
     }
     const box = document.createElement('div');
     box.className = 'qz-sharebox';
-    box.innerHTML = '<p class="qz-sharebox__tip">自动复制没成功。下面的文字已经全选好，长按或按 Ctrl/⌘+C 复制，发给同学就行。</p>' +
-      '<textarea class="qz-sharebox__area" rows="4" readonly aria-label="要分享的成绩文字">' + esc(text) + '</textarea>';
-    ui.modal({ title: '手动复制成绩', body: box, tone: 'cyan' });
-    const area = $('.qz-sharebox__area', box);
-    if (area) {
-      area.focus();
-      area.select();
-    }
+    const tip = document.createElement('p');
+    tip.className = 'qz-sharebox__tip';
+    tip.textContent = copy('share.manualTip');
+    const area = document.createElement('textarea');
+    area.className = 'qz-sharebox__area';
+    area.rows = 4;
+    area.readOnly = true;
+    area.setAttribute('aria-label', copy('share.manualLabel'));
+    area.value = text;
+    box.append(tip, area);
+    ui.modal({ title: copy('share.manualTitle'), body: box, tone: 'cyan' });
+    area.focus();
+    area.select();
   }
 
   function doShare(mode) {
@@ -675,8 +679,8 @@
     if (!text) return;
 
     if (navigator.share) {
-      navigator.share({ title: 'COSMO 读书月 · 趣味问答', text: text }).then(function () {
-        toast('成绩发出去了', 'ok');
+      navigator.share({ title: copy('share.title'), text: text }).then(function () {
+        toast(copy('share.shared'), 'ok');
       }).catch(function (err) {
         // 用户自己取消了分享：什么都不做，也不要偷偷复制
         if (err && err.name === 'AbortError') return;
@@ -688,33 +692,32 @@
   }
 
   function copyOrManual(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () {
-        toast('成绩已复制，去发给同学吧', 'ok');
-      }).catch(function () {
-        if (copyFallback(text)) toast('成绩已复制，去发给同学吧', 'ok');
-        else manualCopyBox(text);
-      });
-      return;
+    function onCopied() { toast(copy('share.copied'), 'ok'); }
+    function onCopyFailed() {
+      if (copyFallback(text)) onCopied();
+      else manualCopyBox(text);
     }
-    if (copyFallback(text)) toast('成绩已复制，去发给同学吧', 'ok');
-    else manualCopyBox(text);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onCopied, onCopyFailed);
+    } else {
+      onCopyFailed();
+    }
   }
 
   /* ---------------- 题库加载 ---------------- */
   function showLoadError(err) {
     const panel = el.panels.emoji;
-    if (panel.hint) panel.hint.textContent = '题库没读出来：' + ((err && err.message) || '未知错误');
+    if (panel.hint) panel.hint.textContent = copy('load.failureDetail', { reason: (err && err.message) || copy('load.unknownError') });
     if (panel.feedback) {
       panel.feedback.className = 'qz-feedback is-bad';
-      panel.feedback.textContent = '题库（data/quiz.json）没有加载成功，刷新一下再试。';
+      panel.feedback.textContent = copy('load.retry');
     }
     if (panel.input) panel.input.disabled = true;
     if (panel.submit) panel.submit.disabled = true;
     const fill = el.panels.fill;
-    if (fill.verse) fill.verse.textContent = '题库没有加载成功。';
-    toast('题库读取失败，刷新试试', 'error');
-    if (window.console && console.warn) console.warn('[quiz] 题库加载失败：', err);
+    if (fill.verse) fill.verse.textContent = copy('load.unavailable');
+    toast(copy('load.failureToast'), 'error');
+    if (window.console && console.warn) console.warn('[quiz] Could not load the question bank:', err);
   }
 
   function validBank(data) {
@@ -732,9 +735,9 @@
 
   async function loadBank() {
     const res = await fetch(DATA_URL, { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
+    if (!res.ok) throw new Error(copy('load.httpError', { status: res.status }));
     const data = await res.json();
-    if (!validBank(data)) throw new Error('题库格式不对');
+    if (!validBank(data)) throw new Error(copy('load.invalidBank'));
     bank.emoji = data.emoji.slice();
     bank.fill = data.fill.slice();
     loaded = true;
@@ -786,18 +789,14 @@
     const ui = window.RM && window.RM.ui;
     if (ui && ui.bindChrome) ui.bindChrome();
 
-    const emoji = el.panels.emoji;
-    const fill = el.panels.fill;
-    if (emoji.result) {
-      emoji.result.setAttribute('tabindex', '-1');
-      emoji.result.setAttribute('role', 'region');
-      emoji.result.setAttribute('aria-label', '本轮成绩');
-    }
-    if (fill.result) {
-      fill.result.setAttribute('tabindex', '-1');
-      fill.result.setAttribute('role', 'region');
-      fill.result.setAttribute('aria-label', '本轮成绩');
-    }
+    const resultLabel = window.RM.copy('quiz.result.title', '');
+    Object.keys(el.panels).forEach(function (mode) {
+      const result = el.panels[mode].result;
+      if (!result) return;
+      result.setAttribute('tabindex', '-1');
+      result.setAttribute('role', 'region');
+      result.setAttribute('aria-label', resultLabel);
+    });
 
     bindEvents();
     paintRail();

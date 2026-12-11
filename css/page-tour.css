@@ -1,109 +1,164 @@
 /* ==========================================================================
- * page-tour.css —— 游客导览（js/tour.js）的样式
+ * page-tour.css —— 页面引导（js/tour.js）的样式
  *
- * 三个部件：
- *   .tour__bar   浮在音乐条上方的一条纸签（不挡正文，只占一行）
- *   .tour__modal 点「开始」才展开的导览弹层（纸卡 + 纸面遮罩）
- *   .tour__help  收起后留在右下角的很小的「?」
+ * 部件：
+ *   .tour__scrim  全屏遮罩，用 clip-path 在目标处挖出镂空（见下方说明）
+ *   .tour__ring   目标元素的高亮描边
+ *   .tour__panel  说明卡容器（桌面由 js 定位，移动端贴底）
+ *   .tour__card   说明卡本体
+ *   .tour__help   右上角固定「?」重看按钮
  *
- * 规矩（agent.md 7.1 / 8）：
- *   - 只用 tokens.css 的变量；纸面浅色，没有发光、没有霓虹、没有纯黑阴影；
- *   - 移动端优先：360px 不横向溢出（宽度都是 min(…, 100vw - 24px)）；
- *   - 底边一律用 --rm-dock-off（音乐条顶部离视口底边的高度，js 实测写入），
- *     所以永远不会压住底部音乐条；
- *   - 关闭键 44×44，其它按钮触屏 ≥40px；输入框字号不涉及（导览没有输入）；
- *   - 动效只有 200–400ms + var(--ease)，prefers-reduced-motion 全兜底；
- *   - .rm-shell-ui 是给 js/shell.js 看的：外壳只显示带这个类的顶层子元素。
+ * 为什么用 clip-path 而不是 box-shadow: 0 0 0 9999px …：
+ *   box-shadow 只是绘制，不参与命中测试，镂空外的区域点击会漏到页面；
+ *   clip-path 是真实的几何裁剪，遮罩在镂空外吃点击、镂空内让点击穿透到目标，
+ *   圆角也能跟着目标走。等价效果、命中更可靠，故按「自己权衡可靠性」选用。
+ *
+ * 规矩：
+ *   - 蓝白纸面：主色 #1d4fa0，白卡、12px 圆角、轻阴影，无发光、无旧天文装饰文案；
+ *   - 不动 tokens.css / base.css，色值在本文件写死并注释；
+ *   - 移动端优先：<640px 卡片贴底、不横向溢出、不挡顶栏登录按钮；
+ *   - 触屏目标 ≥40px；动效 200–300ms + var(--ease)，prefers-reduced-motion 全兜底。
  * ========================================================================== */
 
 /* --------------------------------------------------------------- 根容器 */
 .tour {
   position: fixed;
   inset: 0;
-  z-index: 130;
-  pointer-events: none;      /* 整块不吃事件，只有具体部件吃 */
+  z-index: 9000;
+  pointer-events: none;          /* 整块不吃事件，具体部件自己开 */
   font-family: var(--font-sans);
   color: var(--ink);
   -webkit-tap-highlight-color: transparent;
 }
-.tour [hidden] { display: none !important; }
 
-/* 兜底：没有外壳时 .rm-shell-ui 什么都不做（类名只在 shell 里有用） */
+/* 锁滚动：引导打开时 html/body 不再滚动（卡片内部仍可滚动） */
+html.rm-guide-locked,
+html.rm-guide-locked body {
+  overflow: hidden;
+}
 
-/* ============================ 一、纸签引导条 ============================ */
-.tour__bar {
+/* ============================== 一、全屏遮罩 ============================== */
+/* 遮罩拆成四条带（上下左右），中间围出真实镂空：
+   带内吃掉点击，镂空里的目标仍可点。 */
+.tour__scrim {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(var(--rm-dock-off, 64px) + 12px + env(safe-area-inset-bottom, 0px));
-  z-index: 2;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.tour__shade {
+  position: fixed;
+  background: rgba(8, 25, 50, 0.55);
   pointer-events: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: min(430px, calc(100vw - 24px));
-  box-sizing: border-box;
-  padding: 8px 8px 8px 10px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-sm);
-  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
-  box-shadow:
-    0 18px 34px -28px rgb(72 52 24 / 0.55),
-    inset 0 1px 0 rgb(255 253 246 / 0.9);
-  /* 纸签左边压一道「书脊」竖线，看起来像从册子里抽出来的一签 */
-  border-left: 3px solid hsl(var(--hue) 46% 40% / 0.5);
   opacity: 0;
-  transition: opacity 0.34s var(--ease), transform 0.34s var(--ease);
+  transition: opacity 0.25s var(--ease);
 }
-.tour__bar.is-in { opacity: 1; }
+.tour.is-open .tour__shade { opacity: 1; }
 
-.tour__tag {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid hsl(var(--hue) 44% 40% / 0.45);
+/* ============================== 二、目标高亮 ============================== */
+.tour__ring {
+  position: fixed;
+  z-index: 2;
+  pointer-events: none;
+  /* 目标圆角由 js 写入；描边 + 一圈很淡的蓝色光晕 */
+  border: 2px solid #1d4fa0;
+  border-radius: 0;
+  box-shadow:
+    0 0 0 4px rgb(29 79 160 / 0.14),
+    0 10px 30px -16px rgb(8 25 50 / 0.65);
+  transition:
+    left 0.16s var(--ease),
+    top 0.16s var(--ease),
+    width 0.16s var(--ease),
+    height 0.16s var(--ease),
+    border-radius 0.16s var(--ease);
+}
+
+/* 脉冲标记：目标右上角的一枚朱印，呼吸但不刺眼。 */
+.tour__pin {
+  position: fixed;
+  z-index: 3;
+  width: 14px;
+  height: 14px;
   border-radius: 2px;
-  font-family: var(--font-serif);
-  font-size: 12px;
-  font-weight: 700;
-  color: hsl(var(--hue) 44% 34%);
-  background: var(--surface-1);
+  background: var(--seal);
+  box-shadow: 0 0 0 3px rgb(153 61 48 / 0.22);
+  pointer-events: none;
+}
+.tour__pin::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 1px solid var(--seal);
+  border-radius: 3px;
+  opacity: 0;
+  animation: tour-pin-pulse 2.4s ease-out infinite;
+}
+@keyframes tour-pin-pulse {
+  0% { transform: scale(0.6); opacity: 0.75; }
+  70% { transform: scale(1.35); opacity: 0; }
+  100% { transform: scale(1.35); opacity: 0; }
 }
 
-.tour__bar-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--ink-2);
-  letter-spacing: 0.01em;
-  overflow-wrap: anywhere;
+/* 方向标注：说明卡指向目标的领线与箭头。 */
+.tour__leader {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tour__leader-line {
+  stroke: var(--seal);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  opacity: 0.85;
+}
+.tour__leader-head {
+  stroke: var(--seal);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.tour__bar-go {
-  flex: 0 0 auto;
-  min-height: 40px;
-  min-width: 56px;
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: linear-gradient(120deg, hsl(var(--hue) 50% 34%), hsl(calc(var(--hue) + 20) 44% 27%));
-  color: var(--paper);
-  font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+/* ============================== 三、说明卡 ============================== */
+.tour__panel {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition: opacity 0.24s var(--ease), transform 0.24s var(--ease);
 }
-.tour__bar-go:active { transform: translateY(1px) scale(0.99); }
-.tour__bar-go:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.tour__panel.is-in {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
 
-.tour__bar-x {
-  flex: 0 0 auto;
+.tour__card {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 20px 20px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);            /* 12px */
+  background: var(--surface-1);          /* 白纸面 */
+  box-shadow:
+    0 22px 48px -30px rgb(8 25 50 / 0.55),
+    0 2px 8px -4px rgb(8 25 50 / 0.12),
+    inset 0 1px 0 rgb(255 255 255 / 0.9);
+  /* 卡片左上角压一道很淡的蓝，和全站强调色呼应 */
+  background-image: linear-gradient(180deg, rgb(29 79 160 / 0.05), transparent 42%);
+}
+
+/* 关闭键：40×40，永远在卡片右上角 */
+.tour__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 40px;
@@ -112,357 +167,201 @@
   border: 1px solid transparent;
   border-radius: 50%;
   background: transparent;
-  color: var(--ink-3);
-  cursor: pointer;
-  transition: background 0.2s var(--ease), color 0.2s var(--ease);
-}
-.tour__bar-x:hover { background: var(--surface-3); color: var(--ink); }
-.tour__bar-x:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
-.tour__x-mark { font-size: 18px; line-height: 1; }
-
-/* ============================== 二、遮罩 ============================== */
-/* 只盖到音乐条上沿：底栏那一条始终看得见、点得着 */
-.tour__scrim {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: var(--rm-dock-off, 64px);
-  z-index: 1;
-  background: var(--scrim);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s var(--ease);
-}
-.tour.is-open .tour__scrim { opacity: 1; pointer-events: auto; }
-
-/* ============================== 三、导览弹层 ============================ */
-.tour__modal {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  top: max(12px, env(safe-area-inset-top, 0px));
-  bottom: calc(var(--rm-dock-off, 64px) + 12px + env(safe-area-inset-bottom, 0px));
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
-
-.tour__card {
-  position: relative;
-  pointer-events: auto;
-  width: min(430px, 100%);
-  max-height: 100%;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  box-sizing: border-box;
-  padding: 22px 20px 18px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-md);
-  background:
-    linear-gradient(180deg, var(--surface-1), var(--surface-2) 76%, var(--surface-3)),
-    var(--surface-1);
-  box-shadow:
-    0 26px 58px -40px rgb(72 52 24 / 0.6),
-    inset 0 1px 0 rgb(255 253 246 / 0.95);
-  /* 稿纸横格：极淡，和整站纸面一致 */
-  background-blend-mode: normal;
-  opacity: 0;
-  transform: translateY(6px) scale(0.99);
-  transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
-}
-.tour.is-open .tour__card { opacity: 1; transform: translateY(0) scale(1); }
-
-/* 折角：右上角一小块纸的背面 */
-.tour__card::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 26px;
-  height: 26px;
-  pointer-events: none;
-  border-top-right-radius: var(--r-md);
-  background: linear-gradient(225deg, var(--paper-3) 0 48%, transparent 50%);
-  opacity: 0.9;
-}
-
-/* 关闭键：44×44，永远在卡片右上角 */
-.tour__close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--surface-1);
-  color: var(--ink-3);
+  color: var(--ink-4);
   cursor: pointer;
   transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease);
 }
-.tour__close:hover { background: var(--surface-3); color: var(--ink); border-color: var(--line-2); }
-.tour__close:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.tour__close:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+  border-color: var(--line-2);
+}
+.tour__close:focus-visible {
+  outline: 2px solid #1d4fa0;
+  outline-offset: 2px;
+}
+.tour__x { font-size: 18px; line-height: 1; }
 
-/* 眉标：第几步（一行小字） */
-.tour__eyebrow {
-  margin: 0 44px 4px 0;
+/* 步骤序号：小号等宽，蓝色 */
+.tour__step {
+  margin: 0 44px 6px 0;
   font-family: var(--font-mono);
   font-size: 10.5px;
-  letter-spacing: 0.16em;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   line-height: 1.5;
-  color: var(--ink-4);
+  color: #1d4fa0;
   text-transform: uppercase;
-}
-
-/* 这一页是哪一章：章节号小方框 + 章节名 */
-.tour__chap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 44px 8px 0;
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: 12.5px;
-  letter-spacing: 0.1em;
-  line-height: 1.5;
-  color: hsl(var(--hue) 42% 36%);
-}
-.tour__chap-text { min-width: 0; }
-.tour__no {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border: 1px solid hsl(var(--hue) 42% 40% / 0.45);
-  border-radius: 2px;
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  color: hsl(var(--hue) 44% 34%);
 }
 
 .tour__title {
   margin: 0 0 8px;
   padding-right: 44px;
   font-family: var(--font-serif);
-  font-weight: 900;
-  font-size: clamp(19px, 5.2vw, 23px);
-  line-height: 1.35;
+  font-weight: 700;
+  font-size: clamp(17px, 4.6vw, 19px);
+  line-height: 1.4;
   letter-spacing: 0.01em;
   color: var(--ink);
   outline: none;
 }
-.tour__title:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+.tour__title:focus-visible {
+  outline: 2px solid #1d4fa0;
+  outline-offset: 3px;
+}
 
-.tour__lead {
-  margin: 0 0 12px;
+.tour__desc {
+  margin: 0 0 16px;
   font-size: 13.5px;
-  line-height: 1.85;
-  color: var(--ink-2);
-}
-
-/* 要点：每一条前面一枚小墨点 */
-.tour__list {
-  margin: 0 0 14px;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.tour__item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 13px;
   line-height: 1.75;
   color: var(--ink-2);
-}
-.tour__dot {
-  flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
-  margin-top: 5px;
-  border-radius: 50%;
-  border: 1px solid hsl(var(--hue) 44% 40% / 0.45);
-  color: transparent;
-  font-size: 0;
-  background: radial-gradient(circle at 50% 50%, hsl(var(--hue) 46% 38% / 0.55) 0 34%, transparent 38%);
-}
-.tour__item-text { min-width: 0; }
-
-/* 进度点 */
-.tour__dots {
-  display: flex;
-  gap: 6px;
-  margin: 0 0 12px;
-}
-.tour__dot-mark {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 1px solid var(--line-2);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  color: var(--ink-4);
-  transition: background 0.24s var(--ease), color 0.24s var(--ease), border-color 0.24s var(--ease);
-}
-.tour__dot-mark.is-on {
-  background: hsl(var(--hue) 46% 36%);
-  border-color: transparent;
-  color: var(--paper);
+  overflow-wrap: anywhere;
 }
 
-/* 主按钮组 */
+/* 按钮组 */
 .tour__foot {
   display: flex;
-  gap: 8px;
+  gap: 10px;
 }
 .tour__btn {
   flex: 1 1 auto;
   min-height: 44px;
+  min-width: 0;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--r-lg);            /* 12px，与全站一致 */
   border: 1px solid var(--line-2);
   background: var(--surface-1);
-  color: var(--ink);
+  color: var(--ink-2);
   font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.03em;
   cursor: pointer;
-  transition: transform 0.2s var(--ease), background 0.2s var(--ease), border-color 0.2s var(--ease);
+  transition:
+    background 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease),
+    transform 0.12s var(--ease);
 }
-.tour__btn:active { transform: translateY(1px) scale(0.995); }
-.tour__btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
-.tour__btn--ghost { flex: 0 0 auto; min-width: 96px; background: transparent; color: var(--ink-2); }
+.tour__btn:active { transform: translateY(1px); }
+.tour__btn:focus-visible {
+  outline: 2px solid #1d4fa0;
+  outline-offset: 2px;
+}
+.tour__btn--ghost {
+  flex: 0 0 auto;
+  min-width: 96px;
+  background: transparent;
+  color: var(--ink-3);
+}
+.tour__btn--ghost:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
 .tour__btn--primary {
   border-color: transparent;
-  background: linear-gradient(120deg, hsl(var(--hue) 50% 34%), hsl(calc(var(--hue) + 20) 44% 27%));
-  color: var(--paper);
+  background: #1d4fa0;
+  color: #ffffff;
+  box-shadow: 0 10px 22px -14px rgb(29 79 160 / 0.9);
 }
-.tour__btn--primary:active { filter: saturate(1.04); }
+.tour__btn--primary:hover { background: #18418c; }
 
-/* 次一级：去某页 / 跳过 / 不再显示 */
-.tour__extras {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-  font-size: 12.5px;
-  color: var(--ink-4);
-}
-.tour__go {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 2px;
-  color: hsl(var(--hue) 46% 32%);
-  text-decoration: underline;
-  text-decoration-color: hsl(var(--hue) 46% 38% / 0.4);
-  text-underline-offset: 4px;
-  transition: color 0.2s var(--ease), text-decoration-color 0.2s var(--ease);
-}
-.tour__go:hover { color: var(--ink); text-decoration-color: var(--ink-3); }
-.tour__go:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
-.tour__sep { color: var(--ink-4); opacity: 0.6; }
-.tour__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: var(--ink-3);
-  font-family: var(--font-sans);
-  font-size: 12.5px;
-  text-decoration: underline;
-  text-decoration-color: var(--line-2);
-  text-underline-offset: 4px;
-  cursor: pointer;
-  transition: color 0.2s var(--ease);
-}
-.tour__link:hover { color: var(--ink); }
-.tour__link:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
-
-/* 引导条在的时候，「?」和小钟一起让位（js 会在 <html> 上加 rm-tour-bar-on） */
-.rm-tour-bar-on .tour__help { visibility: hidden; }
-/* 导览弹层开着的时候也收掉（别让浮层叠在纸卡旁边，js 加 rm-tour-open） */
-.rm-tour-open .tour__help { visibility: hidden; }
-
-/* ========================= 四、收起后的「?」按钮 ========================= */
+/* ============================== 四、重看按钮 ============================== */
 .tour__help {
   position: fixed;
-  right: 68px;                       /* 让开右下角的阅读时钟（48 + 间距） */
-  bottom: calc(var(--rm-dock-off, 64px) + 15px + env(safe-area-inset-bottom, 0px));
-  z-index: 2;
+  z-index: 4;
+  top: var(--tour-help-top, 12px);       /* js 实测顶栏底部，避开登录按钮 */
+  right: calc(16px + env(safe-area-inset-right, 0px));
   pointer-events: auto;
   display: grid;
   place-items: center;
-  width: 40px;                       /* 触屏目标 40px，里面的圈只有 26px，视觉上很小 */
+  width: 40px;
   height: 40px;
   padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.tour__help-mark {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
   border: 1px solid var(--line-2);
   border-radius: 50%;
   background: var(--surface-1);
-  color: var(--ink-4);
+  color: #1d4fa0;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -16px rgb(8 25 50 / 0.6);
+  transition:
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease),
+    transform 0.12s var(--ease);
+}
+.tour__help:hover {
+  border-color: #1d4fa0;
+  color: #18418c;
+}
+.tour__help:active { transform: scale(0.94); }
+.tour__help:focus-visible {
+  outline: 2px solid #1d4fa0;
+  outline-offset: 2px;
+}
+.tour__help-mark {
   font-family: var(--font-serif);
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1;
-  box-shadow: 0 8px 16px -14px rgb(72 52 24 / 0.6);
-  transition: color 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease);
 }
-.tour__help:hover .tour__help-mark { color: var(--ink-2); border-color: var(--line-3); }
-.tour__help:active .tour__help-mark { transform: scale(0.94); }
-.tour__help:focus-visible .tour__help-mark { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+/* 「?」始终可见：导览打开时也能随时重看，这是最显眼的入口。 */
+.tour.is-open .tour__help { z-index: 5; }
 
-/* ============================== 五、小屏微调 ============================ */
-@media (max-width: 360px) {
-  .tour__card { padding: 20px 16px 16px; }
-  .tour__bar { gap: 6px; padding: 7px 6px 7px 8px; }
-  .tour__bar-text { font-size: 12.5px; }
-  .tour__bar-go { min-width: 50px; padding: 0 11px; font-size: 12.5px; }
-  .tour__btn { font-size: 13px; padding: 0 12px; }
+/* ============================== 五、移动端贴底 ============================== */
+@media (max-width: 639px) {
+  .tour__panel.is-bottom {
+    position: fixed;
+    left: calc(12px + env(safe-area-inset-left, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    /* 贴底，但留出底部安全区，不溢出、不挡顶栏登录按钮 */
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+  }
+
+  .tour__card {
+    max-height: min(56vh, 420px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 18px 16px 14px;
+    border-radius: var(--r-lg);
+  }
+
+  /* 窄屏收紧按钮，两个按钮一行放得下 */
+  .tour__foot { gap: 8px; }
+  .tour__btn {
+    padding: 0 12px;
+    font-size: 13.5px;
+  }
   .tour__btn--ghost { min-width: 84px; }
-  .tour__help { right: 64px; }
 }
 
-/* 桌面上纸签不要拉得太长，卡片也一样 */
-@media (min-width: 720px) {
-  .tour__bar { width: 430px; }
+@media (max-width: 360px) {
+  .tour__card { padding: 16px 14px 12px; }
+  .tour__title { font-size: 16px; }
+  .tour__desc { font-size: 13px; }
 }
 
-/* 减少动效：所有过渡/入场瞬间到位（tokens.css 里还有一道全局兜底） */
+/* 桌面也不让卡片贴边 */
+@media (min-width: 1100px) {
+  .tour__panel { max-width: 360px; }
+}
+
+/* ============================== 六、减少动效 ============================== */
 @media (prefers-reduced-motion: reduce) {
-  .tour__bar,
+  .tour__shade,
+  .tour__ring,
+  .tour__panel,
   .tour__card,
-  .tour__scrim,
-  .tour__dot-mark,
-  .tour__help-mark {
+  .tour__btn,
+  .tour__close,
+  .tour__help {
     transition: none !important;
   }
-  .tour__bar { opacity: 1; }
-  .tour__card { opacity: 1; transform: none; }
+  .tour__pin::after { animation: none; opacity: 0.5; transform: scale(1); }
+  .tour__panel {
+    opacity: 1;
+    transform: none;
+  }
+  .tour__panel.is-in { opacity: 1; }
 }

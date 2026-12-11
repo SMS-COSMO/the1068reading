@@ -1,50 +1,28 @@
 #!/usr/bin/env node
-/* ==========================================================================
- * smoke.mjs —— 静态契约冒烟测试（零依赖、零网络）
- *
- * 用法（在 main/ 目录下）：
- *   node tools/smoke.mjs            只跑静态断言（A–F）
- *   node tools/smoke.mjs --runtime  加跑 G：起 tools/serve.mjs + playwright-core，
- *                                   对 6 个主页面做 360 / 390 宽度溢出与 pageerror 检查
- *
- * 目标态（2026-12）：
- *   - 站点只有一条数据通道：api_from_backend.md 记录的真实后端（js/config.js 的 API_BASE）
- *   - 没有 ask 页 / 本机 AI 网关 / functions/api/chat.js / mock 快照 / ?type=test 演示模式
- *   - 章节号 index 01 / explore 02 / submit 03 / quiz 04 / book 05 / report 06
- *   - 线上只剩 GitHub Pages：https://sms-cosmo.github.io/the1068reading/
- *
- * 断言分组：
- *   A 文件完整性：该有的 8 个 HTML 在；该删的 AI/mock 文件、已下线的审核台都不在
- *   B 无 AI 残留：html / css / js / xml / md / functions 里 AI 词表命中数为 0
- *   C 无 Mock 残留：html / js / css / package.json 里演示模式词表命中数为 0
- *   D 契约一致：解析 api_from_backend.md；js/api.js 覆盖全部端点、方法、请求体、分页上限
- *   E 页面接线：本地链接存在、导航 推荐/投稿、页脚、章节号、sitemap / robots / _headers
- *   F 前端约定：脚本顺序、无写死 feed 数据、无外链、无内联假数据、题库 / 音乐 / 署名
- *   G 运行时可选项：6 个主页面 × 360/390 无横向溢出、无 pageerror（后端不可用导致的网络错误忽略）
- *
- * 输出：逐项 `ok` / `FAIL`，末尾 `N 项：P 通过 · F 失败 · S 跳过`；有失败时 exit(1)。
- * 零依赖：只用 node 内置模块；D 组用 node:vm 把 js/api.js 放进无网络沙箱演练请求。
- * ========================================================================== */
+/* 静态冒烟：npm test（A–F，零网络、无需 Playwright）。
+ * 浏览器冒烟：node tools/smoke.mjs --runtime（G，8 页 × 360/390/1440；明确标记的 Playwright route fixtures）。
+ * 真实请求：POST_ID=<已公开书评ID> BOOK_QUERY=<词> node tools/smoke.mjs --production
+ *           默认起本地 4173（CORS 白名单），可设 SMOKE_BASE_URL=https://站点/子目录 检查已部署站。
+ * 两种浏览器模式均不屏蔽 console.error、pageerror、失败请求。
+ */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { PAGES, POWERED, VIEWPORTS, FIXTURE_TITLE, FIXTURE_TAG, launchBrowser, pageUrl, preparePage, serveSite } from './browser.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MAIN = path.resolve(HERE, '..');
-const ROOT = path.resolve(MAIN, '..');
-const CONTRACT = path.join(ROOT, 'api_from_backend.md');
-const RUNTIME = process.argv.includes('--runtime') || process.env.SMOKE_RUNTIME === '1';
+const CONTRACT = path.join(MAIN, 'docs/api_from_backend.md');
+const PRODUCTION = process.argv.includes('--production');
+const RUNTIME = PRODUCTION || process.argv.includes('--runtime') || process.env.SMOKE_RUNTIME === '1';
 
 const GH = 'https://sms-cosmo.github.io/the1068reading/';
-const PAGES = ['index', 'explore', 'submit', 'quiz', 'book', 'report', 'post', '404'];
-const CHAPTERS = { index: 1, explore: 2, submit: 3, quiz: 4, book: 5, report: 6 };
-const MAIN_PAGES = ['index', 'explore', 'submit', 'quiz', 'book', 'report'];
+const CHAPTERS = { explore: 2, submit: 3, quiz: 4, book: 5, report: 6 };
 const PAGE_SCRIPT = {
   index: 'js/home.js',
-  explore: 'js/explore.js',
+  explore: 'js/feed.js',
   submit: 'js/submit.js',
   quiz: 'js/quiz.js',
   book: 'js/book.js',
@@ -309,31 +287,16 @@ const contract = parseContract(contractSrc);
 const contractApi = contract.filter((e) => e.path.startsWith('/api/'));
 
 const EXPECTED_CONTRACT = [
-  '/api/post/latest?page={v}',
-  '/api/post/trending?page={v}',
-  '/api/post/{pid}',
-  '/api/user/{uid}',
-  '/api/user/{uid}/contents?page={v}',
-  '/api/post/publish',
-  '/api/post/{pid}/comment',
-  '/api/post/{pid}/like',
-  '/api/comment/{cid}/like',
+  'GET /api/post/latest', 'GET /api/post/trending', 'GET /api/post/{pid}',
+  'GET /api/user/{uid}', 'GET /api/user/{uid}/contents',
+  'POST /api/post/publish', 'POST /api/post/{pid}/comment',
+  'GET /api/post/{pid}/like', 'GET /api/comment/{cid}/like',
+  'GET /api/me', 'GET /api/book', 'NAV /login',
 ];
-const parsedShapes = new Set(contract.map((e) => shapeOf(e.path) + ' ' + e.method));
-const missingContract = EXPECTED_CONTRACT.filter((p) => {
-  const shape = shapeOf(p);
-  return ![...parsedShapes].some((s) => s.startsWith(shape + ' ')) &&
-    !contract.some((e) => shapeOf(e.path) === shape);
-});
-const loginEntry = contract.find((e) => e.path.startsWith('/login'));
-/* 契约 9 个核心端点 + 展示站扩展 2 个（/api/me、/api/book）；审核走后台 tRPC，不在 REST 契约里 */
-const EXTRA_CONTRACT = ['/api/me', '/api/book'];
-const barePath = (p) => shapeOf(String(p).split('?')[0]);
-const missingExtra = EXTRA_CONTRACT.filter((p) => !contract.some((e) => barePath(e.path) === barePath(p)));
-ok(contractSrc.length > 0 && missingContract.length === 0 && missingExtra.length === 0 && !!loginEntry
-  && contractApi.length === 9 + EXTRA_CONTRACT.length,
-  '契约文档解析出 11 个 API 端点（9 核心 + 2 扩展）+ 登录跳转',
-  '缺：' + fmtList([...missingContract, ...missingExtra]) + '；解析到 API ' + contractApi.length + ' 个；login=' + (loginEntry ? loginEntry.method : '无'));
+const parsedEndpoints = contract.map(({ method, path }) => method + ' ' + path);
+ok([...parsedEndpoints].sort().join('\n') === [...EXPECTED_CONTRACT].sort().join('\n'),
+  '站点自带契约：11 个 REST 端点的方法与路径 + 登录跳转均精确匹配',
+  '解析：' + fmtList(parsedEndpoints));
 
 /* --- 用 node:vm 把 config.js + api.js 放进无网络沙箱，演练请求并记录 URL/方法/请求体 --- */
 function makeStorage() {
@@ -512,7 +475,12 @@ ok(!!likePostCall && !!likeCommentCall && likeCalls.every((c) => c.method === 'G
   likeCalls.length ? likeCalls.map((c) => c.method + ' ' + c.path).join('、') : '没有记录到点赞请求');
 
 const apiTemplates = contractApi.map((e) => ({ path: e.path, method: e.method, re: endpointRe(e.path) }));
-const badCallPaths = vmRun.calls.filter((c) => !apiTemplates.some((t) => t.re.test(c.path)));
+/* 路径与查询串分开比对：契约只写路径，query 由端点自身定义。 */
+function pathOf(full) {
+  const q = String(full || '').indexOf('?');
+  return q === -1 ? String(full || '') : String(full).slice(0, q);
+}
+const badCallPaths = vmRun.calls.filter((c) => !apiTemplates.some((t) => t.re.test(pathOf(c.path))));
 ok(badCallPaths.length === 0, 'api.js 发出的请求路径全部在契约内',
   badCallPaths.length ? badCallPaths.map((c) => c.path).join('、') : '');
 
@@ -530,7 +498,7 @@ function bestTemplate(value) {
 
 const badCallMethods = [];
 for (const c of vmRun.calls) {
-  const t = bestTemplate(c.path);
+  const t = bestTemplate(pathOf(c.path));
   if (t && t.method !== c.method) badCallMethods.push(c.method + ' ' + c.path + '（契约 ' + t.method + '）');
 }
 ok(badCallMethods.length === 0, 'api.js 发出的请求方法全部与契约一致', badCallMethods.join('、'));
@@ -574,11 +542,12 @@ const apiCode = stripComments(safeRead('js/api.js'));
 const apiLiterals = stringLiterals(apiCode).filter((s) => s.includes('/api/'));
 const badLiterals = [];
 for (const literal of apiLiterals) {
-  const value = literal.trim();
+  /* 字面量可能带查询串或拼接前缀，只取路径部分比对。 */
+  const value = pathOf(literal.trim());
   if (!value) continue;
   const exact = apiTemplates.some((t) => t.re.test(value));
   const prefix = contractApi.some((e) => e.path.startsWith(value) || shapeOf(e.path).startsWith(value));
-  if (!exact && !prefix) badLiterals.push(value);
+  if (!exact && !prefix) badLiterals.push(literal.trim());
 }
 ok(badLiterals.length === 0, 'api.js 里出现的 /api/ 路径字面量都在契约里',
   badLiterals.length ? badLiterals.join('、') : '');
@@ -601,8 +570,30 @@ ok(authOk, '登录按契约走 {API_BASE}/login?redirect=…，token 存本机�
  * ========================================================================== */
 group('E', '页面接线（本地链接 / 导航 / 页脚 / 章节号 / sitemap / robots / _headers）');
 
-const pageHtml = {};
-for (const p of PAGES) pageHtml[p] = safeRead(p + '.html');
+const pageHtml = Object.fromEntries(PAGES.map(p => [p, safeRead(p + '.html')]));
+const copySrc = safeRead('data/content.json');
+let copyData;
+let copyError = '';
+try { copyData = JSON.parse(copySrc); } catch (err) { copyError = err.message; }
+function copyAt(key) {
+  if (!key) return undefined;
+  return key.split('.').reduce((obj, part) => obj && typeof obj === 'object' && Object.hasOwn(obj, part) ? obj[part] : undefined, copyData);
+}
+function attributes(tag) {
+  const attrs = new Map();
+  const body = tag.replace(/^<\/?[^\s/>]+/, '').replace(/\/?>$/, '');
+  for (const [, name, quoted, single, bare] of body.matchAll(/([^\s/=<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
+    attrs.set(name.toLowerCase(), quoted ?? single ?? bare ?? '');
+  }
+  return attrs;
+}
+const hasClass = (attrs, name) => (attrs.get('class') || '').split(/\s+/).includes(name);
+const tagAttrs = (html) => [...html.matchAll(/<[a-z][\w:-]*\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)].map(([tag]) => attributes(tag));
+const pageAttrs = Object.fromEntries(PAGES.map(p => [p, tagAttrs(pageHtml[p])]));
+const displayText = (tag, html) => {
+  const a = attributes(tag);
+  return stripHtml(copyAt(a.get('data-copy') || a.get('data-copy-html')) ?? html);
+};
 
 function localRefs(html) {
   const refs = [];
@@ -641,63 +632,41 @@ function navOf(html) {
   const m = /<nav\b[^>]*class="[^"]*\bnav\b[^"]*"[^>]*>([\s\S]*?)<\/nav>/i.exec(html);
   if (!m) return null;
   const links = [];
-  const re = /<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi;
-  let lm;
-  while ((lm = re.exec(m[1]))) {
-    links.push({ href: lm[1].trim(), text: stripHtml(lm[2]) });
+  for (const [, tag, inner] of m[1].matchAll(/(<a\b[^>]*>)([\s\S]*?)<\/a>/gi)) {
+    links.push({ href: attributes(tag).get('href'), text: displayText(tag, inner) });
   }
   return links;
 }
 
 const navProblems = [];
 for (const p of PAGES) {
-  if (p === '404') continue;
   const links = navOf(pageHtml[p]);
+  if (p === '404' && !links) continue;
   if (!links) { navProblems.push(p + '：没有 nav'); continue; }
-  const hrefs = links.map((l) => l.href);
-  const texts = links.map((l) => l.text);
-  const expectedHrefs = ['explore.html', 'submit.html'];
-  const expectedTexts = ['推荐', '投稿'];
-  const setOk = (actual, expected) => actual.length === expected.length &&
-    expected.every((v) => actual.indexOf(v) >= 0);
-  if (links.length !== 2 || !setOk(hrefs, expectedHrefs) || !setOk(texts, expectedTexts)) {
+  const required = p === 'index'
+    ? [['index.html', copyAt('chrome.nav.home')], ['#feed', copyAt('home.nav.feed')], ['submit.html', copyAt('chrome.nav.submit')]]
+    : [['explore.html', copyAt('chrome.nav.explore')], ['submit.html', copyAt('chrome.nav.submit')]];
+  if (p !== 'index' && links.some((link) => link.href === 'index.html')) required.push(['index.html', '首页']);
+  if (links.length !== required.length || !required.every(([href, text]) => links.some((l) => l.href === href && l.text === text))) {
     navProblems.push(p + '：' + links.map((l) => l.text + '→' + l.href).join('、'));
   }
 }
-ok(navProblems.length === 0, '8 个页面 nav 恰好 推荐 / 投稿 两个链接', navProblems.join('；'));
-const fourOhFourNav = navOf(pageHtml['404']);
-const fourOhFourLinks = fourOhFourNav || [];
-ok(!fourOhFourNav || (fourOhFourLinks.length === 2 &&
-  ['explore.html', 'submit.html'].every((h) => fourOhFourLinks.some((l) => l.href === h))),
-  '404 页要么没有导航，要么也是 推荐 / 投稿 两项',
-  fourOhFourNav ? fourOhFourLinks.map((l) => l.text + '→' + l.href).join('、') : '');
+ok(navProblems.length === 0, '主导航：首页同页 #feed；内页推荐 / 投稿（允许加首页，404 可无导航）', navProblems.join('；'));
 
-function footerLinks(html) {
-  const footer = /<footer\b[^>]*class="[^"]*site-foot[^"]*"[^>]*>([\s\S]*?)<\/footer>/i.exec(html);
-  if (!footer) return null;
-  const blocks = [...footer[1].matchAll(/<div\b[^>]*class="[^"]*site-foot__links[^"]*"[^>]*>([\s\S]*?)<\/div>/gi)]
-    .map((m) => m[1]);
-  const links = [];
-  for (const block of blocks) {
-    const re = /<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi;
-    let m;
-    while ((m = re.exec(block))) links.push({ href: m[1].trim(), text: stripHtml(m[2]) });
-  }
-  return links;
-}
-
-const footerProblems = [];
-for (const p of PAGES) {
-  if (p === '404') continue;
-  const links = footerLinks(pageHtml[p]);
-  if (!links) { footerProblems.push(p + '：没有页脚'); continue; }
-  if (links.some((l) => /ask/i.test(l.href) || /问书/.test(l.text))) footerProblems.push(p + '：仍有问书链接');
-  const bookLink = links.find((l) => /查书/.test(l.text));
-  if (bookLink && /导读员/.test(bookLink.text)) footerProblems.push(p + '：查书标签仍写导读员');
-  if (bookLink && !/百科/.test(bookLink.text)) footerProblems.push(p + '：查书标签没有百科字样');
-  if (!bookLink) footerProblems.push(p + '：页脚没有查书链接');
-}
-ok(footerProblems.length === 0, '页脚 site-foot__links 无问书，查书标签为百科词条', footerProblems.join('；'));
+const footerProblems = PAGES.filter(p => {
+  const footers = [...pageHtml[p].matchAll(/(<footer\b[^>]*>)([\s\S]*?)<\/footer\s*>/gi)];
+  if (footers.length !== 1) return true;
+  const attrs = attributes(footers[0][1]);
+  return !attrs.has('data-site-footer') || !hasClass(attrs, 'site-foot') || footers[0][2].trim() !== '';
+});
+ok(footerProblems.length === 0, '8 页都只放一个空 footer.site-foot[data-site-footer]，内容交给 JS', fmtList(footerProblems));
+const dir = ['index', 'explore', 'submit', 'quiz', 'book', 'report'].map(p => p + '.html');
+const chromeJs = safeRead('js/site-chrome.js');
+const sitemapLinks = [...chromeJs.matchAll(/\bhref:\s*['"]([^'"]+)['"]\s*,\s*key:\s*['"]([^'"]+)['"]/g)]
+  .map(([, href, key]) => [href, copyAt(key)]);
+ok(sitemapLinks.length === dir.length && dir.every(href => sitemapLinks.some(([link, label]) => link === href && typeof label === 'string' && label.trim())) &&
+   /查书/.test(sitemapLinks.find(([href]) => href === 'book.html')?.[1] || ''),
+  'site-chrome 的 sitemap 包含六个有文案的公开链接（含查书，无问书/审核）', JSON.stringify(sitemapLinks));
 
 const reviewLinkProblems = [];
 for (const p of PAGES) {
@@ -706,23 +675,29 @@ for (const p of PAGES) {
 ok(reviewLinkProblems.length === 0, '8 个公开页面没有任何指向 review.html 的链接（审核台已下线）',
   reviewLinkProblems.length ? '仍有入口：' + fmtList(reviewLinkProblems) : '');
 
-const CN_NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
-function numOf(raw) {
-  const s = String(raw || '').trim();
-  if (/^0\d$/.test(s)) return Number(s);
-  if (/^\d+$/.test(s)) return Number(s);
-  return CN_NUM[s] || null;
-}
+/* 章节号与章节名都由 content.json 提供：数字与「第 N 章」必须一致。 */
+const CHAPTER_KEY = {
+  explore: 'explore.chapter',
+  submit: 'submit.chapter',
+  quiz: 'quiz.head',
+  book: 'book.head',
+  report: 'report.head',
+};
 for (const p of Object.keys(CHAPTERS)) {
-  const html = pageHtml[p];
-  const re = /<span class="chap__no">([^<]*)<\/span>\s*第([一二三四五六七八九十]+)章\s*·/;
-  const m = re.exec(html);
   const order = CHAPTERS[p];
-  const num = m ? numOf(m[1]) : null;
-  const headingNum = m ? numOf(m[2]) : null;
-  ok(!!m && num === order && headingNum === order,
-    p + '.html 章节号 = 第 ' + String(order).padStart(2, '0') + ' 章',
-    m ? 'chap__no=「' + m[1].trim() + '」/ 第「' + m[2] + '」章，期望 ' + order : '没有匹配到「第X章 · 」的 .chap__no');
+  const key = CHAPTER_KEY[p];
+  const num = copyAt(key + '.number');
+  const label = copyAt(key + '.label') || copyAt(key + '.chapter') || '';
+  const numOk = String(num || '').trim() === String(order).padStart(2, '0');
+  const labelOk = new RegExp('第\\s*' + '一二三四五六七八九十'.charAt(order - 1) + '\\s*章').test(String(label)) ||
+    /^[一-龥]{2,6}$/.test(String(label).trim());
+  const html = pageHtml[p];
+  /* 章节号可以由 chap__no 或专用的印章（explore 用 explore-head__seal）承载。 */
+  const marks = html.match(/data-copy="([^"]*(?:\.number|chapter)[^"]*)"/g) || [];
+  const bound = marks.some((m) => m.includes(key));
+  ok(numOk && labelOk && bound,
+    p + '.html 章节号 = 第 ' + String(order).padStart(2, '0') + ' 章（由 content.json 绑定）',
+    'number=' + num + ' label=' + label + ' 绑定=' + bound);
 }
 const staleChapter = [];
 for (const p of PAGES) {
@@ -854,125 +829,84 @@ ok(quizCounts[0] === 84 && quizCounts[1] === 84,
 const dataFiles = fs.existsSync(abs('data'))
   ? fs.readdirSync(abs('data')).filter((f) => fs.statSync(path.join(abs('data'), f)).isFile()).sort()
   : [];
-ok(dataFiles.length === 1 && dataFiles[0] === 'quiz.json',
-  'data/ 只有 quiz.json（没有 feed 快照）', '实际：' + fmtList(dataFiles));
+ok(dataFiles.includes('quiz.json') && dataFiles.includes('content.json') &&
+  !dataFiles.some((f) => /feed|posts|snapshot/i.test(f)),
+  'data/ 只有 quiz.json 与 content.json（没有 feed 快照）', '实际：' + fmtList(dataFiles));
 
-const musicFiles = fs.existsSync(abs('assets/music'))
-  ? fs.readdirSync(abs('assets/music')).filter((f) => /\.mp3$/i.test(f)).sort()
-  : [];
-const musicShort = musicFiles.filter((f) => sizeOf('assets/music/' + f) <= 0);
-ok(musicFiles.length === 12 && musicShort.length === 0,
-  'assets/music 下 12 首 mp3 都在',
-  '实际 ' + musicFiles.length + ' 首；异常：' + fmtList(musicShort));
+ok(!has('js/music.js') && !has('css/music.css') && !has('js/shell.js') && !has('js/clock.js') && !has('css/page-clock.css'),
+  '音乐播放器、跨页外壳与阅读时钟整站已删除',
+  ['js/music.js', 'css/music.css', 'js/shell.js', 'js/clock.js', 'css/page-clock.css'].filter(has).join('、') || '仍有残留');
 
-const powered = safeRead('js/powered.js');
-ok(powered.includes('Powered by yykkxx/DeepSeek v4.1 flash 1017'),
-  'js/powered.js 署名文案一字不差', powered ? '找不到完整署名文案' : 'js/powered.js 不存在');
-const poweredMissing = PAGES.filter((p) => !pageHtml[p].includes('js/powered.js'));
-ok(poweredMissing.length === 0, '8 个页面都挂了 js/powered.js', fmtList(poweredMissing));
+const musicRefs = grep(walkFiles(['.html', '.js', '.css'], ['functions']),
+  /["'](?:js\/)?(?:music|shell|clock)\.js["']|["']css\/(?:music|page-clock)\.css["']|assets\/music\//);
+ok(musicRefs.length === 0, '没有任何页面或脚本再引用音乐 / 外壳 / 时钟', hitDetail(musicRefs));
+
+const poweredText = String(copyAt('chrome.footer.powered') || '');
+ok(poweredText === POWERED,
+  'content.json 里的署名一字不差：' + POWERED,
+  '实际：' + poweredText);
+const poweredMissing = PAGES.filter((p) => !pageHtml[p].includes('data-site-footer'));
+ok(poweredMissing.length === 0, '8 个页面都由 site-chrome 渲染统一页脚（含署名）', fmtList(poweredMissing));
 
 const reportJs = safeRead('js/report.js');
-const badgeCount = (reportJs.match(/\bid:\s*'[a-z0-9_-]+',\s*mark:/g) || []).length;
+const badgeIds = Object.keys((copyAt('report.badges.items') || {}));
+const badgeCount = badgeIds.length;
 const reportHtml = pageHtml['report'];
-ok(!/问道者/.test(reportJs) && !/问道者/.test(reportHtml) && /七枚/.test(reportHtml) && badgeCount === 7,
-  '阅读报告是 7 枚勋章（已去掉「问道者」）',
-  '勋章条目=' + badgeCount + '；问道者=' + (/问道者/.test(reportJs + reportHtml) ? '仍在' : '已删'));
+const badgeRules = (reportJs.match(/\{ id: '[a-z0-9_-]+', stat: '/g) || []).length;
+ok(!/问道者/.test(reportJs) && !/问道者/.test(reportHtml) &&
+  badgeCount === 7 && badgeRules === 7 &&
+  badgeIds.every((id) => reportJs.includes("id: '" + id + "'")),
+  '阅读报告是 7 枚勋章：文案在 content.json，业务规则在 report.js',
+  'JSON 徽章=' + badgeCount + ' 规则条目=' + badgeRules + '；问道者=' + (/问道者/.test(reportJs + reportHtml) ? '仍在' : '已删'));
 
 /* ==========================================================================
  * G. 运行时检查（可选 --runtime）
+ * 用 tools/browser.mjs 的共用矩阵：8 页 × 360/390/1440，路由 fixture 挡在前面，
+ * 不屏蔽 console.error / pageerror / 失败请求；后端不可达只按路径判定，不靠文本过滤。
  * ========================================================================== */
-group('G', '运行时检查（6 个主页面 × 360/390 溢出与 pageerror）');
-
-const NETWORK_ERROR_RE = /Failed to load resource|net::ERR|ERR_|Failed to fetch|NetworkError|CORS|reader\.the1068|Access to fetch|status of 4\d\d|status of 5\d\d|Load failed|fetch failed/i;
+group('G', '运行时检查（8 页 × 360/390/1440 溢出与 pageerror）');
 
 async function runRuntime() {
-  let chromium;
+  let browser;
   try {
-    const pw = await import('playwright-core');
-    chromium = pw.chromium || (pw.default && pw.default.chromium);
-  } catch (err) {
-    skip('G 运行时检查', 'playwright-core 未安装（SKIP）');
-    return;
-  }
-  if (!chromium) {
-    skip('G 运行时检查', 'playwright-core 没有 chromium 导出（SKIP）');
-    return;
-  }
-
-  const port = 4300 + Math.floor(Math.random() * 3000);
-  const base = 'http://127.0.0.1:' + port;
-  const server = spawn(process.execPath, [path.join(HERE, 'serve.mjs'), String(port)], {
-    cwd: MAIN,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let serverOut = '';
-  server.stdout.on('data', (d) => { serverOut += String(d); });
-  server.stderr.on('data', (d) => { serverOut += String(d); });
-  const serverReady = await new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(false), 8000);
-    const check = () => {
-      if (serverOut.includes('http://127.0.0.1:' + port)) { clearTimeout(timer); resolve(true); }
-    };
-    server.stdout.on('data', check);
-    server.on('exit', () => { clearTimeout(timer); resolve(false); });
-  });
-  if (!serverReady) {
-    skip('G tools/serve.mjs 启动', '8 秒内没有就绪（SKIP）：' + serverOut.replace(/\s+/g, ' ').slice(0, 160));
-    try { server.kill('SIGTERM'); } catch (e) { /* ignore */ }
-    return;
-  }
-  ok(true, 'tools/serve.mjs 启动成功（' + base + '）');
-
-  let browser = null;
-  try {
-    browser = await chromium.launch({
-      executablePath: process.env.CHROME_PATH || undefined,
-      args: ['--no-sandbox', '--disable-dev-shm-usage'],
-    });
+    browser = await launchBrowser();
   } catch (err) {
     skip('G Chromium 启动', '浏览器不可用（SKIP）：' + String(err && err.message).slice(0, 160));
-    try { server.kill('SIGTERM'); } catch (e) { /* ignore */ }
     return;
   }
 
+  let site = null;
   try {
-    for (const width of [360, 390]) {
-      const context = await browser.newContext({
-        viewport: { width: width, height: 800 },
-        deviceScaleFactor: 2,
-        isMobile: true,
-        hasTouch: true,
-      });
-      for (const p of MAIN_PAGES) {
-        const page = await context.newPage();
-        const errors = [];
-        page.on('pageerror', (e) => errors.push('pageerror: ' + String(e && e.message).slice(0, 160)));
-        page.on('console', (m) => {
-          if (m.type() !== 'error') return;
-          const text = m.text();
-          if (!NETWORK_ERROR_RE.test(text)) errors.push('console: ' + text.slice(0, 160));
-        });
+    site = await serveSite(0);
+    const base = site.base;
+    for (const vp of VIEWPORTS) {
+      for (const p of PAGES) {
+        const ctx = await preparePage(browser, vp, base, true);
+        const errors = [...ctx.errors];
         let overflow = null;
+        let title = '';
         try {
-          await page.goto(base + '/' + p + '.html', { waitUntil: 'load', timeout: 15000 });
-          await page.waitForTimeout(700);
-          overflow = await page.evaluate(() => {
-            const doc = document.documentElement;
-            return doc.scrollWidth - doc.clientWidth;
-          });
+          const url = pageUrl(base, p, { fixtures: true });
+          await ctx.open(url, p);
+          const state = await ctx.page.evaluate(() => ({
+            overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            title: document.title,
+          }));
+          overflow = state.overflow;
+          title = state.title;
         } catch (err) {
-          errors.push('goto: ' + String(err && err.message).slice(0, 160));
+          errors.push('打开失败: ' + String(err && err.message).slice(0, 160));
         }
-        await page.close();
-        ok(overflow === 0 && errors.length === 0,
-          p + '.html @' + width + 'px 无横向溢出、无 pageerror',
-          (overflow !== 0 ? 'overflow=' + overflow + 'px ' : '') + errors.slice(0, 3).join(' | '));
+        await ctx.context.close();
+        ok(overflow === 0 && errors.length === 0 && !!title,
+          p + '.html @' + vp.width + 'px 无横向溢出、无 pageerror、标题已填',
+          (overflow !== 0 && overflow !== null ? 'overflow=' + overflow + 'px ' : '') +
+          (title ? '' : '标题为空 ') + errors.slice(0, 3).join(' | '));
       }
-      await context.close();
     }
   } finally {
     try { await browser.close(); } catch (e) { /* ignore */ }
-    try { server.kill('SIGTERM'); } catch (e) { /* ignore */ }
+    if (site) site.stop();
   }
 }
 

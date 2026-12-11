@@ -1,821 +1,94 @@
-/* ==========================================================================
- * page-form.css —— 投稿区（submit.html）与审核区（review.html）页面样式
- *
- * 主题：纸上星光（paper & lamplight）
- *   投稿页 = 一叠稿纸：装订孔 + 横格 + 书签；我的投稿 = 图书馆索引卡 + 状态章；
- *   个人位置 = 藏书票（exlibris）；
- *   审核页 = 指挥舱的纸页簿：索引卡统计、待审队列、印章式通过 / 驳回。
- *
- * 只做「页面级布局 + 页面内组合」，基础组件来自 css/components.css，
- * 读书元素来自 css/books.css。所有选择器都限定在 <main class="pf"> 或页面 body 上，
- * 不覆盖组件库全局样式。颜色一律走 tokens.css 的变量。
- * ========================================================================== */
+/* 投稿页只补版式；按钮、纸页、印章与字段沿用公共样式。 */
+.page-submit .pf [hidden] { display: none; }
+.page-submit .page-head__aside { margin-top: 12px; }
 
-/* hidden 属性要能压过 .panel / .sheet / .form-card 的 display */
-.pf [hidden] { display: none !important; }
-
-/* 页面强调色：投稿区走靛青墨，审核区走赭石（都是浅底上的深墨彩） */
-.page-submit { --hue: 190; --page-hue: 190; }
-.page-review { --hue: 38; --page-hue: 38; }
-
-/* .page-head 已改为只用 padding-block，左右内边距由 .wrap 提供；
- * 这里保留一条显式声明，防止以后有人把 .wrap 从 section 上摘掉。 */
-.pf .page-head { padding-inline: var(--pad-x); }
-
-/* 章节眉标（.chap）在页面里的呼吸 */
-.pf .page-head .chap { color: hsl(var(--hue) 40% 36%); }
-.pf .chap { color: hsl(var(--hue) 40% 36%); }
-.pf .sec-head .chap { margin-bottom: 2px; }
-/* 审核页是站内不挂入口的内部页：页头一行 mono 小字说明，不做告警 */
-.page-head__internal {
-  margin-top: 12px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-4);
-}
-.pf section > .chap { margin-bottom: 14px; }
-
-/* 侧栏小标题：比主标题低一级 */
-.side-title {
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: 20px;
-  line-height: 1.35;
-  margin-top: 10px;
-}
-
-/* 触屏可点元素统一 ≥ 40px（.btn--sm 默认只有 33px 左右） */
-.pf .btn { min-height: 40px; }
-
-/* ---------------- 登录门禁（两块页面共用，一张带装订孔的便笺） ---------------- */
-.pf-gate { margin-bottom: clamp(18px, 3vw, 26px); }
-
-.pf-gate__panel {
-  max-width: 980px;
-  display: grid;
-  gap: 14px;
-  justify-items: start;
-  margin-top: 14px;
-}
-.pf-gate__orb { display: inline-flex; }
-.pf-gate__title {
-  font-family: var(--font-serif);
-  font-weight: 900;
-  font-size: clamp(21px, 3.6vw, 30px);
-  line-height: 1.32;
-}
-.pf-gate__text {
-  max-width: 54ch;
-  font-size: 13.5px;
-  line-height: 1.9;
-  color: var(--ink-3);
-}
-.pf-gate__acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-/* 门禁的账号输入：只在这一页出现，做成稿纸上一行「值班代号」 */
-.pf-gate__field { display: grid; gap: 7px; width: min(100%, 320px); }
-.pf-gate__field[hidden] { display: none; }
-.pf-gate__label {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-4);
-}
-.pf-gate__tip { font-size: 11.5px; line-height: 1.7; color: var(--ink-4); }
-@media (max-width: 420px) {
-  .pf-gate__acts .btn--primary { width: 100%; }
-  .pf-gate__acts .btn--ghost { flex: 1 1 auto; }
-}
-
-/* ---------------- 投稿：稿纸 + 侧栏便笺 ---------------- */
-.form-layout {
-  display: grid;
-  gap: var(--gap);
-  align-items: start;
-}
-.form-main, .form-side { min-width: 0; }
-@media (min-width: 900px) {
-  .form-layout { grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); }
-}
-@media (min-width: 1120px) {
-  .form-side { position: sticky; top: 96px; }
-}
-
-/* 稿纸本体：.sheet--ruled（横格）+ .sheet--bound（装订孔）已经给出造型，
- * 这里只负责内部排布 */
-.form-card {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(14px, 2vw, 19px);
-  scroll-margin-top: 92px;
-}
-.form-card__head {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  padding-bottom: 16px;
-  padding-right: clamp(30px, 6vw, 46px); /* 给右上角书签丝带让位 */
-  border-bottom: 1px solid var(--line);
-}
-.form-card__title {
-  font-family: var(--font-serif);
-  font-size: clamp(20px, 3vw, 26px);
-  font-weight: 700;
-  line-height: 1.34;
-}
-.form-card__desc {
-  font-size: 13px;
-  line-height: 1.85;
-  color: var(--ink-3);
-}
-.req-dot { color: hsl(var(--hue) 55% 32%); }
-
-.field-row { display: grid; gap: clamp(12px, 2vw, 18px); }
-@media (min-width: 620px) {
-  .field-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-}
-
-/* 稿纸上的书写行：输入框做成「纸上的一条」「贴上去的白条」而不是玻璃胶囊 */
-.pf .form-card .input,
-.pf .form-card .textarea {
-  border: 1px solid var(--line);
-  border-bottom-color: var(--line-2);
-  border-radius: 2px 2px 0 0;
-  background: rgb(255 253 247 / 0.72);
-  box-shadow: inset 0 1px 0 rgb(120 96 60 / 0.05);
-  font-family: var(--font-serif);
-  letter-spacing: 0.01em;
-  transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
-}
-.pf .form-card .input:hover,
-.pf .form-card .textarea:hover { background: var(--surface-1); }
-.pf .form-card .input:focus,
-.pf .form-card .textarea:focus {
-  outline: none;
-  background: var(--surface-1);
-  border-color: hsl(var(--hue) 42% 36% / 0.55);
-  border-bottom-color: hsl(var(--hue) 44% 34% / 0.85);
-  box-shadow: inset 0 -2px 0 hsl(var(--hue) 44% 34% / 0.35);
-}
-.pf .form-card .field__label { color: var(--ink-3); }
-.pf .form-card .field__hint { color: var(--ink-4); }
-
-.field__foot {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
-.field__foot .field__hint { min-width: 0; }
-.field__foot .counter { flex: 0 0 auto; }
-.field__hint.is-low { color: var(--rose); }
-
-/* 星系单选：一排「书签」——上方齐平、下方一个 V 形缺口，选中像抽出来的书签 */
-.galaxy-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  padding-top: 2px;
-}
-.galaxy-picker .chip {
-  position: relative;
-  min-height: 44px;
-  padding: 9px 15px 15px;
-  border: 1px solid hsl(var(--hue) 38% 38% / 0.34);
-  border-radius: 3px 3px 1px 1px;
-  background:
-    repeating-linear-gradient(90deg, hsl(var(--hue) 40% 34% / 0.06) 0 1px, transparent 1px 5px),
-    hsl(var(--hue) 40% 36% / 0.09);
-  color: hsl(var(--hue) 44% 26%);
-  font-family: var(--font-serif);
-  font-size: 13.5px;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  /* 书签下缘的 V 形缺口 */
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
-  transition: background 0.25s, color 0.25s, border-color 0.25s, transform 0.3s var(--ease-out);
-}
-.galaxy-picker .chip:hover {
-  border-color: hsl(var(--hue) 42% 34% / 0.55);
-  background:
-    repeating-linear-gradient(90deg, hsl(var(--hue) 40% 34% / 0.07) 0 1px, transparent 1px 5px),
-    hsl(var(--hue) 40% 36% / 0.14);
-  transform: translateY(-1px);
-}
-.galaxy-picker .chip:focus-visible {
-  outline: 2px solid hsl(var(--hue) 44% 34% / 0.7);
-  outline-offset: 2px;
-}
-.galaxy-picker .chip[aria-pressed="true"] {
-  color: var(--paper);
-  border-color: hsl(var(--hue) 44% 28%);
-  background:
-    repeating-linear-gradient(90deg, hsl(var(--hue) 40% 18% / 0.16) 0 1px, transparent 1px 5px),
-    hsl(var(--hue) 44% 32%);
-  transform: translateY(-2px);
-}
-.galaxy-picker .chip .dot {
-  width: 5px;
-  height: 5px;
-  background: currentColor;
-  opacity: 0.9;
-}
-
-.form-acts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  margin-top: 2px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-.form-acts .btn { flex: 0 0 auto; }
-.form-acts .btn--primary {
-  border-radius: 2px;
-  font-family: var(--font-serif);
-  letter-spacing: 0.08em;
-}
-.form-acts__note {
-  flex: 1 1 200px;
-  min-width: 0;
-  padding-left: 10px;
-  border-left: 1px solid var(--line-2);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.75;
-  color: var(--ink-4);
-}
-@media (max-width: 480px) {
-  .form-acts .btn { width: 100%; }
-}
-
-/* 收稿回执：一张盖了「待审」章的稿纸 */
-.success-panel {
-  display: grid;
-  gap: 13px;
-  justify-items: start;
-  scroll-margin-top: 92px;
-}
-.success-panel > .stamp { position: absolute; top: 16px; right: 16px; }
-.success-panel__orb { display: inline-flex; margin-bottom: 2px; }
-.success-panel__title {
-  font-family: var(--font-serif);
-  font-weight: 900;
-  font-size: clamp(22px, 3.6vw, 30px);
-  line-height: 1.28;
-}
-.success-panel__book { font-size: 13px; color: hsl(var(--hue) 46% 28%); }
-.success-panel__desc {
-  max-width: 48ch;
-  font-size: 13.5px;
-  line-height: 1.9;
-  color: var(--ink-3);
-}
-.success-panel__acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
-@media (max-width: 480px) {
-  .success-panel__acts { width: 100%; }
-  .success-panel__acts .btn { flex: 1 1 auto; }
-}
-
-/* 投稿须知：夹在书里的便笺 */
-.brief-sheet { scroll-margin-top: 96px; }
-.brief-list { display: grid; gap: 13px; margin-top: 16px; }
-.brief-list li {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
-  gap: 10px;
-  font-size: 13px;
-  line-height: 1.85;
-  color: var(--ink-3);
-}
-.brief-list li b { color: var(--ink-2); font-weight: 600; }
-.brief-no {
-  display: inline-grid;
-  place-items: center;
-  min-height: 20px;
-  border: 1px solid hsl(var(--hue) 38% 38% / 0.36);
-  border-radius: 2px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  color: hsl(var(--hue) 40% 32%);
-  transition: color 0.25s, border-color 0.25s;
-}
-.brief-orn { margin-top: 18px; }
-.brief-foot {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-  font-size: 11.5px;
-  line-height: 1.75;
-  color: var(--ink-4);
-}
-
-/* ---------------- 我的投稿：索引卡 ---------------- */
-.mine-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  margin-bottom: 16px;
-}
-/* 筛选 tab 做成书页索引签：直角、底下压一条墨线 */
-.mine-toolbar .seg {
-  flex: 0 1 auto;
-  max-width: 100%;
-  padding: 2px;
-  border-radius: 2px;
-  border-color: var(--line-2);
-  background: var(--paper-2);
-}
-.mine-toolbar .seg button {
-  min-height: 40px;
-  border-radius: 1px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-}
-.mine-toolbar .seg button[aria-selected="true"] {
-  color: hsl(var(--hue) 44% 26%);
-  background: var(--surface-1);
-  box-shadow: inset 0 -2px 0 hsl(var(--hue) 44% 36% / 0.55);
-}
-.seg__count {
-  margin-left: 5px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  opacity: 0.78;
-}
-.mine-count { color: var(--ink-4); }
-@media (max-width: 520px) {
-  .mine-toolbar { flex-direction: column; align-items: stretch; }
-  .mine-toolbar .seg {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-radius: 2px;
-  }
-  .mine-toolbar .seg button {
-    min-height: 40px;
-    padding: 8px 2px;
-    font-size: 11.5px;
-    white-space: nowrap;
-  }
-  .seg__count { margin-left: 2px; font-size: 9.5px; }
-}
-
-.mine-list { display: grid; gap: 13px; }
-@media (min-width: 1040px) {
-  .mine-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* 空态 / 错误态占满两栏 */
-  .mine-list > .empty { grid-column: 1 / -1; }
-}
-
-/* 索引卡本体：.index-card 提供卡头刻度线与纸卡底色，这里补书上架后的排布 */
-.pf .mine-card,
-.pf .review-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  padding: 32px clamp(13px, 2.2vw, 18px) 16px;
-  border-radius: 2px;
-  border: 1px solid var(--line-2);
-  background:
-    repeating-linear-gradient(180deg, transparent 0 25px, rgb(72 58 36 / 0.045) 25px 26px),
-    var(--surface-1);
-  box-shadow: 0 1px 0 var(--paper-4), var(--shadow-1);
-  font-family: var(--font-sans);
-  font-size: 12.5px;
-  color: var(--ink-2);
-  transition: border-color 0.3s, transform 0.35s var(--ease), opacity 0.35s var(--ease);
-}
-.pf .mine-card:hover,
-.pf .review-card:hover { border-color: hsl(var(--hue) 40% 34% / 0.34); }
-.pf .mine-card.is-leaving { opacity: 0; transform: translateY(8px); }
-.pf .review-card.is-leaving { opacity: 0; transform: translateY(10px); }
-
-/* 状态章：盖在卡头右上角（旋转由 .stamp 负责，这里只定位） */
-.pf .mine-card > .stamp,
-.pf .review-card__top > .stamp {
-  position: absolute;
-  top: 13px;
-  right: 10px;
-  z-index: 2;
-  background-color: var(--surface-1);
-}
-
-/* 卡头：编号 + 日期（右侧留出印章的位置） */
-.pf .mine-card__top,
-.pf .review-card__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-  padding-right: 84px;
-  padding-bottom: 8px;
-  border-bottom: 1px dashed var(--line-2);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  color: var(--ink-4);
-}
-.pf .mine-card__no,
-.pf .review-card__no { text-transform: uppercase; }
-.pf .mine-card__date,
-.pf .review-card__date { color: var(--ink-3); }
-
-/* 书名：索引卡上最早写下的那一行，用衬线体 */
-.pf .mine-card__book,
-.pf .review-card__book {
-  font-family: var(--font-serif);
-  font-size: clamp(16px, 2.4vw, 19px);
-  font-weight: 700;
-  line-height: 1.45;
-  color: hsl(var(--hue) 44% 26%);
-  overflow-wrap: anywhere;
-}
-.pf .mine-card__title {
-  font-size: 15.5px;
-  font-weight: 600;
-  line-height: 1.55;
+.pf-gate { margin-bottom: clamp(16px, 3vw, 30px); }
+.pf-gate__panel { display: grid; justify-items: start; gap: 8px; }
+.pf-gate__title, .form-card__title, .success-panel__title, .side-title {
   color: var(--ink);
+  font: 700 clamp(24px, 3vw, 34px)/1.35 var(--font-serif);
   overflow-wrap: anywhere;
 }
-.pf .mine-card__meta,
-.pf .review-card__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px 13px;
-  font-family: var(--font-sans);
-  font-size: 11.5px;
-  letter-spacing: 0;
-  color: var(--ink-4);
-}
-.pf .mine-card__meta .chip,
-.pf .review-card__meta .chip { color: hsl(var(--hue) 44% 28%); }
-.pf .mine-card__note {
-  font-size: 12.5px;
+.pf-gate__text, .form-card__desc, .success-panel__desc {
+  max-width: 45em;
+  color: var(--ink-3);
+  font-size: 14px;
   line-height: 1.8;
-  color: var(--ink-3);
 }
-.pf .mine-card__reason {
-  margin-top: 2px;
-  color: var(--ink-2);
-  font-size: 12px;
-  line-height: 1.85;
-}
-.pf .mine-card__reason-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: hsl(2 50% 38%);
-}
-.pf .mine-card__reason-label .ico { width: 14px; height: 14px; }
-.pf .mine-card__reason-text { overflow-wrap: anywhere; }
-.pf .mine-card__rank {
+.pf-gate__acts { margin-top: 6px; }
+
+.form-layout { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); align-items: start; gap: clamp(16px, 3vw, 38px); }
+.form-main, .form-side { min-width: 0; }
+.form-card { display: grid; gap: clamp(14px, 2vw, 22px); }
+.form-card__head { display: grid; justify-items: start; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.form-card__desc b { color: var(--seal); }
+.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.field__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.field__foot .counter { margin-inline-start: auto; }
+.form-card .input:hover:not(:focus), .form-card .textarea:hover:not(:focus) { border-color: var(--line-3); }
+
+.galaxy-picker, .tag-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.galaxy-picker .chip, .tag-picker .chip { min-width: 40px; min-height: 40px; padding-inline: 10px; font-size: 14px; }
+.galaxy-picker .chip { color: var(--ink); }
+.galaxy-picker .chip:hover, .tag-picker .chip:hover { border-color: var(--accent); }
+.galaxy-picker .chip[aria-pressed="true"] { border-color: var(--seal); color: var(--seal); font-weight: 700; }
+.tag-picker .chip { background: var(--accent-a06); color: var(--accent); }
+.tag-picker .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.tag-picker .chip[aria-disabled="true"] { background: transparent; color: var(--ink-3); border-style: dashed; cursor: default; }
+
+.form-acts, .success-panel__acts {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
-  color: var(--ink-3);
-}
-.pf .mine-card__rank .ico { width: 14px; height: 14px; color: var(--amber); }
-.pf .mine-card__rank b {
-  font-family: var(--font-mono);
-  font-size: 13.5px;
-  color: hsl(var(--hue) 44% 30%);
-}
-.pf .mine-card__acts,
-.pf .review-card__acts {
-  display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  margin-top: 4px;
+  gap: 8px 12px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.pf .mine-card__acts .btn,
-.pf .review-card__acts .btn {
-  border-radius: 2px;
-  font-family: var(--font-serif);
-  letter-spacing: 0.06em;
-}
+.form-acts__note { flex: 1 1 12rem; color: var(--ink-3); font-size: 14px; }
+.success-panel { display: grid; gap: 10px; overflow-wrap: anywhere; }
+.success-panel__head, .mine-card__top { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 6px 12px; }
+.success-panel__book { color: var(--accent); }
+#successTags:empty { display: none; }
+.success-panel__chips, .mine-card__tags { display: flex; flex-wrap: wrap; gap: 6px 8px; padding: 0; list-style: none; }
+.tag-chip { color: var(--accent); background: var(--accent-a06); }
 
-/* ---------------- 个人位置：藏书票 ---------------- */
-.me-panel { display: block; }
-.me-loading { display: block; }
-.pf-me-guest {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.pf-me-guest__text { font-size: 12.5px; line-height: 1.8; }
-.pf .me-exlibris {
-  width: min(920px, 100%);
-  margin-inline: auto;
-  padding: clamp(22px, 4vw, 38px);
-  box-shadow: var(--shadow-1);
-}
-.pf .me-exlibris__ribbon { top: 0; right: clamp(20px, 6vw, 48px); }
-.pf .me-exlibris .exlibris__top { position: relative; z-index: 1; }
-.pf .me-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
-  margin-top: 18px;
-  text-align: center;
-}
-.pf .me-stats .mini-stat {
-  align-items: center;
-  padding: 30px 10px 12px;
-  border-radius: 2px;
-  border: 1px solid var(--line);
-  background:
-    repeating-linear-gradient(180deg, transparent 0 25px, rgb(72 58 36 / 0.04) 25px 26px),
-    var(--surface-2);
-  box-shadow: none;
-  text-align: center;
-}
-.pf .me-stats .mini-stat__label { color: var(--ink-4); }
-.pf .me-stats .mini-stat__num {
-  font-family: var(--font-serif);
-  font-weight: 900;
-  font-size: clamp(22px, 4.6vw, 27px);
-  line-height: 1.15;
-  color: hsl(var(--hue) 44% 28%);
-}
-.pf .me-stats .mini-stat__desc { font-size: 10.5px; line-height: 1.6; color: var(--ink-4); }
-.pf .me-acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
-@media (max-width: 400px) {
-  .pf .me-stats { gap: 6px; }
-  .pf .me-stats .mini-stat { padding: 26px 6px 10px; }
-  .pf .me-stats .mini-stat__label { font-size: 8.5px; letter-spacing: 0.1em; }
-}
+.brief-sheet { display: grid; gap: 8px; }
+.side-title { font-size: clamp(20px, 2.5vw, 26px); }
+.brief-list { display: grid; gap: 8px; padding-inline-start: 1.25em; margin-top: 2px; color: var(--ink-3); font-size: 14px; line-height: 1.75; }
+.brief-list li::marker { color: var(--seal); }
+.brief-list b { color: var(--ink); }
 
-/* ---------------- 审核：统计 + 队列 ---------------- */
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-@media (min-width: 720px) {
-  .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
-}
-/* 统计小卡 = 小索引卡：卡头小标题 + 手写体数字 */
-.pf .stat-grid .mini-stat {
-  position: relative;
-  align-items: flex-start;
-  padding: 32px 13px 13px;
-  border-radius: 2px;
-  border: 1px solid var(--line-2);
-  background:
-    repeating-linear-gradient(180deg, transparent 0 25px, rgb(72 58 36 / 0.045) 25px 26px),
-    var(--surface-1);
-  box-shadow: 0 1px 0 var(--paper-4);
-}
-.pf .stat-grid .mini-stat__label { color: var(--ink-4); }
-.pf .stat-grid .mini-stat__num {
-  font-family: var(--font-serif);
-  font-weight: 900;
-  font-size: clamp(26px, 6vw, 32px);
-  line-height: 1.05;
-  margin-top: 4px;
-  color: hsl(var(--hue) 44% 28%);
-}
-.pf .stat-grid .mini-stat__desc { font-size: 10.5px; line-height: 1.6; color: var(--ink-4); }
-.pf-loading {
-  margin-top: 10px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-4);
-}
+.mine-toolbar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 14px; margin-bottom: 10px; }
+.mine-toolbar .seg { gap: 8px; }
+.mine-toolbar .seg button { padding-inline: 8px; }
+.seg__count { font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.mine-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 292px), 1fr)); align-items: start; gap: 12px; min-width: 0; }
+.mine-list > .empty { grid-column: 1 / -1; }
+.mine-card { display: grid; align-content: start; gap: 8px; }
+.mine-card__top { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.mine-card__date { margin-inline-start: 8px; font-variant-numeric: tabular-nums; }
+.mine-card__book, .mine-card__note, .mine-card__rank { color: var(--ink-3); font-size: 14px; }
+.mine-card__title { color: var(--ink); font: 700 clamp(18px, 2.5vw, 22px)/1.45 var(--font-serif); }
+.mine-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--ink-3); font-size: 13px; }
+.mine-card__rank { display: flex; align-items: center; gap: 6px; }
+.mine-card__rank .ico { width: 14px; height: 14px; }
+.mine-card__reason { border-inline-start-color: var(--seal); font-size: 14px; }
+.mine-card__reason strong { color: var(--seal); }
+.mine-card__acts { margin-top: 2px; }
 
-.console-grid {
-  display: grid;
-  gap: var(--gap);
-  align-items: start;
-  margin-top: clamp(26px, 4vw, 40px);
-}
-.console-main, .console-side { min-width: 0; }
-@media (min-width: 900px) {
-  .console-grid { grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); }
-}
-@media (min-width: 1120px) {
-  .console-side { position: sticky; top: 96px; }
-}
+.pf-me-guest { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.pf-me-guest .marginalia { font-size: 14px; }
+.me-exlibris { max-width: 52rem; margin-inline: auto; }
+.me-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+.me-stats .mini-stat { padding: 8px; }
+.mini-stat__num { color: var(--ink); font: 700 clamp(18px, 3vw, 28px)/1.4 var(--font-serif); }
+.mini-stat__desc { color: var(--ink-3); font-size: 12px; }
 
-.review-list { display: grid; gap: 14px; }
-.pf .review-card__head { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-.pf .review-card__title {
-  font-size: 15.5px;
-  font-weight: 600;
-  line-height: 1.55;
-  color: var(--ink);
-  overflow-wrap: anywhere;
+@media (max-width: 760px) {
+  .form-layout { grid-template-columns: minmax(0, 1fr); }
 }
-.pf .review-card__text {
-  display: -webkit-box;
-  -webkit-line-clamp: 6;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  font-size: clamp(15px, 1.7vw, 17px);
-  line-height: 1.95;
-  color: var(--ink-2);
-}
-.pf .review-card__text p { margin-bottom: 0.7em; }
-.pf .review-card__text p:last-child { margin-bottom: 0; }
-.pf .review-card__text.is-open {
-  display: block;
-  overflow: visible;
-}
-.pf .review-card__more {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  margin-top: -4px;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: hsl(var(--hue) 44% 30%);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  transition: color 0.2s;
-}
-.pf .review-card__more:hover { color: var(--ink); }
 @media (max-width: 480px) {
-  .pf .review-card__acts .btn { flex: 1 1 0; }
-}
-
-/* 通过 = 竹青「入轨」；驳回 = 胭脂「退稿」。
- * 卡片里按星系覆盖了 --hue，按钮要固定回页面语义色，别跟着星系变。 */
-.pf .mine-card .btn,
-.pf .review-card .btn { --btn-hue: var(--page-hue); }
-.pf .review-card__acts .js-approve { --btn-hue: 150; }
-.pf .review-card__acts .js-reject {
-  color: hsl(2 52% 36%);
-  border-color: hsl(2 46% 40% / 0.42);
-  background: var(--surface-1);
-}
-.pf .review-card__acts .js-reject:hover {
-  color: hsl(2 56% 32%);
-  border-color: hsl(2 50% 38% / 0.7);
-  background: hsl(2 48% 44% / 0.07);
-}
-
-/* ---------------- 弹层：一张摊开的纸页 ----------------
- * 弹层挂在 body 上（不在 main.pf 里），所以用页面 body class 限定作用域。 */
-body.page-submit .modal__panel,
-body.page-review .modal__panel {
-  border-radius: 3px;
-  border: 1px solid var(--line-2);
-  background:
-    repeating-linear-gradient(180deg, transparent 0 31px, rgb(96 78 48 / 0.07) 31px 32px),
-    linear-gradient(180deg, var(--surface-1), var(--paper-2));
-  box-shadow: var(--shadow-2), 0 1px 0 var(--paper-4);
-}
-body.page-submit .modal__title,
-body.page-review .modal__title {
-  padding-bottom: 12px;
-  padding-right: 44px;
-  border-bottom: 1px solid var(--line);
-  font-size: clamp(19px, 3vw, 21px);
-}
-body.page-submit .modal__x,
-body.page-review .modal__x {
-  border-radius: 2px;
-  background: var(--surface-1);
-}
-body.page-submit .modal .btn,
-body.page-review .modal .btn { border-radius: 2px; }
-body.page-submit .modal .textarea,
-body.page-review .modal .textarea {
-  border-radius: 2px 2px 0 0;
-  background: rgb(255 253 247 / 0.8);
-  font-family: var(--font-serif);
-}
-body.page-submit .modal .textarea:focus,
-body.page-review .modal .textarea:focus {
-  background: var(--surface-1);
-  border-color: hsl(var(--hue) 42% 36% / 0.55);
-  border-bottom-color: hsl(var(--hue) 44% 34% / 0.85);
-  box-shadow: inset 0 -2px 0 hsl(var(--hue) 44% 34% / 0.35);
-}
-
-.modal-form { display: flex; flex-direction: column; gap: 12px; }
-.modal-chap { margin-bottom: 2px; }
-.modal-form .textarea { min-height: 132px; }
-.modal-note {
-  font-size: 13px;
-  line-height: 1.85;
-  color: var(--ink-3);
-}
-.modal-note b { color: var(--ink); font-weight: 600; }
-.modal-acts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 4px;
-}
-@media (max-width: 420px) {
-  .modal-acts .btn { flex: 1 1 0; }
-}
-
-/* ---------------- 兜底：审核接口未接入（说明式降级，不是错误） ---------------- */
-.pf-unsupported { display: grid; gap: 16px; }
-.pf .pf-unsupported__panel {
-  position: relative;
-  max-width: 980px;
-  display: grid;
-  gap: 14px;
-  justify-items: start;
-  padding-top: 34px;
-  scroll-margin-top: 96px;
-}
-.pf .pf-unsupported__stamp { position: absolute; top: 16px; right: 16px; }
-.pf-unsupported__title {
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: clamp(19px, 2.8vw, 24px);
-  line-height: 1.36;
-}
-.pf-unsupported__text {
-  max-width: 62ch;
-  font-size: 13px;
-  line-height: 1.9;
-  color: var(--ink-3);
-}
-.pf .pf-unsupported__code-line {
-  max-width: 62ch;
-  padding-left: 12px;
-  color: var(--ink-3);
-}
-.pf-unsupported__code {
-  display: block;
-  max-width: 100%;
-  padding: 10px 12px;
-  border-radius: 2px;
-  border: 1px solid var(--line);
-  background: var(--surface-2);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  line-height: 1.8;
-  color: var(--ink-2);
-  white-space: pre;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-.pf-unsupported__acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
-
-/* ---------------- 空态底部留白 ---------------- */
-.pf .empty { margin-bottom: 4px; }
-.pf .empty__title { font-family: var(--font-serif); }
-
-/* ---------------- 触屏目标 ----------------
- * 视觉尺寸尽量保持纸面比例，用 min-height 把可点区域补到 ≥ 40px。
- * 弹层挂在 body 上（不在 main.pf 里），所以单独列出来。 */
-@media (pointer: coarse) {
-  .pf .btn,
-  .pf .mine-toolbar .seg button,
-  .pf .galaxy-picker .chip,
-  .pf .review-card__more,
-  body.page-submit .modal .btn,
-  body.page-review .modal .btn,
-  body.page-submit .modal__x,
-  body.page-review .modal__x {
-    min-height: 40px;
-  }
-  .pf .review-card__more { padding-block: 8px; }
-  body.page-submit .modal__panel .btn,
-  body.page-review .modal__panel .btn { min-height: 40px; }
-}
-
-/* ---------------- 小屏收敛 ---------------- */
-@media (max-width: 420px) {
-  .pf .mine-card,
-  .pf .review-card { padding-top: 34px; }
-  .pf .mine-card__top,
-  .pf .review-card__top { padding-right: 76px; }
-  .pf .mine-card > .stamp,
-  .pf .review-card__top > .stamp { top: 12px; right: 8px; }
-  .pf .stat-grid .mini-stat { padding: 30px 10px 11px; }
-  .pf .stat-grid .mini-stat__label { letter-spacing: 0.12em; }
+  .field-row { grid-template-columns: minmax(0, 1fr); }
+  .form-acts .btn { width: 100%; }
+  .mine-toolbar .seg button { padding-inline: 4px; }
 }

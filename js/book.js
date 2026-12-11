@@ -30,8 +30,7 @@
   const SITE_MAX = 3;          // 每张词条卡最多列 3 篇站内书评
   const FEED_PAGES = [1, 2, 3, 4, 5];
 
-  /* 搜索建议：第一次进页面时的空态里给几个能立刻点开的例子 */
-  const SUGGESTS = ['沙丘', '三体', '活着', '人类简史'];
+  const SUGGEST_KEYS = ['dune', 'threeBody', 'toLive', 'sapiens'];
 
   const el = {};
   const state = {
@@ -39,16 +38,18 @@
     searching: false,
     siteReady: false,      // 站内书目是否已经取到（失败为 true 且 site=null）
     site: null,            // Map: 归一化书名 → [{id,title,book,author}]
-    siteError: '',
     lastItems: [],
   };
 
   /* ---------------- 小工具 ---------------- */
   function $(id) { return document.getElementById(id); }
 
-  function text(node, value) {
-    node.textContent = value == null ? '' : String(value);
-    return node;
+  function copy(path, vars) {
+    return window.RM.copy('book.runtime.' + path, '', vars);
+  }
+
+  function suggestedQueries() {
+    return SUGGEST_KEYS.map(function (key) { return copy('suggestions.' + key); }).filter(Boolean);
   }
 
   function make(tag, cls, value) {
@@ -138,7 +139,7 @@
       btn.setAttribute('data-q', q);
       btn.appendChild(icon('search'));
       btn.appendChild(make('span', '', q));
-      btn.title = '再查一次：' + q;
+      btn.title = copy('history.repeat', { query: q });
       el.histList.appendChild(btn);
     });
   }
@@ -174,7 +175,6 @@
     if (!api || typeof api.feed !== 'function') {
       state.siteReady = true;
       state.site = null;
-      state.siteError = '站内书目接口没加载出来';
       return;
     }
     /* 先探第 1 页：连不上就不要再打 4 个请求（真后端挂掉时每个请求还会重试一次，
@@ -188,7 +188,6 @@
     if (!first || !Array.isArray(first.items)) {
       state.siteReady = true;
       state.site = null;
-      state.siteError = '站内书目暂时取不到';
       return;
     }
     const rest = await Promise.all(FEED_PAGES.slice(1).map(function (n) {
@@ -205,7 +204,6 @@
     });
     state.siteReady = true;
     state.site = buildSiteIndex(posts);
-    state.siteError = '';
   }
 
   /* 一本书在站内的命中：先精确，再互相包含（≥2 字，避免「三体」命中「三体2」以外的噪声） */
@@ -267,16 +265,16 @@
 
   function skeleton() {
     const box = make('div', 'bk-skel');
-    box.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < 2; i++) {
       const card = make('div', 'skel-card');
+      card.setAttribute('aria-hidden', 'true');
       card.appendChild(make('span', 'skel skel--orb'));
       card.appendChild(make('span', 'skel skel--line'));
       card.appendChild(make('span', 'skel skel--line'));
       card.appendChild(make('span', 'skel skel--line skel--short'));
       box.appendChild(card);
     }
-    const live = make('p', 'sr-only', '正在查百科…');
+    const live = make('p', 'sr-only', copy('search.loadingStatus'));
     live.setAttribute('role', 'status');
     box.appendChild(live);
     return box;
@@ -286,7 +284,7 @@
     opts = opts || {};
     const box = make('div', 'empty bk-empty');
     box.appendChild(icon(opts.icon || 'search', 'empty__ico'));
-    box.appendChild(make('p', 'empty__title', opts.title || '先搜一本书'));
+    box.appendChild(make('p', 'empty__title', opts.title || copy('search.initialTitle')));
     if (opts.desc) box.appendChild(make('p', 'empty__desc', opts.desc));
     if (opts.suggests && opts.suggests.length) {
       const row = make('div', 'tag-row');
@@ -335,6 +333,14 @@
     return box;
   }
 
+  function encyclopediaHref(item) {
+    try {
+      const url = new URL(item.url);
+      if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
+    } catch (e) { /* 无有效外链时按词条名查阅 */ }
+    return 'https://baike.baidu.com/item/' + encodeURIComponent(item.title || state.q);
+  }
+
   /* 一张词条卡 */
   function hitCard(item, index) {
     const li = make('li', 'bk-hit');
@@ -345,7 +351,7 @@
     li.appendChild(top);
 
     const summary = make('p', 'bk-hit__summary' + (item.summary ? '' : ' is-empty'),
-      item.summary || '这个词条暂时没有摘要，点右边去百科看原文。');
+      item.summary || copy('hit.noSummary'));
     li.appendChild(summary);
 
     /* 站内命中 */
@@ -354,7 +360,7 @@
       const block = make('div', 'bk-hit__site');
       const head = make('p', 'bk-hit__site-head');
       head.appendChild(icon('book'));
-      head.appendChild(make('span', '', '站内已有 ' + posts.length + ' 篇书评'));
+      head.appendChild(make('span', '', copy('hit.siteCount', { count: posts.length })));
       block.appendChild(head);
 
       const ul = make('ul', 'bk-hit__posts');
@@ -365,8 +371,8 @@
         a.appendChild(icon('arrow'));
         const bookName = (p.book && p.book.name) || item.title || '';
         const t = make('span', 'bk-hit__ptitle');
-        t.appendChild(make('b', '', '《' + bookName + '》'));
-        if (p.title) t.appendChild(document.createTextNode(' · ' + p.title));
+        t.appendChild(make('b', '', copy('hit.bookTitle', { book: bookName })));
+        if (p.title) t.appendChild(document.createTextNode(copy('hit.reviewTitle', { title: p.title })));
         a.appendChild(t);
         row.appendChild(a);
         ul.appendChild(row);
@@ -374,7 +380,7 @@
       block.appendChild(ul);
 
       if (posts.length > SITE_MAX) {
-        const more = make('a', 'bk-hit__more', '还有 ' + (posts.length - SITE_MAX) + ' 篇，去推荐页看全部 →');
+        const more = make('a', 'bk-hit__more', copy('hit.more', { count: posts.length - SITE_MAX }));
         more.href = 'explore.html?q=' + encodeURIComponent(item.title || state.q);
         block.appendChild(more);
       }
@@ -383,20 +389,18 @@
       /* 站内书目取到了，但这本书没人写过 */
       const none = make('div', 'bk-hit__none');
       none.appendChild(icon('book'));
-      const span = make('span');
-      span.appendChild(document.createTextNode('站里还没收录这本书，欢迎去 '));
-      const a = make('a', '', '投稿推荐语');
+      const span = make('span', '', copy('hit.noReviews') + ' ');
+      const a = make('a', '', copy('hit.submit'));
       a.href = 'submit.html';
       span.appendChild(a);
-      span.appendChild(document.createTextNode('，让更多读者看到它。'));
       none.appendChild(span);
       li.appendChild(none);
     }
 
     const foot = make('div', 'bk-hit__foot');
-    foot.appendChild(make('span', 'bk-hit__src', '百度百科 · 词条摘要'));
-    const link = make('a', 'btn btn--sm bk-hit__link', '去百科看');
-    link.href = item.url || ('https://baike.baidu.com/item/' + encodeURIComponent(item.title || state.q));
+    foot.appendChild(make('span', 'bk-hit__src', copy('hit.source')));
+    const link = make('a', 'btn btn--sm bk-hit__link', copy('hit.openSource'));
+    link.href = encyclopediaHref(item);
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.appendChild(icon('arrow'));
@@ -408,11 +412,9 @@
 
   /* 站内书目取不到时的提示（真后端连不上，不报错、不空屏） */
   function siteDownNotice() {
-    return noticeNode('warn', '站内书目暂时取不到',
-      '校园接口连不上，所以「站内已有 N 篇书评」这一块先空着；百科结果本身照常能查。',
-      [
-        { href: 'explore.html', label: '去推荐页翻翻' },
-      ]);
+    return noticeNode('warn', copy('errors.siteTitle'), copy('errors.siteDescription'), [
+      { href: 'explore.html', label: copy('actions.explore') },
+    ]);
   }
 
   /* 单独一块：站内书目失败只在结果上方提示一次，不影响百科结果本身 */
@@ -424,15 +426,10 @@
   }
 
   function paintMeta(count) {
-    if (!el.meta) return;
-    if (!count) {
-      el.meta.textContent = '';
-      return;
-    }
-    el.meta.textContent = count + ' 条百科结果';
+    if (el.meta) el.meta.textContent = count ? copy('search.resultCount', { count: count }) : '';
   }
 
-  function renderItems(items, q) {
+  function renderItems(items) {
     clearResults();
     state.lastItems = items;
     const list = el.list;
@@ -443,7 +440,7 @@
 
   function paintMode() {
     if (!el.mode) return;
-    el.mode.textContent = '真实检索 · 百度百科';
+    el.mode.textContent = window.RM.copy('book.search.mode', '');
     el.mode.setAttribute('data-mode', 'live');
   }
 
@@ -454,7 +451,7 @@
     state.searching = busy;
     if (el.go) {
       el.go.disabled = busy;
-      el.go.textContent = busy ? '查询中…' : '查一查';
+      el.go.textContent = busy ? copy('search.busy') : copy('search.submit');
     }
     if (el.input) el.input.setAttribute('aria-busy', busy ? 'true' : 'false');
   }
@@ -462,7 +459,7 @@
   async function search(raw) {
     const q = cleanQ(raw);
     if (!q) {
-      toast('先输入书名、作者或 ISBN', 'warn');
+      toast(copy('search.queryRequired'), 'warn');
       if (el.input) el.input.focus();
       return;
     }
@@ -472,10 +469,11 @@
     if (el.input && el.input.value !== q) el.input.value = q;
     pushHist(q);
     setBusy(true);
+    state.lastItems = [];
     showState(skeleton());
     paintMeta(0);
     clearResults();
-    if (el.head) el.head.textContent = '正在查「' + q + '」…';
+    if (el.head) el.head.textContent = copy('search.loadingHeading', { query: q });
 
     let payload = null;
     try { payload = await fetchBook(q); } catch (err) { payload = null; }
@@ -483,8 +481,8 @@
 
     if (payload && payload.ok && Array.isArray(payload.items) && payload.items.length) {
       showState(null);
-      if (el.head) el.head.textContent = '「' + q + '」的百科结果';
-      renderItems(payload.items.slice(0, 6), q);
+      if (el.head) el.head.textContent = copy('search.resultsHeading', { query: q });
+      renderItems(payload.items.slice(0, 6));
       paintSiteDown();
       return;
     }
@@ -492,37 +490,31 @@
     /* 失败：按 reason 分开引导（blocked / timeout / empty），都只给重试，不编造内容 */
     const reason = (payload && payload.reason) || 'blocked';
     const msg = (payload && payload.message) || '';
-    state.lastItems = [];
+    const retry = { label: copy('actions.retry'), act: 'retry', primary: true };
     paintMeta(0);
-    if (el.head) el.head.textContent = '「' + q + '」没查到';
+    if (el.head) el.head.textContent = copy('search.failedHeading', { query: q });
 
     if (!payload) {
-      showState(noticeNode('warn', '百科代理没接上',
-        '后端没有响应百科代理（/api/book），或者网络暂时不通。稍后再试；也可以先回推荐页翻翻站内书评。',
-        [
-          { label: '重试', act: 'retry', primary: true },
-          { href: 'explore.html', label: '去推荐页翻翻' },
-        ]));
+      showState(noticeNode('warn', copy('errors.proxyTitle'), copy('errors.proxyDescription'), [
+        retry,
+        { href: 'explore.html', label: copy('actions.explore') },
+      ]));
       return;
     }
 
     if (reason === 'empty') {
       showState(emptyNode({
         icon: 'search',
-        title: '百科里没找到「' + q + '」',
-        desc: msg || '换个书名、作者或 ISBN 试试。',
-        suggests: SUGGESTS,
-        act: 'retry',
-        label: '重试',
+        title: copy('errors.emptyTitle', { query: q }),
+        desc: msg || copy('errors.emptyDescription'),
+        suggests: suggestedQueries(),
+        act: retry.act,
+        label: retry.label,
       }));
     } else if (reason === 'timeout') {
-      showState(noticeNode('warn', '百科那边有点慢', msg || '等了一会儿没等到回应，再试一次。', [
-        { label: '重试', act: 'retry', primary: true },
-      ]));
+      showState(noticeNode('warn', copy('errors.timeoutTitle'), msg || copy('errors.timeoutDescription'), [retry]));
     } else {
-      showState(noticeNode('warn', '百科暂时查不了', msg || '对方要求人机验证，代理也过不去。稍后再试一次。', [
-        { label: '重试', act: 'retry', primary: true },
-      ]));
+      showState(noticeNode('warn', copy('errors.blockedTitle'), msg || copy('errors.blockedDescription'), [retry]));
     }
   }
 
@@ -554,7 +546,7 @@
       if (e.target.closest('#bkHistClear')) {
         writeHist([]);
         paintHist();
-        toast('搜索历史已清空', 'ok');
+        toast(copy('history.cleared'), 'ok');
       }
     });
 
@@ -586,20 +578,18 @@
     /* 空态 */
     showState(emptyNode({
       icon: 'search',
-      title: '先搜一本书',
-      desc: '书名、作者、ISBN 都能查。站里收录过的会同时列出同学写的书评；没收录的也能看百科摘要。',
-      suggests: SUGGESTS,
+      desc: copy('search.initialDescription'),
+      suggests: suggestedQueries(),
     }));
 
     /* 站内书目后台加载；失败只影响「站内 N 篇书评」这一块，不影响搜索 */
     loadSite().then(function () {
       paintSiteDown();
       /* 已经出结果的话，补一次站内命中（用户可能先搜了再等书目） */
-      if (state.lastItems.length && state.site) renderItems(state.lastItems, state.q);
+      if (state.lastItems.length && state.site) renderItems(state.lastItems);
     }).catch(function () {
       state.siteReady = true;
       state.site = null;
-      state.siteError = '站内书目暂时取不到';
       paintSiteDown();
     });
 

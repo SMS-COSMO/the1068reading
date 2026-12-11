@@ -1,509 +1,77 @@
-/* ==========================================================================
- * page-quiz.css —— 趣味问答页（quiz.html）
- *
- * 主题：纸上星光（paper & lamplight）
- *   整页是一张摊开的「谜面卡」：横格纸 + 书签丝带 + 章节号；
- *   两个玩法做成两枚书签标签（.qz-tab），选项也做成书签标签（.qz-opt）；
- *   成绩是一张藏书票（.exlibris）+ 一枚印章（.stamp），
- *   记录是四张图书馆索引卡（.index-card）。
- *
- * 只做页面级布局与组合；基础组件来自 css/components.css，
- * 读书元素来自 css/books.css，颜色一律走 tokens.css 的变量。
- * ========================================================================== */
-
-/* 页面强调色：紫檀墨（浅底上的深彩） */
-.page-quiz { --hue: 262; }
-
-/* 页面主体纵向节奏 */
-.qz { position: relative; z-index: 2; }
-
-/* --------------------------------------------------------------------------
- * 玩法切换：两枚书签标签
- * ------------------------------------------------------------------------ */
-.qz-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  width: 100%;
-  max-width: 860px;
-  margin: 0 auto clamp(14px, 2vw, 20px);
-}
-
+/* 问答：像题纸，不像游戏面板。谜面的 emoji 是内容而不是装饰。 */
+.qz-stage { padding-top: 0; }
+.qz-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 620px; margin-bottom: 14px; }
 .qz-tab {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  min-height: 56px;
   min-width: 0;
-  min-height: 58px;
-  padding: 10px 14px;
-  border: 1px solid var(--line-2);
-  border-radius: 3px;
-  background: var(--surface-2);
-  color: var(--ink-3);
-  text-align: left;
-  transition: background 0.25s var(--ease), border-color 0.25s var(--ease), color 0.25s var(--ease);
-}
-.qz-tab:hover { background: var(--surface-1); color: var(--ink-2); }
-/* 选中态：像抽出来的那张书签，顶端压一条彩线 + 下方一个小尖角 */
-.qz-tab.is-on {
-  border-color: hsl(var(--hue) 40% 42% / 0.55);
-  background: var(--surface-1);
-  color: var(--ink);
-  box-shadow: var(--shadow-1), inset 0 3px 0 hsl(var(--hue) 46% 38%);
-}
-.qz-tab.is-on::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -7px;
-  width: 12px;
-  height: 7px;
-  transform: translateX(-50%);
-  background: hsl(var(--hue) 46% 38%);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-}
-.qz-tab__ico { font-size: 19px; line-height: 1; flex: 0 0 auto; }
-.qz-tab__text { display: flex; flex-direction: column; min-width: 0; }
-.qz-tab__name {
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: 14px;
-  line-height: 1.35;
-  letter-spacing: 0.02em;
-}
-.qz-tab__desc {
-  margin-top: 1px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: var(--ink-4);
-  overflow-wrap: anywhere;
-}
-
-/* --------------------------------------------------------------------------
- * 面板与卡片
- * ------------------------------------------------------------------------ */
-.qz-panel {
-  display: grid;
-  gap: clamp(14px, 2.2vw, 22px);
-  width: 100%;
-  max-width: 860px;
-  margin: 0 auto;
-  min-width: 0;
-}
-
-.qz-card {
-  padding-top: clamp(22px, 3.2vw, 34px);
-  padding-bottom: clamp(14px, 2.4vw, 24px);
-  min-width: 0;
-  /* .sheet 自带 overflow:hidden，长串字符不许把纸撑破 */
-  overflow-wrap: anywhere;
-}
-
-.qz-card__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 14px;
-  flex-wrap: wrap;
-  /* 让开书签丝带 */
-  padding-right: clamp(26px, 5vw, 34px);
-}
-.qz-card__top .chap { flex: 0 1 auto; min-width: 0; }
-
-/* 进度小圆点：答对竹青、答错胭脂、当前紫檀 */
-.qz-dots { display: flex; flex: 0 0 auto; gap: 4px; }
-.qz-dots i {
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--paper-4);
-  box-shadow: inset 0 0 0 1px var(--line-2);
-  transition: background 0.25s var(--ease), transform 0.25s var(--ease);
-}
-.qz-dots i.is-ok { background: hsl(150 42% 34%); box-shadow: none; }
-.qz-dots i.is-bad { background: hsl(348 49% 45%); box-shadow: none; }
-.qz-dots i.is-now { background: hsl(var(--hue) 48% 40%); box-shadow: none; }
-
-.qz-title {
-  margin-top: clamp(12px, 2vw, 18px);
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: clamp(15px, 2.4vw, 18px);
-  letter-spacing: 0.02em;
+  padding: 8px clamp(8px, 2vw, 16px);
+  border: 1px solid var(--line);
+  border-bottom: 2px solid var(--line-2);
+  border-radius: var(--r-xs);
+  background: transparent;
   color: var(--ink-2);
+  text-align: start;
 }
+.qz-tab:hover { background: var(--surface-1); }
+.qz-tab.is-on, .qz-tab[aria-pressed="true"] { border-bottom-color: var(--seal); color: var(--seal); background: var(--surface-1); }
+.qz-tab__text { display: grid; gap: 3px; }
+.qz-tab__name { font: 700 clamp(15px, 2vw, 19px)/1.25 var(--font-serif); }
+.qz-tab__desc { color: var(--ink-3); font-size: 12px; }
+.qz-tab__ico { display: none; }
+.qz-card { padding: clamp(15px, 3.2vw, 36px); }
+.qz-card .ribbon { height: 26px; }
+.qz-card__top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding-inline-end: 22px; }
+.qz-dots { display: flex; flex-wrap: wrap; gap: 3px; }
+.qz-dots i { display: block; width: 7px; height: 7px; border: 1px solid var(--line-2); }
+.qz-dots i.is-now { border-color: var(--accent); background: var(--accent); }
+.qz-dots i.is-ok { border-color: var(--mint); background: var(--mint); }
+.qz-dots i.is-bad { border-color: var(--seal); background: var(--seal); }
+.qz-title { margin-top: 14px; color: var(--ink); font: 700 clamp(20px, 3vw, 34px)/1.3 var(--font-serif); }
+.qz-emoji, .qz-verse { margin-block: 12px; padding-block: 10px; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+.qz-emoji { font-size: clamp(30px, 6vw, 52px); line-height: 1.5; }
+.qz-verse { color: var(--ink); font: 700 clamp(20px, 4vw, 34px)/1.75 var(--font-serif); }
+.qz-blank { display: inline-block; width: 3.3em; max-width: 100%; border-bottom: 2px solid var(--seal); vertical-align: -.15em; }
+.qz-hint, .qz-source { color: var(--ink-3); font-size: 14px; }
+.qz-source { margin-bottom: 10px; }
+.qz-form { margin-top: 16px; }
+.qz-label { display: block; margin-bottom: 7px; color: var(--ink-2); font-size: 14px; }
+.qz-answerline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.qz-input.is-ok { border-color: var(--mint); }
+.qz-input.is-bad { border-color: var(--seal); }
+.qz-feedbackrow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.qz-feedbackrow:has(.qz-feedback:not(:empty)) { margin-top: 12px; }
+.qz-feedback { color: var(--ink-2); font-size: 14px; overflow-wrap: anywhere; }
+.qz-feedback:empty { display: none; }
+.qz-feedback.is-ok { color: var(--mint); }
+.qz-feedback.is-bad { color: var(--seal); }
 
-/* --------------------------------------------------------------------------
- * 模式一：Emoji 谜面
- * ------------------------------------------------------------------------ */
-.qz-emoji {
-  margin-top: clamp(10px, 2vw, 18px);
-  padding: clamp(12px, 3vw, 22px) 8px;
-  font-size: clamp(34px, 10.5vw, 62px);
-  line-height: 1.35;
-  letter-spacing: 0.06em;
-  text-align: center;
-  overflow-wrap: anywhere;
-  border-radius: 3px;
-  /* 谜面像压在纸上的水印块 */
-  background:
-    radial-gradient(60% 70% at 50% 40%, hsl(var(--hue) 40% 46% / 0.07), transparent 72%),
-    repeating-linear-gradient(0deg, transparent 0 32px, rgb(96 78 48 / 0.05) 32px 33px);
-}
+.qz-options { display: grid; gap: 8px; }
+.qz-opt { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 46px; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: var(--r-xs); background: var(--surface-1); text-align: start; }
+.qz-opt:enabled:hover { border-color: var(--accent); background: var(--accent-a06); }
+.qz-opt__key { color: var(--ink-3); font: 13px/1.4 var(--font-mono); }
+.qz-opt__text { font: 700 16px/1.4 var(--font-serif); overflow-wrap: anywhere; }
+.qz-opt.is-ok { border-color: var(--mint); }
+.qz-opt.is-ok .qz-opt__mark { color: var(--mint); }
+.qz-opt.is-bad { border-color: var(--seal); }
+.qz-opt.is-bad .qz-opt__mark { color: var(--seal); }
 
-.qz-hint {
-  margin-top: 6px;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  line-height: 1.8;
-  letter-spacing: 0.03em;
-  color: var(--ink-4);
-  padding-left: 10px;
-  border-left: 1px solid var(--line-2);
-  overflow-wrap: anywhere;
-}
-
-.qz-form { margin-top: clamp(14px, 2.4vw, 22px); }
-.qz-label {
-  display: block;
-  margin-bottom: 8px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  color: var(--ink-3);
-}
-
-.qz-answerline {
-  display: flex;
-  align-items: stretch;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.qz-input {
-  flex: 1 1 180px;
-  min-width: 0;
-  min-height: 48px;
-  font-size: 16px; /* iOS 聚焦不放大 —— 不许为了好看调小 */
-}
-.qz-submit { flex: 0 0 auto; min-height: 48px; }
-
-/* 反馈行：答对竹青、答错胭脂；右侧留给「继续」（只有答错才出现）。
- * 整行留 46px 高，答错时卡片不会突然长高。 */
-.qz-feedbackrow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  flex-wrap: wrap;
-  min-height: 46px;
-  margin-top: 10px;
-}
-.qz-feedback {
-  flex: 1 1 150px;
-  min-width: 0;
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.7;
-  color: var(--ink-3);
-  overflow-wrap: anywhere;
-}
-.qz-continue { flex: 0 0 auto; margin-left: auto; min-height: 44px; }
-/* 窄屏：答案那行很长，让它独占一行，按钮落到下一行右侧 */
-@media (max-width: 520px) {
-  .qz-feedbackrow { align-items: flex-start; }
-  .qz-feedback { flex: 1 1 100%; }
-  .qz-continue { margin-left: auto; }
-}
-.qz-feedback.is-ok { color: var(--mint); font-weight: 600; }
-.qz-feedback.is-bad { color: var(--rose); font-weight: 600; }
-.qz-feedback b { font-family: var(--font-serif); font-weight: 700; }
-
-/* --------------------------------------------------------------------------
- * 模式二：金句填空
- * ------------------------------------------------------------------------ */
-.qz-clause { display: inline-block; white-space: nowrap; }
-.qz-verse {
-  margin-top: clamp(16px, 3vw, 26px);
-  font-family: var(--font-serif);
-  font-size: clamp(19px, 5vw, 28px);
-  line-height: 2;
-  letter-spacing: 0.04em;
-  text-align: center;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-
-/* 空位：固定宽度，不露出答案长短 */
-.qz-blank {
-  display: inline-block;
-  width: 2.3em;
-  height: 0.92em;
-  margin: 0 0.1em;
-  vertical-align: -0.06em;
-  border-radius: 2px;
-  border-bottom: 2px solid hsl(var(--hue) 40% 42% / 0.75);
-  background: var(--paper-3);
-  box-shadow: inset 0 -1px 0 rgb(96 78 48 / 0.12);
-}
-
-.qz-source {
-  margin-top: 8px;
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  color: var(--ink-4);
-}
-
-.qz-options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: clamp(16px, 2.6vw, 24px);
-}
-
-/* 选项 = 书签标签：左边一条色脊，右边一个圆角，底部一个小缺口 */
-.qz-opt {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  min-height: 50px;
-  padding: 11px 13px 11px 17px;
-  border: 1px solid var(--line-2);
-  border-radius: 3px 12px 12px 3px;
-  background: var(--surface-1);
-  color: var(--ink-2);
-  text-align: left;
-  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
-}
-.qz-opt::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 5px;
-  border-radius: 2px 0 0 2px;
-  background: hsl(var(--hue) 34% 52% / 0.5);
-}
-.qz-opt__key {
-  display: inline-grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--line-2);
-  border-radius: 2px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--ink-4);
-}
-.qz-opt__text {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-family: var(--font-serif);
-  font-size: 15.5px;
-  letter-spacing: 0.04em;
-  overflow-wrap: anywhere;
-}
-.qz-opt__mark { flex: 0 0 auto; font-size: 13px; line-height: 1; }
-
-@media (hover: hover) {
-  .qz-opt:not(:disabled):hover {
-    border-color: hsl(var(--hue) 40% 44% / 0.5);
-    background: var(--surface-2);
-    color: var(--ink);
-  }
-}
-.qz-opt:disabled { cursor: default; }
-
-/* 答对：竹青；答错：胭脂。都是深彩，不用荧光 */
-.qz-opt.is-ok {
-  border-color: hsl(150 42% 30% / 0.55);
-  background: hsl(150 40% 34% / 0.1);
-  color: var(--mint);
-}
-.qz-opt.is-ok::before { background: var(--mint); }
-.qz-opt.is-ok .qz-opt__key {
-  border-color: var(--mint);
-  background: var(--mint);
-  color: var(--surface-1);
-}
-.qz-opt.is-bad {
-  border-color: hsl(348 49% 43% / 0.5);
-  background: hsl(348 49% 43% / 0.09);
-  color: var(--rose);
-}
-.qz-opt.is-bad::before { background: var(--rose); }
-.qz-opt.is-bad .qz-opt__key {
-  border-color: var(--rose);
-  background: var(--rose);
-  color: var(--surface-1);
-}
-
-/* 选中瞬间的轻微按压感（减少动效时自动关掉） */
-@media (prefers-reduced-motion: no-preference) {
-  .qz-opt:active { transform: translateY(1px); }
-}
-
-/* --------------------------------------------------------------------------
- * 成绩卡：藏书票 + 印章
- * ------------------------------------------------------------------------ */
-.qz-result {
-  position: relative;
-  text-align: center;
-  /* 上面留一条印泥的位置：印章压在角上，不压字 */
-  padding-top: clamp(40px, 6vw, 48px);
-}
-.qz-result__stamp {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  z-index: 2;
-}
-.qz-result__score {
-  margin-top: 6px;
-  font-family: var(--font-serif);
-  font-weight: 900;
-  font-size: clamp(30px, 8vw, 44px);
-  line-height: 1.2;
-  letter-spacing: 0.06em;
-  color: hsl(var(--hue) 42% 32%);
-}
-.qz-result .exlibris__meta {
-  margin-top: 12px;
-  font-family: var(--font-sans);
-  font-size: 13px;
-  line-height: 1.9;
-  color: var(--ink-3);
-  overflow-wrap: anywhere;
-}
-.qz-result__flag {
-  margin-top: 6px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  color: hsl(38 74% 32%);
-}
-.qz-result__acts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 18px;
-}
-.qz-result__acts .btn { min-height: 46px; }
-
-/* --------------------------------------------------------------------------
- * 记录：四张图书馆索引卡
- * ------------------------------------------------------------------------ */
-.qz-rail {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-  max-width: 860px;
-  margin: clamp(14px, 2.4vw, 22px) auto 0;
-}
-.qz-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 30px 14px 13px;
-  min-width: 0;
-}
-.qz-stat .index-card__head {
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  overflow-wrap: anywhere;
-}
-.qz-stat__num {
-  font-family: var(--font-serif);
-  font-weight: 900;
-  font-size: clamp(22px, 5.4vw, 30px);
-  line-height: 1.25;
-  color: var(--ink);
-}
-.qz-stat__desc {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 1.6;
-  color: var(--ink-4);
-  overflow-wrap: anywhere;
-}
-
-/* --------------------------------------------------------------------------
- * 底部玩法说明
- * ------------------------------------------------------------------------ */
-.qz-notes {
-  width: 100%;
-  max-width: 860px;
-  margin-inline: auto;
-}
-.qz-notes__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 10px;
-  margin-top: clamp(16px, 2.6vw, 24px);
-}
-.qz-note { padding-top: 30px; }
-.qz-note__text {
-  margin-top: 10px;
-  font-family: var(--font-sans);
-  font-size: 12.5px;
-  line-height: 1.85;
-  color: var(--ink-3);
-}
-.qz-notes__fine { margin-top: clamp(14px, 2.4vw, 20px); }
-.qz-notes__fine code {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  padding: 1px 4px;
-  border-radius: 2px;
-  background: var(--paper-3);
-  color: var(--ink-3);
-}
-.qz-pagenum { margin-top: clamp(22px, 4vw, 34px); }
-
-/* --------------------------------------------------------------------------
- * 宽屏：两栏（谜面 + 记录），选项排成一行四枚书签
- * ------------------------------------------------------------------------ */
-@media (min-width: 900px) {
-  .qz-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .qz-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.qz-result { margin-top: 16px; }
+.qz-result__stamp { margin-bottom: 8px; }
+.qz-result__score { font-size: clamp(32px, 6vw, 56px); }
+.qz-result__flag { margin-top: 8px; color: var(--seal); font: 700 15px/1.4 var(--font-serif); }
+.qz-result__acts { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.qz-sharebox { display: grid; gap: 8px; color: var(--ink-2); font-size: 14px; }
+.qz-sharebox__area { width: 100%; min-height: 96px; padding: 8px; border: 1px solid var(--line-2); background: var(--paper); font-size: 16px; }
+.qz-rail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.qz-stat { display: grid; gap: 5px; align-content: start; }
+.qz-stat__num { color: var(--ink); font: 700 clamp(25px, 4vw, 36px)/1.2 var(--font-serif); font-variant-numeric: tabular-nums; }
+.qz-stat__desc { color: var(--ink-3); font-size: 12px; }
+.qz-notes { padding-top: 0; }
+.qz-notes__grid { display: grid; gap: 8px; margin-top: 14px; }
+.qz-note__text { margin-top: 6px; color: var(--ink-2); font-size: 14px; }
+.qz-notes__fine { margin-top: 14px; overflow-wrap: anywhere; }
+.qz-pagenum { margin-top: 22px; }
+@media (min-width: 660px) {
+  .qz-options, .qz-notes__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .qz-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .qz-tab { min-height: 64px; padding: 12px 18px; }
-  .qz-tab__name { font-size: 15px; }
-}
-
-/* --------------------------------------------------------------------------
- * 小屏收敛（360px 仍要完整可用）
- * ------------------------------------------------------------------------ */
-@media (max-width: 420px) {
-  .qz-card { padding-inline: 16px; }
-  .qz-tab { padding: 9px 10px; gap: 8px; min-height: 56px; }
-  .qz-tab__ico { font-size: 16px; }
-  .qz-tab__name { font-size: 13px; }
-  .qz-tab__desc { display: none; }
-  .qz-answerline { gap: 8px; }
-  .qz-input { flex: 1 1 100%; }
-  .qz-submit { width: 100%; }
-  .qz-opt { padding-left: 15px; gap: 8px; }
-  .qz-opt__text { font-size: 15px; }
-  .qz-result__stamp { top: 8px; right: 8px; }
-}
-
-/* --------------------------------------------------------------------------
- * 减少动效：所有新动画/过渡都有兜底
- * ------------------------------------------------------------------------ */
-@media (prefers-reduced-motion: reduce) {
-  .qz-tab,
-  .qz-opt,
-  .qz-dots i { transition: none; }
-  .qz-opt:active { transform: none; }
 }
