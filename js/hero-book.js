@@ -42,8 +42,14 @@
     const p = Math.min(1, Math.max(0, window.scrollY / distance));
     const type = smooth(0.05, 0.3, p);
     const move = smooth(0.14, 0.62, p);
-    const open = smooth(0.22, 0.58, p);
-    const paper = smooth(0.62, 0.86, p);
+    /* 书盖翻开：滚动一点就开始翻，翻完就落到纸页上。 */
+    const open = smooth(0.14, 0.4, p);
+    /* 摊开的那一页：书盖翻开的同时，纸上就已经有字，不再留一段空白。 */
+    const page = smooth(0.26, 0.44, p);
+    /* 3D 书退场：纸上的字已经站住了，立体书随之淡出，两段动画交叉着交接。 */
+    const fold = smooth(0.3, 0.5, p);
+    /* 读完之后整页上移，把位置让给信息流。 */
+    const lift = smooth(0.78, 0.99, p);
     set('--type-o', 1 - type);
     set('--type-y', -27 * type, 'px');
     set('--sheet-back', -30 * move, 'px');
@@ -56,15 +62,13 @@
     set('--book-s', 1 + peak * move);
     set('--book-x', -100 * travel * move, 'vw');
     set('--book-y', -100 * rise * move, 'svh');
-    set('--book-o', 1 - paper);
-    set('--spread-o', Math.min(1, paper * 1.8));
-    set('--spread-push', 7 * paper, 'vw');
-    set('--spread-lift', -46 * smooth(0.8, 0.99, p), 'svh');
-    set('--crease-o', 1);
+    set('--book-o', 1 - fold);
+    set('--spread-o', page);
+    set('--spread-lift', -46 * lift, 'svh');
     const gone = p >= 1;
     /* 到末段时不再接收交互，但不隐藏舞台：页面随后自然把信息流推上来盖住它。 */
     hero.classList.toggle('is-gone', gone);
-    hero.classList.toggle('is-open', p > .24);
+    hero.classList.toggle('is-open', p > .2);
     hero.inert = gone;
   }
 

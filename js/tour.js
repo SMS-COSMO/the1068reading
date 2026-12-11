@@ -27,7 +27,7 @@
   if (window.top !== window.self) return;
 
   var DONE_KEY = 'rm-guide-done';
-  var VERSION = '2';
+  var VERSION = '3';
   var MOBILE_BP = 640;   /* 与 page-tour.css 的断点一致 */
 
   /* ------------------------------------------------------------------ 状态 */
@@ -147,20 +147,11 @@
         desc: ''
       },
       {
-        id: 'hud',
-        selector: '#hud',
-        highlight: false,
-        tk: 'tour.home.hud.title',
-        dk: 'tour.home.hud.desc',
-        title: '',
-        desc: ''
-      },
-      {
-        id: 'footer',
-        selector: '[data-site-footer]',
-        scrollTo: '[data-site-footer]',
-        tk: 'tour.home.footer.title',
-        dk: 'tour.home.footer.desc',
+        id: 'login',
+        selector: '.js-auth',
+        scrollTop: true,
+        tk: 'tour.home.login.title',
+        dk: 'tour.home.login.desc',
         title: '',
         desc: ''
       },
@@ -204,7 +195,7 @@
     ];
   }
 
-  /* 其它页面没有专属步骤，给一套通用的：顶栏 → 页脚 → 结束 */
+  /* 其它页面没有专属步骤，给一套通用的：登录 → 结束（不介绍页脚） */
   function genericSteps() {
     return [
       {
@@ -217,11 +208,11 @@
         desc: ''
       },
       {
-        id: 'footer',
-        selector: '[data-site-footer]',
-        scrollTo: '[data-site-footer]',
-        tk: 'tour.generic.footer.title',
-        dk: 'tour.generic.footer.desc',
+        id: 'login',
+        selector: '.js-auth',
+        scrollTop: true,
+        tk: 'tour.generic.login.title',
+        dk: 'tour.generic.login.desc',
         title: '',
         desc: ''
       },
@@ -397,6 +388,14 @@
 
   function scrollForStep(step) {
     var moved = false;
+    /* 顶栏是固定件：讲登录时先回到页首，别让上一步的内容留在背景里。 */
+    if (step && step.scrollTop) {
+      var prevBehavior = document.documentElement.style.scrollBehavior;
+      document.documentElement.style.scrollBehavior = 'auto';
+      window.scrollTo(0, 0);
+      document.documentElement.style.scrollBehavior = prevBehavior;
+      moved = true;
+    }
     if (step && step.scrollTo) {
       var anchor = document.querySelector(step.scrollTo);
       if (anchor) moved = scrollIntoView(anchor) || moved;

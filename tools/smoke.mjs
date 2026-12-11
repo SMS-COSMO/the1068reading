@@ -675,6 +675,53 @@ for (const p of PAGES) {
 ok(reviewLinkProblems.length === 0, '8 个公开页面没有任何指向 review.html 的链接（审核台已下线）',
   reviewLinkProblems.length ? '仍有入口：' + fmtList(reviewLinkProblems) : '');
 
+/* --- 所有 data-copy 绑定都能在 content.json 里查到 --- */
+const copyBound = [];
+const copyMissing = [];
+for (const p of PAGES) {
+  for (const m of pageHtml[p].matchAll(/data-copy(?:-html|-attr|-meta|-jsonld)?="([^"]+)"/g)) {
+    const spec = m[1];
+    const keys = spec.split(';').map((part) => part.split(':').map((x) => x.trim())).filter((pair) => pair.length === 2).map((pair) => pair[1]);
+    const list = keys.length ? keys : [spec];
+    for (const key of list) {
+      if (!/^[a-z][\w]*(\.[\w-]+)+$/i.test(key)) continue;
+      copyBound.push(key);
+      if (copyAt(key) === undefined) copyMissing.push(p + '.html → ' + key);
+    }
+  }
+}
+ok(copyMissing.length === 0,
+  '页面里绑定的 ' + new Set(copyBound).size + ' 个文案键在 content.json 中都存在',
+  copyMissing.slice(0, 6).join('；'));
+
+/* --- 引导：讲登录、不讲页脚 --- */
+const tourSrc = safeRead('js/tour.js');
+const tourFooterSteps = (tourSrc.match(/id:\s*'footer'/g) || []).length;
+ok(tourFooterSteps === 0 && !/tour\.(?:home|generic)\.footer\./.test(tourSrc) &&
+   !/tour\.(?:home|generic)\.hud\./.test(tourSrc),
+  '引导里没有页脚步骤，也没有「顶栏与登录」这类混说步骤',
+  'footer 步骤=' + tourFooterSteps);
+ok((tourSrc.match(/id:\s*'login'/g) || []).length === 2 &&
+   /tour\.home\.login\./.test(tourSrc) && /tour\.generic\.login\./.test(tourSrc),
+  '引导在首页与通用页都只讲「登录」一件事');
+ok(String(copyAt('tour.home.login.title') || '') === '登录' &&
+   String(copyAt('tour.generic.login.title') || '') === '登录',
+  '登录步骤的标题就是「登录」',
+  JSON.stringify([copyAt('tour.home.login.title'), copyAt('tour.generic.login.title')]));
+
+/* --- 首页书页：摊开即有字，没有目录 --- */
+const heroHtml = pageHtml['index'];
+ok(!/hero__toc|hero__page--left|hero__page--right|hero__crease/.test(heroHtml) &&
+   !/hero__toc|hero__page--left|hero__page--right|hero__crease/.test(safeRead('css/page-home.css')),
+  '首页摊开的是一页纸，没有左右两页与目录',
+  'index.html / page-home.css 里还有旧结构');
+ok(/hero__page-title/.test(heroHtml) && /home\.hero\.spread\.title/.test(heroHtml) &&
+   /home\.hero\.spread\.nextHint/.test(heroHtml),
+  '书页里带标题与「接着读」的引导语');
+ok(String(copyAt('home.hero.spread.contents') || '') === '' &&
+   String(copyAt('home.hero.spread.item1') || '') === '',
+  'content.json 里没有留下目录文案');
+
 /* 章节号与章节名都由 content.json 提供：数字与「第 N 章」必须一致。 */
 const CHAPTER_KEY = {
   explore: 'explore.chapter',
