@@ -722,6 +722,39 @@ ok(String(copyAt('home.hero.spread.contents') || '') === '' &&
    String(copyAt('home.hero.spread.item1') || '') === '',
   'content.json 里没有留下目录文案');
 
+/* --- 首页「读后三事」栏目：趣味问答 / 查书 / 阅读报告 --- */
+const toolsSection = /<section[^>]*id="tools"[\s\S]*?<\/section>/.exec(heroHtml);
+ok(!!toolsSection, '首页有「读后三事」栏目（id="tools"）', 'index.html 里找不到 id="tools"');
+if (toolsSection) {
+  const block = toolsSection[0];
+  const wantHref = ['quiz.html', 'book.html', 'report.html'];
+  const hrefs = [...block.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  ok(wantHref.every((h) => hrefs.includes(h)),
+    '「读后三事」分别链到趣味问答、查书、阅读报告',
+    '实际链接：' + hrefs.join('、'));
+  /* 顺序上要在「一本书怎样被推荐」之后、「哪一页让你停了下来」之前 */
+  const atTools = heroHtml.indexOf('id="tools"');
+  const atFlow = heroHtml.indexOf('id="flow"');
+  const atCta = heroHtml.indexOf('id="cta"');
+  ok(atFlow >= 0 && atTools > atFlow && atCta > atTools,
+    '「读后三事」放在「一本书怎样被推荐」之后、「哪一页让你停了下来」之前',
+    'flow=' + atFlow + ' tools=' + atTools + ' cta=' + atCta);
+  const toolNames = ['home.tools.items.quiz.name', 'home.tools.items.book.name', 'home.tools.items.report.name'];
+  const toolTitles = toolNames.map((k) => String(copyAt(k) || ''));
+  ok(toolTitles.every(Boolean) &&
+     toolTitles[0] === '趣味问答' && toolTitles[1] === '查书' && toolTitles[2] === '阅读报告',
+    '「读后三事」三张卡写对了：趣味问答 / 查书 / 阅读报告',
+    JSON.stringify(toolTitles));
+  /* 每个工具页自己都有编号，栏目里的章号必须对得上 */
+  const chapterOk = toolNames.every((k, i) => {
+    const declared = String(copyAt(k.replace('.name', '.chapter')) || '');
+    const actual = String(copyAt(['quiz.head', 'book.head', 'report.head'][i] + '.number') || '');
+    return declared === '第' + '一二三四五六七八九十'.charAt(actual - 1) + '章';
+  });
+  ok(chapterOk, '「读后三事」的章号与各页页面上的章号一致',
+    toolNames.map((k) => copyAt(k.replace('.name', '.chapter'))).join('、'));
+}
+
 /* 章节号与章节名都由 content.json 提供：数字与「第 N 章」必须一致。 */
 const CHAPTER_KEY = {
   explore: 'explore.chapter',
@@ -907,12 +940,104 @@ ok(!/问道者/.test(reportJs) && !/问道者/.test(reportHtml) &&
   '阅读报告是 7 枚勋章：文案在 content.json，业务规则在 report.js',
   'JSON 徽章=' + badgeCount + ' 规则条目=' + badgeRules + '；问道者=' + (/问道者/.test(reportJs + reportHtml) ? '仍在' : '已删'));
 
+/* 引导层（tour.js）的两个历史坑：
+ *   1) 领线是 SVGElement，没有 hidden 这个 IDL 属性，写 .hidden 不落到 DOM，
+ *      虚线箭头会永远留在屏幕上；
+ *   2) 关闭引导后四条遮罩带仍留在 DOM 里，若还吃点击就是一层看不见的满屏
+ *      遮罩，顶栏「登录 / 信息流 / 投稿」全部点不动。
+ * 两条都在运行时有断言（group G），这里再加一道静态防线。 */
+const tourLayerJs = safeRead('js/tour.js');
+const tourCss = safeRead('css/page-tour.css');
+ok(!/\b(?:els\.)?[A-Za-z_$][\w$]*\.hidden\s*=/.test(tourLayerJs),
+  'tour.js 不再用 element.hidden 属性（SVG 领线隐藏会失效）',
+  (tourLayerJs.match(/[^\n]*\.hidden\s*=[^\n]*/g) || []).slice(0, 3).join(' | '));
+ok(/setHidden\s*\(/.test(tourLayerJs) && /setAttribute\('hidden'/.test(tourLayerJs),
+  'tour.js 用 setHidden() 统一读写 hidden 属性',
+  '没有 setHidden() 辅助函数');
+const shadePointerNone = /\.tour__shade\s*\{[^}]*pointer-events:\s*none/.test(tourCss);
+const shadePointerAuto = /\.tour\.is-open\s+\.tour__shade\s*\{[^}]*pointer-events:\s*auto/.test(tourCss);
+ok(shadePointerNone && shadePointerAuto,
+  '遮罩带默认不吃点击，只在引导打开时挡点击（关闭后不会吞掉全站点击）',
+  '默认 none=' + shadePointerNone + '；is-open auto=' + shadePointerAuto);
+
 /* ==========================================================================
  * G. 运行时检查（可选 --runtime）
  * 用 tools/browser.mjs 的共用矩阵：8 页 × 360/390/1440，路由 fixture 挡在前面，
  * 不屏蔽 console.error / pageerror / 失败请求；后端不可达只按路径判定，不靠文本过滤。
  * ========================================================================== */
 group('G', '运行时检查（8 页 × 360/390/1440 溢出与 pageerror）');
+
+/* 引导层运行时回归：
+ *   - 走完导览后，虚线箭头必须消失（曾经因为 SVG 没有 hidden 属性而永远留在屏幕上）；
+ *   - 关闭导览后，顶栏与导航必须重新可点（曾经被一层看不见的满屏遮罩吞掉点击）。
+ * 这两条是用户实际报障的现象，必须在真浏览器里断言点击命中，不能只看样式。 */
+async function runTourRuntime(browser, base) {
+  const ctx = await preparePage(browser, { width: 390, height: 844, dpr: 2 }, base, false);
+  const page = ctx.page;
+  const errors = [...ctx.errors];
+  let arrowHidden = false;
+  let clickableAfter = false;
+  let navWorks = false;
+  try {
+    await page.goto(pageUrl(base, 'index'), { waitUntil: 'load', timeout: 20000 });
+    await page.waitForFunction(() => window.RM && window.RM.tour, null, { timeout: 10000 });
+    await page.waitForTimeout(900);
+
+    /* 走完最后一步（第 6 步是「引导到此结束」，再点一次完成） */
+    for (let i = 0; i < 8; i += 1) {
+      const state = await page.evaluate(() => (window.RM.tour ? window.RM.tour.state() : null));
+      if (!state || !state.opened) break;
+      await page.evaluate(() => window.RM.tour.next());
+      await page.waitForTimeout(220);
+    }
+    await page.waitForTimeout(600);
+
+    const after = await page.evaluate(() => {
+      const leader = document.querySelector('.tour__leader');
+      const leaderCs = leader ? getComputedStyle(leader) : null;
+      const arrowGone = !!leader && (leader.hasAttribute('hidden') || leaderCs.display === 'none');
+      /* 遮罩带是否还在吃点击 */
+      const shades = Array.prototype.slice.call(document.querySelectorAll('.tour__shade'));
+      const eating = shades.filter((s) => getComputedStyle(s).pointerEvents === 'auto');
+      /* 命中测试：顶栏登录按钮与「信息流」链接必须是真正的页面元素 */
+      const hit = (x, y) => {
+        const e = document.elementFromPoint(x, y);
+        return e ? (e.closest('.js-auth') ? 'auth' : e.closest('.nav') ? 'nav' : 'other') : 'none';
+      };
+      const auth = document.querySelector('.js-auth');
+      const ar = auth ? auth.getBoundingClientRect() : null;
+      const feed = document.querySelector('.nav a[href="#feed"]');
+      const fr = feed ? feed.getBoundingClientRect() : null;
+      return {
+        arrowGone: arrowGone,
+        eating: eating.length,
+        authHit: ar ? hit(ar.left + ar.width / 2, ar.top + ar.height / 2) : 'none',
+        feedHit: fr ? hit(fr.left + fr.width / 2, fr.top + fr.height / 2) : 'none',
+        open: document.querySelector('.tour').classList.contains('is-open'),
+      };
+    });
+    arrowHidden = after.arrowGone;
+    clickableAfter = after.eating === 0 && after.authHit === 'auth' && after.feedHit === 'nav';
+
+    /* 真点一次「信息流」：页面应当滚动到信息流，而不是毫无反应 */
+    if (clickableAfter) {
+      const before = await page.evaluate(() => window.scrollY);
+      await page.click('.nav a[href="#feed"]');
+      await page.waitForTimeout(700);
+      const afterY = await page.evaluate(() => window.scrollY);
+      navWorks = afterY > before + 50;
+    }
+  } catch (err) {
+    errors.push('导览回归失败: ' + String(err && err.message).slice(0, 160));
+  }
+  await ctx.context.close();
+  ok(arrowHidden, '导览结束后虚线箭头已消失（SVG 领线能真正隐藏）',
+    errors.slice(0, 2).join(' | '));
+  ok(clickableAfter, '导览结束后顶栏登录 / 信息流重新可点（没有隐形遮罩挡点击）',
+    errors.slice(0, 2).join(' | '));
+  ok(navWorks && errors.length === 0, '导览结束后点「信息流」真的滚动到信息流',
+    errors.slice(0, 3).join(' | '));
+}
 
 async function runRuntime() {
   let browser;
@@ -952,6 +1077,7 @@ async function runRuntime() {
           (title ? '' : '标题为空 ') + errors.slice(0, 3).join(' | '));
       }
     }
+    await runTourRuntime(browser, base);
   } finally {
     try { await browser.close(); } catch (e) { /* ignore */ }
     if (site) site.stop();

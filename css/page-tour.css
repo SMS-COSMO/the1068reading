@@ -49,11 +49,17 @@ html.rm-guide-locked body {
 .tour__shade {
   position: fixed;
   background: rgba(8, 25, 50, 0.55);
-  pointer-events: auto;
+  /* 默认不吃事件：引导关闭后这四条带还留在 DOM 里（只是淡出到透明），
+     若继续 pointer-events:auto，一层看不见的满屏遮罩会一直吞掉全站点击。
+     只有引导进行中才真的挡点击。 */
+  pointer-events: none;
   opacity: 0;
   transition: opacity 0.25s var(--ease);
 }
-.tour.is-open .tour__shade { opacity: 1; }
+.tour.is-open .tour__shade {
+  opacity: 1;
+  pointer-events: auto;
+}
 
 /* ============================== 二、目标高亮 ============================== */
 .tour__ring {

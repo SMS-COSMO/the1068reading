@@ -58,6 +58,15 @@
     if (text != null) n.textContent = text;
     return n;
   }
+  /* 显示 / 隐藏一律走属性，不碰 element.hidden。
+     领线是 createElementNS 造出来的 SVGElement：SVG 没有 hidden 这个 IDL 属性，
+     写 .hidden 只是在 JS 对象上挂了个没人读的属性，属性没落到 DOM 上，
+     [hidden]{display:none} 也就永远不生效 —— 箭头就会一直留在屏幕上。 */
+  function setHidden(node, hidden) {
+    if (!node) return;
+    if (hidden) node.setAttribute('hidden', '');
+    else node.removeAttribute('hidden');
+  }
   /* 文案统一走 RM.copy（copy owner 后期接入），没接上就用这里的兜底文案 */
   function copy(key, fallback, vars) {
     try {
@@ -251,18 +260,18 @@
     /* 目标描边 */
     var ring = el('div', 'tour__ring');
     ring.setAttribute('aria-hidden', 'true');
-    ring.hidden = true;
+    setHidden(ring, true);
 
     /* 脉冲标记：贴在目标右上角的一枚朱印 */
     var pin = el('span', 'tour__pin');
     pin.setAttribute('aria-hidden', 'true');
-    pin.hidden = true;
+    setHidden(pin, true);
 
     /* 方向标注：从说明卡指向目标的领线与箭头 */
     var leader = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     leader.setAttribute('class', 'tour__leader');
     leader.setAttribute('aria-hidden', 'true');
-    leader.hidden = true;
+    setHidden(leader, true);
     leader.innerHTML = '<path class="tour__leader-line" fill="none" />' +
       '<path class="tour__leader-head" fill="none" />';
 
@@ -437,7 +446,7 @@
       var right = Math.min(vw, rect.right);
       var bottom = Math.min(vh, rect.bottom);
       shadeAround(top, left, right, bottom, vw, vh);
-      els.ring.hidden = false;
+      setHidden(els.ring, false);
       els.ring.style.left = left + 'px';
       els.ring.style.top = top + 'px';
       els.ring.style.width = Math.max(0, right - left) + 'px';
@@ -450,9 +459,9 @@
       els.shades.left.style.height = vh + 'px';
       els.shades.right.style.width = '0px';
       els.shades.bottom.style.height = '0px';
-      els.ring.hidden = true;
-      els.pin.hidden = true;
-      els.leader.hidden = true;
+      setHidden(els.ring, true);
+      setHidden(els.pin, true);
+      setHidden(els.leader, true);
     }
 
     positionCard(rect && !noHighlight ? rect : null);
@@ -487,7 +496,7 @@
   function placePin(rect) {
     var pin = els.pin;
     if (!pin) return;
-    pin.hidden = false;
+    setHidden(pin, false);
     var size = 14;
     var vw = window.innerWidth || document.documentElement.clientWidth;
     var vh = window.innerHeight || document.documentElement.clientHeight;
@@ -501,9 +510,9 @@
   function drawLeader(rect) {
     var leader = els.leader;
     if (!leader) return;
-    if (!rect) { leader.hidden = true; return; }
+    if (!rect) { setHidden(leader, true); return; }
     var panel = els.panel;
-    if (!panel) { leader.hidden = true; return; }
+    if (!panel) { setHidden(leader, true); return; }
     var pr = panel.getBoundingClientRect();
     var vw = window.innerWidth || document.documentElement.clientWidth;
     var vh = window.innerHeight || document.documentElement.clientHeight;
@@ -524,7 +533,7 @@
     var dx = cx - sx;
     var dy = cy - sy;
     var len = Math.sqrt(dx * dx + dy * dy);
-    if (len < 26) { leader.hidden = true; return; }
+    if (len < 26) { setHidden(leader, true); return; }
 
     var pad = 10;
     leader.setAttribute('viewBox', '0 0 ' + vw + ' ' + vh);
@@ -532,7 +541,7 @@
     leader.setAttribute('height', vh);
     leader.style.left = '0px';
     leader.style.top = '0px';
-    leader.hidden = false;
+    setHidden(leader, false);
 
     var line = leader.querySelector('.tour__leader-line');
     var head = leader.querySelector('.tour__leader-head');
@@ -720,9 +729,9 @@
     if (layoutTimer) { window.clearTimeout(layoutTimer); layoutTimer = 0; }
     els.root.classList.remove('is-open');
     els.panel.classList.remove('is-in');
-    els.ring.hidden = true;
-    els.pin.hidden = true;
-    els.leader.hidden = true;
+    setHidden(els.ring, true);
+    setHidden(els.pin, true);
+    setHidden(els.leader, true);
     document.documentElement.classList.remove('rm-guide-open');
     unlockScroll();
     storeSet(DONE_KEY, VERSION);
@@ -784,7 +793,7 @@
     ensureCss('css/page-tour.css');
     if (!document.body) return;
     build();
-    els.help.hidden = false;
+    setHidden(els.help, false);
 
     var key = pageKey();
     if (key === '404') return;
